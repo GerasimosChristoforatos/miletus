@@ -32,11 +32,12 @@ settings. The model code (`miletus/core/`) holds no New Zealand values.
 
 All other data stay fixed.
 
-1. **Replacement** of existing dwellings: Low, Reference or High.
+1. **Replacement** of existing dwellings: Low, Reference, High, Very high (sensitivity, not adopted), or a constant
+   rate you set (0-1 % per year; a Miletus option, not in the paper).
 2. **Completion**: the share of consented floor area that gets built and the months from consent to completion.
    **Adoption speed**: when the levers reach full strength (2030, 2035 = default, 2045, or any year 2028-2050).
 3. **Carbon factors**: multipliers by house type (detached, townhouse, apartment) and stage (A1-A3, A4-A5, B2/B4).
-   Decarbonisation on/off is not available yet: it needs a method decision.
+   **Decarbonisation** on (the paper) or off (factors held at 2025 technology).
 4. **Levers**: each lever at Reference, Moderate, Ambitious, TL, or a number between 0 (Reference) and 1 (Ambitious).
    The ready-made runs are also available: S1 Avoid, S2 Switch, S3 Improve, the Moderate and Ambitious Pathways,
    and TL.
@@ -45,10 +46,15 @@ All other data stay fixed.
 Changing the completion rate, the completion lag or the carbon factors also changes the AR budget, by the paper's
 rule. The result then says so, and gives the old and the new budget.
 
+Every result carries `flags`: whether the AR budget changed, every option set outside the range the paper tested,
+whether a precomputed Monte Carlo band exists for the run, and whether a Miletus option (not in the paper) is on.
+The Reference, the Moderate and Ambitious Pathways and TL come with their Monte Carlo band (`mc_band`). Every field
+is described in [docs/RESULTS_SCHEMA.md](docs/RESULTS_SCHEMA.md).
+
 ```python
 from miletus.run import run
 r = run({'preset': 'pathway', 'preset_level': 'ambitious', 'ramp': 2040})
-print(r.metrics['carbon_kt'], r.loe, r.ar_budget_changed)
+print(r.metrics['carbon_kt'], r.loe, r.flags)
 ```
 
 One run takes about 3 s the first time (it builds the projection) and about 20 ms for each further lever setting.
@@ -78,7 +84,8 @@ The suite (about 1.5 minutes) checks:
   against the paper's own lock;
 * the time of one full run.
 
-The precomputed inputs (Monte Carlo, AESA budgets, carbon factors) are rebuilt offline, in about 4 minutes, with:
+The precomputed inputs (carbon factors, the Reference Monte Carlo, AESA budgets and the pathway Monte Carlo bands)
+are rebuilt offline, and checked byte for byte against the paper's published files, with:
 
 ```bash
 .venv/bin/python scripts/build_precomputed_nz.py
