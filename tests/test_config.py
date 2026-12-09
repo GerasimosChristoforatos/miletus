@@ -14,7 +14,7 @@ from miletus.config import RunConfig
     (dict(completion_lag_months=40), 'less than or equal to 24'),
     (dict(ramp=2027), 'between 2028 and 2050'),
     (dict(ramp='soon'), 'ramp'),
-    (dict(replacement='VERYHIGH'), "'LOW', 'REF' or 'HIGH'"),
+    (dict(replacement='VERYHIGH'), "'LOW', 'REF', 'HIGH', 'VHIGH' or 'CONST'"),
     (dict(levers={'L11': 'ambitious'}), 'L11'),
     (dict(levers={'L2': 'extreme'}), 'L2'),
     (dict(levers={'L2': 1.5}), 'between 0 (Reference) and 1 (Ambitious)'),
@@ -25,7 +25,7 @@ from miletus.config import RunConfig
     (dict(budget='GDP'), "'AR' or 'AtP'"),
     (dict(preset='S4'), 'S4'),
     (dict(preset_level='tl'), 'preset_level is set but preset is none'),
-    (dict(constant_replacement_rate=0.001), 'Extra inputs are not permitted'),
+    (dict(replacement_rate=0.001), 'Extra inputs are not permitted'),
 ])
 def test_invalid_input_refused_with_message(kwargs, message):
     with pytest.raises(pydantic.ValidationError) as e:

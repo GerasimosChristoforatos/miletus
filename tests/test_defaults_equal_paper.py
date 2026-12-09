@@ -8,15 +8,15 @@ from miletus.config import RunConfig
 from miletus.run import run
 
 RUNS = paper.read('pathways/runs.csv')
-# paper runs outside the five beta options (special TL sensitivities; the VHIGH replacement variant)
+# paper runs outside the five beta options (special TL sensitivities)
 NOT_OPTIONS = {'TL-from2027', 'TL-reoccupation-fast', 'TL-L1-by-age', 'TL-L10-all-classes', 'TL-L10-share-100'}
 
 
 def config_of(name, scenario):
-    if scenario == 'VHIGH' or name in NOT_OPTIONS:
+    if name in NOT_OPTIONS:
         return None
     rep = dict(replacement=scenario) if scenario != 'REF' else {}
-    if name in ('REF', 'LOW', 'HIGH'):
+    if name in ('REF', 'LOW', 'HIGH', 'VHIGH'):
         return RunConfig(**rep)
     if name == 'TL':
         return RunConfig(preset='pathway', preset_level='tl', **rep)
@@ -32,8 +32,8 @@ CASES = [(r['run'], r['scenario']) for _, r in RUNS.iterrows() if config_of(r['r
 
 
 def test_case_count():
-    # 61 published runs: 5 special TL sensitivities and the 4 VHIGH runs are outside the options
-    assert len(RUNS) == 61 and len(CASES) == 52
+    # 61 published runs: the 5 special TL sensitivities are outside the options
+    assert len(RUNS) == 61 and len(CASES) == 56
 
 
 @pytest.mark.parametrize('name,scenario', CASES)

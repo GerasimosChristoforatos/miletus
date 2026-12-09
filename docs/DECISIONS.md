@@ -19,3 +19,25 @@ One line per decision, dated. "Method rule" marks a rule Miletus adds to the pap
 | 2026-12-09 | D13 | Custom adoption end year: `byYYYY` for 2028-2050 uses the paper's one rule for every window (`levers.adoption_window`: logistic, midpoint start + W/2, 10-90 % in the middle two-thirds); by2030 / by2045 are bit-identical to the paper's sensitivities. |
 | 2026-12-09 | D14 | `run()` returns the paper's published names: metric columns through `naming.columns`; run names as `pathways.compute` names them; any other configuration is labelled `custom: <levers>`. |
 | 2026-12-09 | S1-1 | Decarbonisation off: approved (2026-12-09). The run's own A4-A5 path (projection.DECARB_A45: 'resch' adopted, 'held' frozen) drives the L9 check, the L9 target and the stage split (`levers.a45_reference(years, a45_mode)`; `pathways.base_context` records `a45_mode` and runs the check). The adopted path is the paper's expression unchanged. With frozen factors, L9's target is the paper's own rule (`a45_target`) on the held path, because the held lever parameters were resolved on the adopted path (D4). Test: no levers with frozen factors = 29,292 kt, the paper's frozen-technology result (1e-12); no paper number changes (byte lock 26/26, value lock). |
+| 2026-12-09 | R1 | Step 1 decisions (user, 2026-12-09): keep the wide input ranges, with a result flag `outside_paper_range` naming every option set outside the range the paper tested; offer VHIGH as "Very high (sensitivity, not adopted)"; λ stays the internal lever value, with conversions λ ↔ native units for L2, L3, L6, L7 and native-value display for the others; lists and year-keyed dicts stay in the core until Layer 2; D6 reading confirmed. |
+| 2026-12-09 | D15 | **Method addition (new, not in the paper): constant net replacement rate.** See the paragraph below. |
+
+## D15. Constant net replacement rate (Miletus method addition)
+
+The paper projects net replacement (demolitions minus unconsented additions, as a share of the previous year's
+dwelling stock) along four paths: Low (the 1991–2023 long-run rate, constant), High (the 2018–2023 rate, constant),
+the Reference (the recent rate fading to the long-run rate, half-life 10 years) and Very High (the census trend).
+Miletus adds one option, a constant rate *x* chosen by the user (0–1 % per year), which replaces the whole path,
+long-run rate and recent surge together. It uses the paper's own constant-rate code path: the Low branch of
+`engine.replacement_path`, which returns the same rate in every year, called with *x* in place of the long-run rate
+(`projection.py`, `REPLACEMENT_VARIANT = 'CONST'`). Everything downstream is the paper's: the demolition rate stays at
+the BRANZ value and the unconsented-additions residual absorbs the difference; the 2025 anchor and the observed years
+2026–2027 behave as under Low or High. Because replacement is a forward assumption, the history behind the AR budget
+does not change. The AR base is computed from the observed record (`boundaries.window_base`), so the AR budget is the
+Reference's, as for Low and High (`AR_BASE_RULE`). A test shows the base impact of a constant-rate state equals the
+Reference's exactly. Lever L3 acts on the constant path under rule D6, so it never raises replacement. The rate is
+entered in % and kept as the decimal entered, then divided by 100 in decimal arithmetic and rounded once to binary.
+With that conversion, entering the paper's Low rate reproduces every Low run exactly, and entering the High rate
+reproduces every High run exactly (Reference levers, the Moderate and Ambitious Pathways, TL, L3 at TL). No Monte
+Carlo band exists for a user rate (`mc_band_available = False`). A rate outside the span of the paper's four paths
+is flagged (`outside_paper_range`).

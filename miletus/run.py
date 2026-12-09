@@ -56,7 +56,12 @@ def projection_settings(cfg: RunConfig, for_ar_base=False):
     """The projection.py settings of the run (only those that differ from the paper's scenario settings).
     for_ar_base: the settings that move the AR base (completion rate and lag) on the Reference scenario."""
     d = RunConfig()
-    s = dict(PW.SCENARIOS['REF' if for_ar_base else cfg.replacement][1])
+    if for_ar_base:                       # D3: replacement never enters the AR base (boundaries.AR_BASE_RULE)
+        s = dict(PW.SCENARIOS['REF'][1])
+    elif cfg.replacement == 'CONST':      # D15: the paper's constant-rate code path with the user's rate
+        s = dict(REPLACEMENT_VARIANT='CONST', REPLACEMENT_CONST_RATE=cfg.constant_rate())
+    else:
+        s = dict(PW.SCENARIOS[cfg.replacement][1])
     if cfg.completion_rate != d.completion_rate:
         s['COMPLETION_RATE'] = float(cfg.completion_rate)
     if cfg.completion_lag_months != d.completion_lag_months:
