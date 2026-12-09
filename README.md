@@ -59,6 +59,52 @@ print(r.metrics['carbon_kt'], r.loe, r.flags)
 
 One run takes about 3 s the first time (it builds the projection) and about 20 ms for each further lever setting.
 
+## Run the app
+
+The app has three pages: **Model and levers** (every option, with ready-made runs), **Results** (the flags, the
+charts, each lever's effect and the downloads) and **About**. It calls the same `run(config)` as above, so its numbers
+are the model's numbers.
+
+### In the browser, with GitHub Codespaces (nothing to install)
+
+A codespace is a computer in the cloud that GitHub lends you. Free accounts get a monthly allowance of hours.
+
+1. Open https://github.com/GerasimosChristoforatos/miletus and sign in to GitHub.
+2. Click the green **Code** button, open the **Codespaces** tab, and click **Create codespace on main**.
+3. Wait until the setup finishes (a few minutes the first time: it installs Python and the pinned packages). The
+   window looks like a code editor, with a **Terminal** panel at the bottom.
+4. Click in the Terminal panel, type this one command and press Enter:
+
+   ```bash
+   python -m shiny run app/app.py --port 8000
+   ```
+
+5. A message offers to open the app in the browser: click **Open in Browser**. If you miss it, open the **Ports**
+   tab next to the Terminal, find the row labelled **Miletus app** and click the globe icon. The first result
+   appears after a few seconds.
+6. When you have finished, stop the codespace so it does not use your hours: press Ctrl+C in the Terminal, then go
+   to https://github.com/codespaces, click the **…** next to your codespace and choose **Stop codespace**. Your
+   codespace is kept; next time, open it from the same page and start again at step 4. Choose **Delete** instead if
+   you no longer need it.
+
+### On your own computer
+
+With Python 3.11 installed (as in [Run the tests](#run-the-tests)):
+
+```bash
+python3.11 -m venv .venv
+```
+
+```bash
+.venv/bin/pip install -r requirements.txt
+```
+
+```bash
+.venv/bin/python -m shiny run app/app.py --port 8000
+```
+
+Then open http://localhost:8000 in your browser. Press Ctrl+C in the terminal to stop the app.
+
 ## Run the tests
 
 Python 3.11 with the pinned versions:

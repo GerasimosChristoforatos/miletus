@@ -35,3 +35,12 @@ def differences(row, metrics, columns):
 def aesa_results():
     with open(os.path.join(REPO, 'precomputed', 'nz', 'data', 'aesa', 'results.json')) as f:
         return json.load(f)
+
+
+def as_table(df, columns):
+    """A results table as the paper's CSV writer would write and read it back (pandas to_csv -> read_csv
+    round_trip), so the comparison is exact (D10)."""
+    buf = io.StringIO()
+    df[list(columns)].to_csv(buf, index=False)
+    buf.seek(0)
+    return pd.read_csv(buf, float_precision='round_trip')
