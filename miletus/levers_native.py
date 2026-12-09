@@ -88,7 +88,9 @@ def lam_from_native(lever, value, tol=0.0):
         return 1.0
     lo, hi = min(ref, amb), max(ref, amb)
     if not lo <= value <= hi:
-        raise ValueError(out_of_range(lever, value, ref, amb, 'Ambitious'))
+        sc, u = ONE_NUMBER[lever]['display_scale'], ONE_NUMBER[lever]['unit']
+        raise ValueError(out_of_range(lever, value, ref, amb, 'Ambitious')
+                         + f' The Theoretical Limit ({tl * sc:.2f} {u}) is a level of its own.')
     return float(min(1.0, max(0.0, (value - ref) / (amb - ref))))
 
 
