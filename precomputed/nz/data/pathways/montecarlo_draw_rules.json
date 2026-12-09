@@ -1,0 +1,130 @@
+{
+ "TL1_draw_max_binds_draws": 0,
+ "n_draws": 5000,
+ "probability_TL_LoE_AR_at_most_1": 0.6092,
+ "overbuild_cap_binds_draws_moderate_pathway": 0,
+ "tl_le_pathway_every_draw": true,
+ "reoccupation": {
+  "rule": "constant share s = min(R, G+) / G+ of each year's need after the overbuild payback; re-occupied never ahead of the cumulative release (shortfall built, share recomputed from the remaining pool); R = the releases of L1 and L2 at TL (pathways.reoccupation)",
+  "TL": {
+   "share_percentiles": {
+    "p0": 0.1631365609113877,
+    "p5": 0.25344562318029684,
+    "p25": 0.35275772933288013,
+    "p50": 0.44938693442746563,
+    "p75": 0.5974103240709341,
+    "p95": 1.0,
+    "p100": 1.0
+   },
+   "R3_percentiles": {
+    "p0": 0.0,
+    "p5": 0.0,
+    "p25": 0.0,
+    "p50": 0.0,
+    "p75": 0.0,
+    "p95": 1114.0223314321158,
+    "p100": 91256.71232496905
+   },
+   "R4_percentiles": {
+    "p0": 86940.58471265472,
+    "p5": 88849.3304578118,
+    "p25": 89651.53237317987,
+    "p50": 90336.96135927782,
+    "p75": 91042.04287926422,
+    "p95": 92212.84786408559,
+    "p100": 94574.91127106122
+   },
+   "draws_R_exceeds_G_plus": 258,
+   "surplus_vacant_2050_where_R_exceeds_G_plus": {
+    "p0": 542.52378928088,
+    "p5": 3384.397337898279,
+    "p25": 13516.47433278351,
+    "p50": 34735.7214613315,
+    "p75": 66136.04610616845,
+    "p95": 130684.64510402882,
+    "p100": 244100.015754125
+   },
+   "draws_with_nonpositive_need_year": 70,
+   "draws_release_constraint_binds": 0,
+   "release_constraint_binding_years_percentiles": {
+    "p0": 0.0,
+    "p5": 0.0,
+    "p25": 0.0,
+    "p50": 0.0,
+    "p75": 0.0,
+    "p95": 0.0,
+    "p100": 0.0
+   },
+   "draws_with_a_zero_building_year": 258,
+   "dwellings_built_min_2027_2050_percentiles": {
+    "p0": -2.2737367544323206e-12,
+    "p5": 0.0,
+    "p25": 2496.371113948847,
+    "p50": 4591.26616721941,
+    "p75": 6720.33906202758,
+    "p95": 10023.86876517275,
+    "p100": 17614.125225734042
+   }
+  },
+  "TL_from2027": {
+   "share_percentiles": {
+    "p0": 0.24672875288925825,
+    "p5": 0.38162694539238906,
+    "p25": 0.4980429944557527,
+    "p50": 0.601794808466831,
+    "p75": 0.746352842222006,
+    "p95": 1.0,
+    "p100": 1.0
+   },
+   "R3_percentiles": {
+    "p0": 36160.00881744337,
+    "p5": 60092.96895845871,
+    "p25": 71867.13074868402,
+    "p50": 80012.48021421151,
+    "p75": 88589.27727358376,
+    "p95": 99420.74982132284,
+    "p100": 130505.52079294069
+   },
+   "R4_percentiles": {
+    "p0": 88380.17621984171,
+    "p5": 88385.64911036275,
+    "p25": 88408.67506147423,
+    "p50": 88437.85468149722,
+    "p75": 88466.1100816826,
+    "p95": 88591.55470038723,
+    "p100": 88862.27222305506
+   },
+   "draws_R_exceeds_G_plus": 349,
+   "surplus_vacant_2050_where_R_exceeds_G_plus": {
+    "p0": 175.4769577694242,
+    "p5": 3296.476428491867,
+    "p25": 17801.6530420396,
+    "p50": 37246.56126507692,
+    "p75": 69993.86172764003,
+    "p95": 133478.87343718723,
+    "p100": 268339.6141448522
+   },
+   "draws_with_nonpositive_need_year": 3,
+   "draws_release_constraint_binds": 0,
+   "release_constraint_binding_years_percentiles": {
+    "p0": 0.0,
+    "p5": 0.0,
+    "p25": 0.0,
+    "p50": 0.0,
+    "p75": 0.0,
+    "p95": 0.0,
+    "p100": 0.0
+   },
+   "draws_with_a_zero_building_year": 349,
+   "dwellings_built_min_2027_2050_percentiles": {
+    "p0": -1.8189894035458565e-12,
+    "p5": 0.0,
+    "p25": 3259.61447387667,
+    "p50": 6122.0438094723,
+    "p75": 9085.151847531275,
+    "p95": 12928.483534405537,
+    "p100": 20122.222168809505
+   }
+  }
+ }
+}

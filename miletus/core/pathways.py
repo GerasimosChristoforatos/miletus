@@ -186,7 +186,10 @@ def base_context(B, scenario, bounds):
         join_reference=np.asarray(ji['join'], float), profile=prof, committed_factors=fac,
         c14=B['C14_SPLIT'], soil=B['SOIL_INTENSITY'],
         events=fi['events'], events_a13=events_a13, a13_class=a13_class, events_a13_class=events_a13_class,
-        committed_class=committed_class, b_ar=b_ar, b_atp=b_atp)
+        committed_class=committed_class, b_ar=b_ar, b_atp=b_atp,
+        a45_mode=projection.DECARB_A45,   # MILETUS (S1-1): the run's own A4-A5 path drives L9 and the stage split
+        a45_check=LV.check_a45_path({t: float(B['MAT_STAGE']['A4-A5'][t].sum()) for t in typ}, B['RED45_TOT'], fy,
+                                    projection.DECARB_A45))
 
 
 def l10_class_inputs(B, typ, fy, after, prof):

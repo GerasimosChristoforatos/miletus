@@ -322,6 +322,11 @@ RECENT_INTERVAL = _pack.get('projection.RECENT_INTERVAL')  # MILETUS: value in p
 #   like-for-like zero-lag run of SF2, whose replacement is held at the adopted 17-month calibration so that the
 #   comparison isolates the timing of building.
 NET_REPLACEMENT_HELD = None
+# MILETUS: constant net replacement rate (Miletus method addition, docs/DECISIONS.md D15; not in the paper).
+# Used only with REPLACEMENT_VARIANT = 'CONST': the rate (fraction of the stock per year) is applied through the
+# paper's own constant-rate branch (engine.replacement_path 'LOW', a constant rate every year), in place of the
+# long-run rate. None: not used (every paper variant).
+REPLACEMENT_CONST_RATE = None
 
 # ---------------------------------------------------------------------------
 # NEAR-TERM MARKET EXCESS
@@ -979,6 +984,9 @@ def main():
     _completion, _demol_rate, _calib_start = COMPLETION_RATE, DEMOLITION_RATE, DEMOLITION_CALIB_START
     _nr_window = tuple(NET_REPLACEMENT_WINDOW)
     _scenario, _join_mode = REPLACEMENT_VARIANT, OVERBUILD_RULE
+    _const_rate = REPLACEMENT_CONST_RATE                     # MILETUS: D15
+    if (_scenario == 'CONST') != (_const_rate is not None):
+        raise ValueError("REPLACEMENT_CONST_RATE is set exactly when REPLACEMENT_VARIANT is 'CONST'.")
     if _join_mode not in ('market_excess', 'carried_deviation'):
         raise ValueError(f"Unknown OVERBUILD_RULE '{_join_mode}'.")
 
@@ -1214,8 +1222,13 @@ def main():
     # net replacement path forward (REPLACEMENT_VARIANT); unconsented_rate stays the long-run value
     rate_recent = engine.census_window_rate(_nr_rates, *RECENT_INTERVAL)
     replacement_trend = engine.replacement_trend(_nr_rates, *_nr_window)   # Very High replacement (reported)
-    rate_path = engine.replacement_path(_scenario, demolition_rate + unconsented_rate, rate_recent,
-                                        np.arange(2025, 2051), REPLACEMENT_HALF_LIFE, trend=replacement_trend)
+    if _scenario == 'CONST':
+        # MILETUS (D15): the paper's constant-rate code path (the 'LOW' branch) with the user's constant rate
+        rate_path = engine.replacement_path('LOW', float(_const_rate), rate_recent,
+                                            np.arange(2025, 2051), REPLACEMENT_HALF_LIFE, trend=replacement_trend)
+    else:
+        rate_path = engine.replacement_path(_scenario, demolition_rate + unconsented_rate, rate_recent,
+                                            np.arange(2025, 2051), REPLACEMENT_HALF_LIFE, trend=replacement_trend)
     unc_path = rate_path - demolition_rate
     _dv = engine.deviation_2025(stock_cal, _completion * hist_units_all_c.loc[2025], d_hh.loc[2025],
                                 float(rate_path[0]), years_hist, _calib_start, calib_end)

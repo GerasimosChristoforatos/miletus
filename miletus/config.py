@@ -4,11 +4,11 @@ With every field at its default a run reproduces the paper's Reference (and, wit
 published run of that name) exactly. Ranges are checked here, so the model core never sees an invalid value;
 an invalid value is refused with a message that says what is allowed.
 
-Not implemented yet (by design, Step 1): a constant net replacement rate (beta option 1, new rate).
-Not available yet (decision S1-1 pending): decarbonisation off. The field exists and is validated; False is refused.
+Miletus options that are not in the paper: replacement CONST (constant net replacement rate, D15).
 """
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Dict, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -23,6 +23,7 @@ RAMP_END_MIN, RAMP_END_MAX = 2028, 2050
 COMPLETION_RATE_MIN, COMPLETION_RATE_MAX = 0.85, 1.0
 COMPLETION_LAG_MIN, COMPLETION_LAG_MAX = 0, 24
 MULTIPLIER_MIN, MULTIPLIER_MAX = 0.25, 3.0
+CONST_RATE_MIN_PCT, CONST_RATE_MAX_PCT = 0.0, 1.0
 # the ready-made runs of the paper (pathways/runs.csv): single levers, strategies S1-S3, the Pathway, TL
 PRESETS = ('none', 'S1', 'S2', 'S3', 'pathway')
 
@@ -48,10 +49,17 @@ class RunConfig(BaseModel):
     model_config = ConfigDict(extra='forbid', frozen=True)
 
     # ---- option 1: replacement -----------------------------------------------------------------
-    replacement: Literal['LOW', 'REF', 'HIGH'] = Field(
-        'REF', description='How many existing dwellings are demolished and replaced each year. REF: the recent rate '
-                           'returns to the long-run rate (half-life 10 years). LOW: the long-run rate from now. '
-                           'HIGH: the 2018-2023 rate stays.')
+    replacement: Literal['LOW', 'REF', 'HIGH', 'VHIGH', 'CONST'] = Field(
+        'REF', description='How many existing dwellings are demolished and replaced each year (net of unconsented '
+                           'additions). REF: the recent rate returns to the long-run rate (half-life 10 years). '
+                           'LOW: the long-run rate (1991-2023) from now. HIGH: the 2018-2023 rate stays. '
+                           'VHIGH: Very high (sensitivity, not adopted): the census-interval trend continues. '
+                           'CONST: a constant rate you set (constant_rate_pct; a Miletus option, not in the paper).')
+    constant_rate_pct: Optional[Decimal] = Field(
+        None, ge=CONST_RATE_MIN_PCT, le=CONST_RATE_MAX_PCT,
+        description=f'Constant net replacement rate in % of the dwelling stock per year ({CONST_RATE_MIN_PCT:g}-'
+                    f'{CONST_RATE_MAX_PCT:g}), used only with replacement CONST. For scale: the paper\'s Low is '
+                    '0.059 %/yr and High 0.173 %/yr. Kept as the decimal entered (send it as text for full precision).')
     # ---- option 2: completion and adoption ---------------------------------------------------------
     completion_rate: float = Field(
         0.945, ge=COMPLETION_RATE_MIN, le=COMPLETION_RATE_MAX,
@@ -111,15 +119,13 @@ class RunConfig(BaseModel):
                 raise ValueError(f'{k}: a number level must be between 0 (Reference) and 1 (Ambitious), got {x}')
         return v
 
-    @field_validator('decarbonisation')
-    @classmethod
-    def _decarb(cls, v):
-        if not v:
-            raise ValueError(
-                'decarbonisation off is not available yet: the paper\'s lever and reporting code assumes the adopted '
-                'A4-A5 path (levers.a45_reference; it stops on any other path), so a frozen-technology run needs a '
-                'method decision first (Step 1 report, decision S1-1)')
-        return v
+    @model_validator(mode='after')
+    def _constant_rate(self):
+        if self.replacement == 'CONST' and self.constant_rate_pct is None:
+            raise ValueError('replacement CONST needs constant_rate_pct (% per year)')
+        if self.replacement != 'CONST' and self.constant_rate_pct is not None:
+            raise ValueError('constant_rate_pct is set but replacement is not CONST')
+        return self
 
     @model_validator(mode='after')
     def _preset_level(self):
@@ -141,6 +147,14 @@ class RunConfig(BaseModel):
         """The paper's ramp name (None for the adopted by2035), or 'byYYYY' for a custom end year."""
         r = self.ramp if isinstance(self.ramp, str) else f'by{self.ramp}'
         return None if r == 'by2035' else r
+
+    def constant_rate(self):
+        """The constant rate as a fraction per year: the decimal entered (in %) divided by 100 in decimal arithmetic,
+        then rounded once to binary. A binary pct / 100 would round twice and cannot reach every rate exactly.
+        None unless replacement is CONST."""
+        if self.constant_rate_pct is None:
+            return None
+        return float(self.constant_rate_pct / Decimal(100))
 
     def multipliers_are_default(self):
         return all(m.is_default() for m in self.factor_multipliers.values())

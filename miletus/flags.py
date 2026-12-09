@@ -1,0 +1,124 @@
+"""Result flags: what the app must tell the user about a run, collected in one place (RunResult.flags).
+
+* ar_budget_changed   D3: the AR budget differs from the default (completion rate, completion lag or carbon-factor
+                      level changed), with the old and new values and the reasons;
+* outside_paper_range every option set outside the range the paper tested, with that range (decision R1);
+* mc_band_available   whether a precomputed Monte Carlo band exists for this exact run (D7: Monte Carlo is offline);
+* miletus_option_used whether an option the paper does not have is on (e.g. the constant replacement rate, D15).
+"""
+from __future__ import annotations
+
+import functools
+import os
+
+import numpy as np
+import pandas as pd
+
+import miletus.core  # noqa: F401
+import _paths
+
+from miletus.config import NAMED_RAMPS, TYPOLOGIES, RunConfig
+
+# the ranges the paper tested (sensitivity/reference_carbon.csv, the one-at-a-time rows; pathways/runs.csv)
+PAPER_COMPLETION_RATE = (0.93, 0.96)
+PAPER_COMPLETION_LAG = (0, 19)
+PAPER_RAMP_END = (2030, 2045)
+# runs with a precomputed Monte Carlo band (precomputed/<pack>/data): the Reference (montecarlo/summary_REF.csv)
+# and the pathway Monte Carlo (pathways/montecarlo_summary.csv: the Moderate and Ambitious Pathways and TL)
+MC_BAND_RUNS = ('REF', 'pathway-moderate', 'pathway-ambitious', 'TL')
+
+
+@functools.lru_cache(maxsize=1)
+def paper_multiplier_span():
+    """{typology: (low, high)}: the carbon-factor levels the paper tested, as multipliers of the adopted factors:
+    the lowest and highest single case study (the widest of its factor rows; the jackknife rows lie inside),
+    factors_typology.csv emb_building_min / max over embodied_materials (Sensitivity.carbon_with). The paper scales
+    every stage of a typology together."""
+    tf = pd.read_csv(os.path.join(_paths.OUTPUT_ROOT, 'data', 'factors', 'factors_typology.csv'),
+                     float_precision='round_trip').set_index('Typology')
+    k = {c: tf[c] / tf['embodied_materials'] for c in ('emb_building_min', 'emb_building_max', 'emb_jackknife_min',
+                                                       'emb_jackknife_max')}
+    return {t: (float(min(v[t] for v in k.values())), float(max(v[t] for v in k.values()))) for t in TYPOLOGIES}
+
+
+@functools.lru_cache(maxsize=1)
+def paper_replacement_span():
+    """(min, max) net replacement rate (fraction per year, 2026-2050) over the paper's four paths Low, Reference, High
+    and Very High (projection rate_path of each variant)."""
+    from miletus import run as MR
+    import pathways as PW
+    vals = []
+    for v in ('LOW', 'REF', 'HIGH', 'VHIGH'):
+        B = MR._state(MR._key(dict(PW.SCENARIOS[v][1])))
+        vals.append(np.asarray(B['rate_path'], float)[1:])
+    a = np.concatenate(vals)
+    return float(a.min()), float(a.max())
+
+
+def outside_paper_range(cfg: RunConfig):
+    """[{option, value, tested}] for every option set outside the range the paper tested (empty: none)."""
+    out = []
+    lo, hi = PAPER_COMPLETION_RATE
+    if not lo <= cfg.completion_rate <= hi:
+        out.append(dict(option='completion_rate', value=cfg.completion_rate, tested=f'{lo:g}-{hi:g}'))
+    lo, hi = PAPER_COMPLETION_LAG
+    if not lo <= cfg.completion_lag_months <= hi:
+        out.append(dict(option='completion_lag_months', value=cfg.completion_lag_months,
+                        tested=f'{lo}-{hi} months'))
+    if isinstance(cfg.ramp, int) and not PAPER_RAMP_END[0] <= cfg.ramp <= PAPER_RAMP_END[1]:
+        out.append(dict(option='ramp', value=cfg.ramp,
+                        tested=f'full strength by {PAPER_RAMP_END[0]}-{PAPER_RAMP_END[1]} (by2030, by2035, by2045)'))
+    span = paper_multiplier_span()
+    for t, m in cfg.factor_multipliers.items():
+        lo, hi = span[t]
+        for stage, k in (('A1-A3', m.a1_a3), ('A4-A5', m.a4_a5), ('B2,B4', m.b2_b4)):
+            if not lo - 1e-12 <= k <= hi + 1e-12:
+                out.append(dict(option=f'factor_multipliers.{t}.{stage}', value=k,
+                                tested=f'{lo:.3f}-{hi:.3f} (lowest to highest case study, all stages together)'))
+    if cfg.replacement == 'CONST':
+        lo, hi = paper_replacement_span()
+        x = cfg.constant_rate()
+        if not lo <= x <= hi:
+            out.append(dict(option='constant_rate_pct', value=float(cfg.constant_rate_pct),
+                            tested=f'{100 * lo:.4f}-{100 * hi:.4f} % per year (the paper\'s Low to Very High paths)'))
+    return out
+
+
+def miletus_options(cfg: RunConfig):
+    """[text] of the options on in this run that the paper does not have (empty: none)."""
+    out = []
+    if cfg.replacement == 'CONST':
+        out.append('constant net replacement rate (D15)')
+    if isinstance(cfg.ramp, int) and f'by{cfg.ramp}' not in NAMED_RAMPS:
+        out.append(f'adoption end year {cfg.ramp} (the paper\'s rule for every window, D13)')
+    for t, m in cfg.factor_multipliers.items():
+        if not (m.a1_a3 == m.a4_a5 == m.b2_b4):
+            out.append(f'stage-specific carbon-factor multipliers for {t} (the paper scales all stages together, D8)')
+    if not cfg.decarbonisation and cfg.lever_levels():
+        out.append('decarbonisation off combined with levers (the paper ran frozen technology without levers, S1-1)')
+    return out
+
+
+def mc_band_run(cfg: RunConfig, run_label: str):
+    """The name of the precomputed Monte Carlo band of this run, or None: the run must be one of MC_BAND_RUNS with
+    every other option at its default (the band was computed on the paper's Reference inputs)."""
+    d = RunConfig()
+    other_default = (cfg.replacement == d.replacement and cfg.completion_rate == d.completion_rate
+                     and cfg.completion_lag_months == d.completion_lag_months and cfg.ramp_name() is None
+                     and cfg.multipliers_are_default() and cfg.decarbonisation)
+    return run_label if other_default and run_label in MC_BAND_RUNS else None
+
+
+def flags(cfg: RunConfig, run_label: str, ar_budget: dict, ar_reasons):
+    outside = outside_paper_range(cfg)
+    extra = miletus_options(cfg)
+    band = mc_band_run(cfg, run_label)
+    return dict(
+        ar_budget_changed=bool(ar_reasons),
+        ar_budget=dict(ar_budget, reasons=list(ar_reasons)),
+        outside_paper_range=outside,
+        mc_band_available=band is not None,
+        mc_band_run=band,
+        miletus_option_used=bool(extra),
+        miletus_options=extra,
+    )

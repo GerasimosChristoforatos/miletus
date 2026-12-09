@@ -32,6 +32,7 @@ import naming as N
 import pathways as PW
 import validation
 
+from miletus import flags as FL
 from miletus.config import RunConfig
 
 M6 = 1e6
@@ -45,9 +46,8 @@ class RunResult:
     annual: pd.DataFrame               # pathways.annual_rows, with the column names of pathways/annual.csv
     budget: str                        # 'AR' or 'AtP' (the view the user asked for)
     loe: float                         # the LoE in that view
-    ar_budget_changed: bool            # D3 flag
-    ar_budget: dict = field(default_factory=dict)   # default / this run: I_sec,base (kg/yr) and B_AR 2026-2050 (kt)
-    ar_reasons: tuple = ()
+    flags: dict = field(default_factory=dict)     # everything the app must tell the user (miletus/flags.py)
+    mc_band: dict | None = None        # the precomputed Monte Carlo band of this run (None: none exists)
     seconds: float = 0.0
 
 
@@ -56,7 +56,12 @@ def projection_settings(cfg: RunConfig, for_ar_base=False):
     """The projection.py settings of the run (only those that differ from the paper's scenario settings).
     for_ar_base: the settings that move the AR base (completion rate and lag) on the Reference scenario."""
     d = RunConfig()
-    s = dict(PW.SCENARIOS['REF' if for_ar_base else cfg.replacement][1])
+    if for_ar_base:                       # D3: replacement never enters the AR base (boundaries.AR_BASE_RULE)
+        s = dict(PW.SCENARIOS['REF'][1])
+    elif cfg.replacement == 'CONST':      # D15: the paper's constant-rate code path with the user's rate
+        s = dict(REPLACEMENT_VARIANT='CONST', REPLACEMENT_CONST_RATE=cfg.constant_rate())
+    else:
+        s = dict(PW.SCENARIOS[cfg.replacement][1])
     if cfg.completion_rate != d.completion_rate:
         s['COMPLETION_RATE'] = float(cfg.completion_rate)
     if cfg.completion_lag_months != d.completion_lag_months:
@@ -215,6 +220,29 @@ def _apply_multipliers(ctx, mult_key):
     return ctx
 
 
+# ---------------------------------------------------------------- Monte Carlo band (precomputed, D7) ----
+MC_SUMMARY = 'pathways/montecarlo_summary.csv'     # pathways_mc.py: the Reference, the Pathways and TL (5,000 draws)
+
+
+@functools.lru_cache(maxsize=1)
+def _mc_summary():
+    import layout
+    return pd.read_csv(layout.data(MC_SUMMARY), float_precision='round_trip')
+
+
+def mc_band(run_name):
+    """{quantity: {mean, p5, p25, p50, p75, p95, probability_LoE_at_most_1}} of the precomputed pathway Monte Carlo
+    for a run with a band (flags.MC_BAND_RUNS), else None."""
+    if run_name is None:
+        return None
+    d = _mc_summary()
+    rows = d[d['run'] == run_name.replace('-', '_')]
+    if rows.empty:
+        raise RuntimeError(f'mc_band: no Monte Carlo summary rows for {run_name!r} in {MC_SUMMARY}.')
+    cols = ['mean', 'p5', 'p25', 'p50', 'p75', 'p95', 'probability_LoE_at_most_1']
+    return {r['quantity']: {c: (None if pd.isna(r[c]) else float(r[c])) for c in cols} for _, r in rows.iterrows()}
+
+
 # ---------------------------------------------------------------- run ----
 def run_label(cfg: RunConfig):
     """(run name, setting) as pathways.compute names its published runs, e.g. ('REF', 'reference'),
@@ -268,7 +296,7 @@ def run(config: RunConfig | dict | None = None) -> RunResult:
     ar = dict(default_I_sec_base_kg=default_i, I_sec_base_kg=i_new,
               default_B_AR_kt_2026_2050=float(b_ar_default.sum() / M6),
               B_AR_kt_2026_2050=float(np.asarray(ctx['b_ar'], float).sum() / M6))
+    fl = FL.flags(cfg, label, ar, reasons)
     return RunResult(config=cfg, run_label=label, metrics=m, annual=annual, budget=cfg.budget,
-                     loe=float(m['LoE_AR' if cfg.budget == 'AR' else 'LoE_AtP']),
-                     ar_budget_changed=bool(reasons), ar_budget=ar, ar_reasons=reasons,
-                     seconds=time.perf_counter() - t)
+                     loe=float(m['LoE_AR' if cfg.budget == 'AR' else 'LoE_AtP']), flags=fl,
+                     mc_band=mc_band(fl['mc_band_run']), seconds=time.perf_counter() - t)
