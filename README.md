@@ -1,1 +1,104 @@
-# miletus
+# Miletus
+
+Miletus is an open platform for exploring how much carbon new housing will cause, and how far that carbon can be
+cut. It is built on the model of the paper by Christoforatos (Pathway-Paper, model v5.0.0). That model projects the
+new residential floor area New Zealand will build from 2026 to 2050 and its embodied carbon: materials and
+construction (A1-A5), soil carbon loss, and maintenance (B2/B4). It compares that carbon with a 2 °C carbon budget
+for the sector, under two ways of sharing the global budget:
+
+* **AR**: acquired rights, where the sector keeps its past share;
+* **AtP**: ability to pay.
+
+The result is the **level of exceedance (LoE)**: how many times the budget is used. Ten levers (L1-L10), from smaller
+homes to cleaner cement, can be set at Reference, Moderate, Ambitious or the Theoretical Limit.
+
+With every option at its default, Miletus reproduces the paper exactly. The tests check this on every push.
+
+## Layers and tiers
+
+| | |
+|---|---|
+| **Layer 1** | New Zealand (now) |
+| **Layer 2** | European Union, from Eurostat (later) |
+| **Layer 3** | Rest of the world (later) |
+| **Tier 1** | Explore: change the options below and see the result |
+| **Tier 2** | Adjust: bring your own data (later) |
+| **Tier 3** | Full study: the complete offline model, including Monte Carlo |
+
+Each country is a **country pack** (`packs/nz/`): its input data, where each file comes from and its licence, and its
+settings. The model code (`miletus/core/`) holds no New Zealand values.
+
+## Options (beta)
+
+All other data stay fixed.
+
+1. **Replacement** of existing dwellings: Low, Reference or High.
+2. **Completion**: the share of consented floor area that gets built and the months from consent to completion.
+   **Adoption speed**: when the levers reach full strength (2030, 2035 = default, 2045, or any year 2028-2050).
+3. **Carbon factors**: multipliers by house type (detached, townhouse, apartment) and stage (A1-A3, A4-A5, B2/B4).
+   Decarbonisation on/off is not available yet: it needs a method decision.
+4. **Levers**: each lever at Reference, Moderate, Ambitious, TL, or a number between 0 (Reference) and 1 (Ambitious).
+   The ready-made runs are also available: S1 Avoid, S2 Switch, S3 Improve, the Moderate and Ambitious Pathways,
+   and TL.
+5. **Budget view**: AR or AtP.
+
+Changing the completion rate, the completion lag or the carbon factors also changes the AR budget, by the paper's
+rule. The result then says so, and gives the old and the new budget.
+
+```python
+from miletus.run import run
+r = run({'preset': 'pathway', 'preset_level': 'ambitious', 'ramp': 2040})
+print(r.metrics['carbon_kt'], r.loe, r.ar_budget_changed)
+```
+
+One run takes about 3 s the first time (it builds the projection) and about 20 ms for each further lever setting.
+
+## Run the tests
+
+Python 3.11 with the pinned versions:
+
+```bash
+python3.11 -m venv .venv
+```
+
+```bash
+.venv/bin/pip install -r requirements.txt
+```
+
+```bash
+.venv/bin/python -m pytest tests -q
+```
+
+The suite (about 1.5 minutes) checks:
+
+* every published run that the options can express, and the lambda sweep, give exactly the paper's numbers;
+* each option changes only the outputs it should, and matches the paper's own sensitivity results;
+* invalid inputs are refused with a clear message;
+* a byte-level lock: the paper's pipeline steps, run from Miletus, write files identical to the paper's, checked
+  against the paper's own lock;
+* the time of one full run.
+
+The precomputed inputs (Monte Carlo, AESA budgets, carbon factors) are rebuilt offline, in about 4 minutes, with:
+
+```bash
+.venv/bin/python scripts/build_precomputed_nz.py
+```
+
+## How to cite
+
+Cite the paper model: Christoforatos, G. (2026). *New Zealand new residential floor area and embodied carbon,
+2026–2050: projection, planetary-boundary layer (AESA) and pathways*, version 5.0.0.
+https://github.com/GerasimosChristoforatos/Pathway-Paper (commit f8d21fb). Cite the paper itself as well, once it
+is published. Its DOI will be added here.
+
+## Records
+
+* `docs/MODEL_MAP.md`: how the paper model works and what Miletus takes from it.
+* `docs/DECISIONS.md`: every decision, dated.
+* `miletus/core/PROVENANCE.md`: where the model code comes from and each change made to it.
+* `packs/nz/sources.csv`: source and licence of every input file.
+
+## Licence
+
+Code: MIT (`LICENSE`; the paper code keeps its own MIT notice in `miletus/core/LICENSE`). Data: see
+`packs/nz/LICENSE-DATA` and `packs/nz/sources.csv`.
