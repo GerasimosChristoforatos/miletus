@@ -78,8 +78,13 @@ def main():
         lines[lo - 1:hi] = [new]
     src = ''.join(lines)
     if 'import _pack' not in src:
-        i = src.index('import _paths')
-        src = src[:i] + 'import _pack  # noqa: E402  # MILETUS: country-pack settings\n' + src[i:]
+        # after the last top-level import that precedes the first moved constant
+        first = min(cur[n].lineno for n in a.names)
+        tree = ast.parse(src)
+        last = max(n.end_lineno for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom)) and n.lineno < first)
+        ls = src.splitlines(keepends=True)
+        ls.insert(last, 'import _pack  # noqa: E402  # MILETUS: country-pack settings\n')
+        src = ''.join(ls)
     open(path, 'w').write(src)
     with open(TOML, 'a') as f:
         f.writelines(toml_out)

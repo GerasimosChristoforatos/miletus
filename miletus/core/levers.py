@@ -65,6 +65,7 @@ import pandas as pd
 
 import naming as N
 import _paths  # noqa: E402  # MILETUS: pack data root (miletus/core/_paths.py)
+import _pack  # noqa: E402  # MILETUS: country-pack settings
 
 LEVERS = tuple(N.LEVERS)                          # ('L1', ..., 'L10'), in the PAS 2080 order
 SETTINGS = tuple(N.SETTINGS)                      # ('moderate', 'ambitious')
@@ -105,7 +106,7 @@ LEVER_PARAMETER = {'L4': 'f, share of the extra-space margin removed (engine `si
                    'L7': 'x, reduction of soil carbon loss per m2 (engine `soil`)',
                    'L6': 's, share of new floor area on previously developed land (`brownfield_share`)'}
 
-OBSERVED_YEAR = 2026            # last observed year: w = 0 up to and including it
+OBSERVED_YEAR = _pack.get('levers.OBSERVED_YEAR')  # MILETUS: value in packs/<pack>/settings.toml [levers]; paper: last observed year: w = 0 up to and including it
 
 
 def adoption_window(end, name=None, start=OBSERVED_YEAR):
@@ -135,30 +136,28 @@ RAMP_BASIS = ('full roll-out by 2035 following RECC (Pauliuk et al. 2024, J. Ind
 HD_Q = 0.15                       # sub-rule A: top 15% (EU Taxonomy 2021/2139, Annex I s. 7.7)
 HD_CI = 0.95
 HD_BOOTSTRAP_SEED = 20261008      # L8; L5 uses seed + 1
-L4_CONSENT_YEARS = (1990, 2025)
-L4_FULL_STRENGTH_YEAR = 2035      # occ_ref = S_ref(2035) x OLF_t: the size at full strength equals size_min
-L5_N_CASES = 16
-L5_TYPOLOGIES = ('Detached', 'Townhouses', 'Apartments')
+L4_CONSENT_YEARS = _pack.get('levers.L4_CONSENT_YEARS')  # MILETUS: value in packs/<pack>/settings.toml [levers]
+L4_FULL_STRENGTH_YEAR = _pack.get('levers.L4_FULL_STRENGTH_YEAR')  # MILETUS: value in packs/<pack>/settings.toml [levers]; paper: occ_ref = S_ref(2035) x OLF_t: the size at full strength equals size_min
+L5_N_CASES = _pack.get('levers.L5_N_CASES')  # MILETUS: value in packs/<pack>/settings.toml [levers]
+L5_TYPOLOGIES = _pack.get('levers.L5_TYPOLOGIES')  # MILETUS: value in packs/<pack>/settings.toml [levers]
 # L1: the Ambitious household size is the Stats NZ propensity-B path (living-arrangement propensities
 # change, modelled on the 2001-2023 censuses; Stats NZ DataInfo+, POPPR_FHH), the Reference the propensity-A path
 # (propensities held at 2023), both Medium, rebased on the observed 2023 S with the same post-2048 tail
 # (projection.S_TAIL). Within one propensity the Low / Medium / High variants differ only through their population
 # projections (age structure), so the earlier High - Medium gap was not a behavioural lever.
-L1_VARIANTS = ('A', 'B')                 # HH_PROPENSITY of the Reference and of the Ambitious path (Medium variant)
-L1_REFERENCE_VARIANT = 'A'
-L1_AMBITIOUS_VARIANT = 'B'
-L1_PROPENSITY_SOURCE = ('Stats NZ, National family and household projections: 2023(base)-2048, propensity B '
-                        '(living-arrangement type propensities change, based on modelling of 2001-2023 Census data); '
-                        'DataInfo+ POPPR_FHH')
+L1_VARIANTS = _pack.get('levers.L1_VARIANTS')  # MILETUS: value in packs/<pack>/settings.toml [levers]; paper: HH_PROPENSITY of the Reference and of the Ambitious path (Medium variant)
+L1_REFERENCE_VARIANT = _pack.get('levers.L1_REFERENCE_VARIANT')  # MILETUS: value in packs/<pack>/settings.toml [levers]
+L1_AMBITIOUS_VARIANT = _pack.get('levers.L1_AMBITIOUS_VARIANT')  # MILETUS: value in packs/<pack>/settings.toml [levers]
+L1_PROPENSITY_SOURCE = _pack.get('levers.L1_PROPENSITY_SOURCE')  # MILETUS: value in packs/<pack>/settings.toml [levers]
 # TL1 speed limit: the TL household size cannot rise faster than the fastest change observed between
 # consecutive censuses 1991-2023 (census-benchmarked households): S_TL(t) = min(S_ref(2026) + r (t - 2026), TL1
 # level), and never below the Ambitious path (S_ref + w gap). The other TL items keep the logistic window; the instant
 # TL row (TL_FROM2027) keeps its definition (the level from 2027).
-TL1_SPEED_CENSUS_WINDOW = (1991, 2023)
+TL1_SPEED_CENSUS_WINDOW = _pack.get('levers.TL1_SPEED_CENSUS_WINDOW')  # MILETUS: value in packs/<pack>/settings.toml [levers]
 TL1_SPEED_START = OBSERVED_YEAR
-L1_TL_VARIANT = 'Medium'          # the population variant of the deterministic by-age (sensitivity) ratio path
-L2_VACANCY_FLOOR = 0.040          # implied vacancy must never fall below this in a non-TL run (check)
-L3_D_AMBITIOUS = 0.40             # Pellan et al. 2024: demolition 150,000 -> 90,000 a year
+L1_TL_VARIANT = _pack.get('levers.L1_TL_VARIANT')  # MILETUS: value in packs/<pack>/settings.toml [levers]; paper: the population variant of the deterministic by-age (sensitivity) ratio path
+L2_VACANCY_FLOOR = _pack.get('levers.L2_VACANCY_FLOOR')  # MILETUS: value in packs/<pack>/settings.toml [levers]; paper: implied vacancy must never fall below this in a non-TL run (check)
+L3_D_AMBITIOUS = _pack.get('levers.L3_D_AMBITIOUS')  # MILETUS: value in packs/<pack>/settings.toml [levers]; paper: Pellan et al. 2024: demolition 150,000 -> 90,000 a year
 # Extended Data Table 1 footnotes (EDT1 and LEVERS_TABLE.md). L3: d applies to the demolition rate and to the surge
 # component of the residual path, not to the long-run unconsented additions (l3_rates). L10: the nine backgrounds of
 # Horup et al. (2025) Table S1, from the integrated assessment model REMIND (Sacchi et al. 2022): SSP1 / SSP2 / SSP5
@@ -176,8 +175,8 @@ EDT1_FOOTNOTES = (
     'electricity and industry decarbonise, which set how much cleaner each material becomes. At TL, near-zero '
     'emission cement and steel are added along the IEA cement near-zero share path (' + '8 / 27 / 93% in 2030 / 2035 '
     '/ 2050); steel follows the cement path as an assumption.')
-L8_SAMPLE_TYPOLOGIES = ('Detached', 'Townhouses')
-L8_MIN_CASES = 10
+L8_SAMPLE_TYPOLOGIES = _pack.get('levers.L8_SAMPLE_TYPOLOGIES')  # MILETUS: value in packs/<pack>/settings.toml [levers]
+L8_MIN_CASES = _pack.get('levers.L8_MIN_CASES')  # MILETUS: value in packs/<pack>/settings.toml [levers]
 L9_REF_RATE = 0.01
 # L9: A4-A5 split into transport (A4), site energy and site waste by the medians of Kanafani et al.
 # (2023) Sustainability 15(14), 10992 (61 Danish construction sites, kg CO2e per m2 per year): A4 0.28; site energy =
@@ -188,12 +187,11 @@ L9_REF_RATE = 0.01
 # construction sites" with zero-emission machinery in 2024), A4 and waste as the Reference; Moderate the midpoint; at
 # TL A4 and site energy zero (electric machinery and freight exist), waste as the Reference (its material carbon
 # belongs to L8 / L10). Every level on the common 2026-2035 logistic adoption (no own path).
-L9_MEDIANS = {'transport (A4)': ('transport', 0.28), 'site electricity': ('site_energy', 0.19),
-              'site heat': ('site_energy', 0.12), 'site fuel': ('site_energy', 0.08), 'site waste': ('waste', 0.49)}
+L9_MEDIANS = _pack.get('levers.L9_MEDIANS')  # MILETUS: value in packs/<pack>/settings.toml [levers]
 L9_PARTS = ('transport', 'site_energy', 'waste')
 L9_SHARES = {q: sum(v for g, v in L9_MEDIANS.values() if g == q) / sum(v for _, v in L9_MEDIANS.values())
              for q in L9_PARTS}
-L9_SITE_ENERGY_CUT_AMBITIOUS = 0.85
+L9_SITE_ENERGY_CUT_AMBITIOUS = _pack.get('levers.L9_SITE_ENERGY_CUT_AMBITIOUS')  # MILETUS: value in packs/<pack>/settings.toml [levers]
 L9_CUT = {'ambitious': {'transport': 0.0, 'site_energy': L9_SITE_ENERGY_CUT_AMBITIOUS, 'waste': 0.0},
           'tl': {'transport': 1.0, 'site_energy': 1.0, 'waste': 0.0}}
 # One rule for the Theoretical Limit, written once here, in METHODS_DRAFT and the Extended Data Table 1
@@ -203,8 +201,8 @@ TL_RULE = ('Theoretical Limit = the most extreme value of each lever physically 
            'value observed (L1, L2, L5, L6, L8) or the most stringent documented scenario (L10); behavioural change is '
            'limited to the fastest observed rate (the L1 speed limit).')
 # L2 at TL: OECD (2024) Affordable Housing Database HM1.1, Figure HM1.1.2 panel B, Switzerland 2022
-FILE_OECD_VACANCY = 'data/derived/oecd_hm112_vacancy.csv'
-L2_TL_COUNTRY = 'Switzerland'
+FILE_OECD_VACANCY = _pack.get('levers.FILE_OECD_VACANCY')  # MILETUS: value in packs/<pack>/settings.toml [levers]
+L2_TL_COUNTRY = _pack.get('levers.L2_TL_COUNTRY')  # MILETUS: value in packs/<pack>/settings.toml [levers]
 L2_TL_NOTE = ('At the Theoretical Limit every non-market empty dwelling (holiday homes, dwellings held empty) is '
               'occupied, a choice, and only frictional market vacancy remains. Its proxy is the lowest nationwide '
               'all-tenure rate in the OECD cross-country table: Switzerland 1.31% (2022): 61,496 empty dwellings on 1 '
@@ -217,7 +215,7 @@ L2_TL_NOTE = ('At the Theoretical Limit every non-market empty dwelling (holiday
               'One vintage (OECD 2024 table) is used for all countries; national releases after it are not.')
 # L6 at TL: DCLG (2010) Land use change statistics England, provisional estimates for 2009: "80% of
 # dwellings (including conversions) were built on previously developed land, unchanged from 2008" (England's peak)
-L6_S_TL = 0.80
+L6_S_TL = _pack.get('levers.L6_S_TL')  # MILETUS: value in packs/<pack>/settings.toml [levers]
 L8_REPORT_YEARS = (2025, 2030, 2040, 2050)
 # L10 Production decarbonisation: the same materials and quantities made with lower-carbon production.
 # Source: Horup et al. (2025) Table S3, GWP per m2 of the Danish archetypes 2025-2050, average / minimum / maximum over
@@ -228,13 +226,12 @@ L8_REPORT_YEARS = (2025, 2030, 2040, 2050)
 # extra decarbonisation is spread evenly across materials (Horup report the envelope by archetype only). L10 at TL
 # adds near-zero emissions cement and steel to this envelope (below). No logistic ramp: the scenario path is the
 # timing; m = 1 up to the observed year 2026.
-FILE_L10 = 'data/derived/horup2025_table_s3_archetypes.csv'
-L10_ARCHETYPE = {'Detached': 'Single family houses', 'Townhouses': 'Single family houses',
-                 'Apartments': 'Multi dwellings'}
+FILE_L10 = _pack.get('levers.FILE_L10')  # MILETUS: value in packs/<pack>/settings.toml [levers]
+L10_ARCHETYPE = _pack.get('levers.L10_ARCHETYPE')  # MILETUS: value in packs/<pack>/settings.toml [levers]
 L10_EVIDENCE = 'documented scenario: lower envelope of 9 prospective backgrounds (Horup et al. 2025, Table S3)'
 L10_REPORT_YEARS = (2030, 2040, 2050)
-L7_X_AMBITIOUS = 0.146            # Christoforatos, Pickering & Schipper 2026 (SOC-aware allocation)
-L6_S_AMBITIOUS = 0.59             # DLUHC 2022: England, three-year average 2018-21
+L7_X_AMBITIOUS = _pack.get('levers.L7_X_AMBITIOUS')  # MILETUS: value in packs/<pack>/settings.toml [levers]; paper: Christoforatos, Pickering & Schipper 2026 (SOC-aware allocation)
+L6_S_AMBITIOUS = _pack.get('levers.L6_S_AMBITIOUS')  # MILETUS: value in packs/<pack>/settings.toml [levers]; paper: DLUHC 2022: England, three-year average 2018-21
 L6_CONTEXT = dict(us_epa_2014_infill=0.21, england_2020_21=0.66, england_3yr=0.59, north_east=0.41, london=0.89)
 
 SOURCES = {

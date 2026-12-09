@@ -73,3 +73,53 @@ DECARB_ITEM_CASE = "central"
 DECARB_A45 = "resch"
 # paper projection.py:572
 B_SCOPE_START = 1992
+
+[levers]
+# paper levers.py:104  (last observed year: w = 0 up to and including it)
+OBSERVED_YEAR = 2026
+# paper levers.py:134
+L4_CONSENT_YEARS = [1990, 2025]
+# paper levers.py:135  (occ_ref = S_ref(2035) x OLF_t: the size at full strength equals size_min)
+L4_FULL_STRENGTH_YEAR = 2035
+# paper levers.py:136
+L5_N_CASES = 16
+# paper levers.py:137
+L5_TYPOLOGIES = ["Detached", "Townhouses", "Apartments"]
+# paper levers.py:143  (HH_PROPENSITY of the Reference and of the Ambitious path (Medium variant))
+L1_VARIANTS = ["A", "B"]
+# paper levers.py:144
+L1_REFERENCE_VARIANT = "A"
+# paper levers.py:145
+L1_AMBITIOUS_VARIANT = "B"
+# paper levers.py:146
+L1_PROPENSITY_SOURCE = "Stats NZ, National family and household projections: 2023(base)-2048, propensity B (living-arrangement type propensities change, based on modelling of 2001-2023 Census data); DataInfo+ POPPR_FHH"
+# paper levers.py:153
+TL1_SPEED_CENSUS_WINDOW = [1991, 2023]
+# paper levers.py:155  (the population variant of the deterministic by-age (sensitivity) ratio path)
+L1_TL_VARIANT = "Medium"
+# paper levers.py:156  (implied vacancy must never fall below this in a non-TL run (check))
+L2_VACANCY_FLOOR = 0.04
+# paper levers.py:157  (Pellan et al. 2024: demolition 150,000 -> 90,000 a year)
+L3_D_AMBITIOUS = 0.4
+# paper levers.py:175
+L8_SAMPLE_TYPOLOGIES = ["Detached", "Townhouses"]
+# paper levers.py:176
+L8_MIN_CASES = 10
+# paper levers.py:187
+L9_MEDIANS = { "transport (A4)" = ["transport", 0.28], "site electricity" = ["site_energy", 0.19], "site heat" = ["site_energy", 0.12], "site fuel" = ["site_energy", 0.08], "site waste" = ["waste", 0.49] }
+# paper levers.py:192
+L9_SITE_ENERGY_CUT_AMBITIOUS = 0.85
+# paper levers.py:202
+FILE_OECD_VACANCY = "data/derived/oecd_hm112_vacancy.csv"
+# paper levers.py:203
+L2_TL_COUNTRY = "Switzerland"
+# paper levers.py:216
+L6_S_TL = 0.8
+# paper levers.py:227
+FILE_L10 = "data/derived/horup2025_table_s3_archetypes.csv"
+# paper levers.py:228
+L10_ARCHETYPE = { "Detached" = "Single family houses", "Townhouses" = "Single family houses", "Apartments" = "Multi dwellings" }
+# paper levers.py:232  (Christoforatos, Pickering & Schipper 2026 (SOC-aware allocation))
+L7_X_AMBITIOUS = 0.146
+# paper levers.py:233  (DLUHC 2022: England, three-year average 2018-21)
+L6_S_AMBITIOUS = 0.59
