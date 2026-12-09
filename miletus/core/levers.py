@@ -314,6 +314,10 @@ def ramp_named(years, name=None):
     for r in ADOPTION_SENSITIVITIES:
         if name == r['name']:
             return ramp(years, mid=r['mid'], end=r['end'], k=r['k'])
+    # MILETUS: a custom end year 'byYYYY' uses the paper's one rule for every window (adoption_window)
+    if isinstance(name, str) and len(name) == 6 and name.startswith('by') and name[2:].isdigit():
+        r = adoption_window(int(name[2:]))
+        return ramp(years, mid=r['mid'], end=r['end'], k=r['k'])
     raise ValueError(f'Unknown adoption path {name!r}.')
 
 
@@ -1106,8 +1110,13 @@ def l3_rates(rate_demol, rate_unc, long_run_residual, d_demolition, w, d_surge=N
     """L3: demolition rate x (1 - w d); the recent-surge component of the residual path (rate_unc - long-run
     residual) x (1 - w d_surge); the long-run residual (unconsented additions) untouched."""
     d_surge = d_demolition if d_surge is None else d_surge
+    # MILETUS: rule D6 (docs/DECISIONS.md): no negative surge. Where rate_unc is below the long-run residual (possible
+    # only with a replacement path the paper does not use) L3 leaves that year's rate unchanged, so the lever never
+    # raises replacement; where the surge is >= 0 (every paper path) the paper's expression is used unchanged.
+    rate_unc = np.asarray(rate_unc, float)
+    paper = float(long_run_residual) + (rate_unc - long_run_residual) * (1.0 - w * float(d_surge))
     return (float(rate_demol) * (1.0 - w * float(d_demolition)),
-            float(long_run_residual) + (np.asarray(rate_unc, float) - long_run_residual) * (1.0 - w * float(d_surge)))
+            np.where(rate_unc - long_run_residual >= 0.0, paper, rate_unc))
 
 
 def l8_intensity(intensity, a13_2025, red13, r, w):

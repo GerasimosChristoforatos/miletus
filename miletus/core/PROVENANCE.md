@@ -18,5 +18,8 @@ shows every Miletus change. Each change is marked in the code with `# MILETUS:`.
 | 2026-12-09 | all copied `.py` files | three-line provenance header | none |
 | 2026-12-09 | `projection.py`, `Building_factors.py`, `boundaries.py`, `household_headship.py`, `levers.py` | input data root `<repo>/data` → `packs/<pack>/data` (`_paths.py`) | none: same files, same names |
 | 2026-12-09 | `layout.py` | output root `<repo>/outputs` → `precomputed/<pack>` (`_paths.py`) | none |
+| 2026-12-09 | `projection.py`, `levers.py`, `pathways.py`, `engine.py`, `boundaries.py`, `Building_factors.py`, `household_headship.py` | 89 New Zealand settings read from `packs/nz/settings.toml` (`_pack.py`) instead of literals | none: `tests/test_pack.py` (same value and type), byte lock |
+| 2026-12-09 | `levers.py` `l3_rates` | rule D6: L3 leaves a negative surge unchanged | none on paper paths (surge >= 0 everywhere; `tests/test_d6_no_negative_surge.py`, byte lock) |
+| 2026-12-09 | `levers.py` `ramp_named` | accepts `byYYYY` for any end year, built with the paper's `adoption_window` | none: by2030 / by2035 / by2045 unchanged |
 
-Added by Miletus (not paper code): `__init__.py`, `_paths.py`, this file.
+Added by Miletus (not paper code): `__init__.py`, `_paths.py`, `_pack.py`, this file.
