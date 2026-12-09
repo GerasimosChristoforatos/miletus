@@ -43,7 +43,7 @@ def test_published_run_reproduced_exactly(name, scenario):
     cols = [c for c in RUNS.columns if c in r.metrics]
     assert len(cols) >= 40
     assert paper.differences(row, r.metrics, cols) == []
-    assert r.ar_budget_changed is False
+    assert r.flags['ar_budget_changed'] is False
 
 
 SWEEP = paper.read('pathways/lambda_sweep.csv')

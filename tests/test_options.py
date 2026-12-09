@@ -42,10 +42,10 @@ def test_completion_reproduces_paper_sensitivity_and_ar_rule(cfg, case, row, sid
     assert r.metrics['carbon_kt'] == pytest.approx(sens(case), rel=RTOL)
     # D3: the AR budget is recomputed by the paper's rule, flagged, with the old and new values
     a = AR[row]['sides'][side]
-    assert r.ar_budget_changed and r.ar_reasons
-    assert r.ar_budget['I_sec_base_kg'] == pytest.approx(a['I_sec_base_kg'], rel=RTOL)
-    assert r.ar_budget['B_AR_kt_2026_2050'] == pytest.approx(a['B_AR_kt_2026_2050'], rel=RTOL)
-    assert r.ar_budget['default_B_AR_kt_2026_2050'] == ref.metrics['B_AR_kt']
+    assert r.flags['ar_budget_changed'] and r.flags['ar_budget']['reasons']
+    assert r.flags['ar_budget']['I_sec_base_kg'] == pytest.approx(a['I_sec_base_kg'], rel=RTOL)
+    assert r.flags['ar_budget']['B_AR_kt_2026_2050'] == pytest.approx(a['B_AR_kt_2026_2050'], rel=RTOL)
+    assert r.flags['ar_budget']['default_B_AR_kt_2026_2050'] == ref.metrics['B_AR_kt']
     assert r.metrics['B_AR_kt'] == pytest.approx(a['B_AR_kt_2026_2050'], rel=RTOL)
     # the AtP budget does not depend on the history behind the AR base
     assert r.metrics['B_AtP_kt'] == ref.metrics['B_AtP_kt']
@@ -54,8 +54,8 @@ def test_completion_reproduces_paper_sensitivity_and_ar_rule(cfg, case, row, sid
 def test_default_ar_base_is_the_papers(ref):
     # the default run's AR budget equals aesa/annual.csv; the recompute function reproduces it from I_sec,base
     from miletus.run import ar_series
-    assert ref.ar_budget_changed is False and ref.ar_reasons == ()
-    b = ar_series(ref.ar_budget['I_sec_base_kg'])
+    assert ref.flags['ar_budget_changed'] is False and ref.flags['ar_budget']['reasons'] == []
+    b = ar_series(ref.flags['ar_budget']['I_sec_base_kg'])
     assert b.sum() / 1e6 == pytest.approx(ref.metrics['B_AR_kt'], rel=RTOL)
 
 
@@ -75,7 +75,7 @@ def test_custom_ramp_between_neighbours_and_no_effect_without_levers(ref):
          for y in (2030, 2033, 2035, 2040, 2045)}
     assert c[2030] < c[2033] < c[2035] < c[2040] < c[2045]          # later full strength -> more carbon
     assert run(RunConfig(ramp=2040)).metrics['carbon_kt'] == ref.metrics['carbon_kt']
-    assert run(RunConfig(ramp=2040)).ar_budget_changed is False
+    assert run(RunConfig(ramp=2040)).flags['ar_budget_changed'] is False
 
 
 # ---------------------------------------------------------------- option 3: carbon factors ----
@@ -87,7 +87,7 @@ def test_frozen_technology_reproduces_paper(ref):
     assert r.metrics['carbon_kt'] > ref.metrics['carbon_kt']
     for k in FLOOR_AREA + ('B_AR_kt', 'B_AtP_kt', 'soil_carbon_loss_kt'):
         assert r.metrics[k] == ref.metrics[k], k                       # D3: reference base; same building
-    assert r.ar_budget_changed is False
+    assert r.flags['ar_budget_changed'] is False
 
 
 @pytest.mark.parametrize('lever', ['L8', 'L9', 'L10'])
@@ -136,8 +136,8 @@ def test_uniform_multipliers_reproduce_paper_factor_rows(col, case, row, side, r
     for k_ in FLOOR_AREA:
         assert r.metrics[k_] == ref.metrics[k_]
     a = AR[row]['sides'][side]
-    assert r.ar_budget_changed and 'carbon-factor level' in r.ar_reasons
-    assert r.ar_budget['I_sec_base_kg'] == pytest.approx(a['I_sec_base_kg'], rel=RTOL)
+    assert r.flags['ar_budget_changed'] and 'carbon-factor level' in r.flags['ar_budget']['reasons']
+    assert r.flags['ar_budget']['I_sec_base_kg'] == pytest.approx(a['I_sec_base_kg'], rel=RTOL)
     assert r.metrics['B_AR_kt'] == pytest.approx(a['B_AR_kt_2026_2050'], rel=RTOL)
 
 
@@ -156,7 +156,7 @@ def test_stage_multiplier_moves_only_its_stage(ref):
 
 def test_unit_multipliers_are_the_paper(ref):
     r = run(RunConfig(factor_multipliers={'Detached': {'A1-A3': 1.0}}))
-    assert r.metrics['carbon_kt'] == ref.metrics['carbon_kt'] and r.ar_budget_changed is False
+    assert r.metrics['carbon_kt'] == ref.metrics['carbon_kt'] and r.flags['ar_budget_changed'] is False
 
 
 # ---------------------------------------------------------------- option 4: levers ----
@@ -185,6 +185,6 @@ def test_budget_view_changes_only_the_view(ref):
 def test_replacement_keeps_reference_ar_base(ref):
     for v in ('LOW', 'HIGH'):
         r = run(RunConfig(replacement=v))
-        assert r.metrics['B_AR_kt'] == ref.metrics['B_AR_kt'] and r.ar_budget_changed is False
+        assert r.metrics['B_AR_kt'] == ref.metrics['B_AR_kt'] and r.flags['ar_budget_changed'] is False
     assert run(RunConfig(replacement='LOW')).metrics['carbon_kt'] < ref.metrics['carbon_kt'] < \
         run(RunConfig(replacement='HIGH')).metrics['carbon_kt']

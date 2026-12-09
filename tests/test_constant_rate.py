@@ -100,7 +100,7 @@ def test_ar_budget_unaffected():
         B = MR._state(MR._key(MR.projection_settings(cfg)))
         assert BD.window_base(B, BD.AR_BASE_WINDOW)[0] == BD.window_base(ref_B, BD.AR_BASE_WINDOW)[0]
         r = run(cfg)
-        assert r.ar_budget_changed is False
+        assert r.flags['ar_budget_changed'] is False
         assert r.metrics['B_AR_kt'] == run().metrics['B_AR_kt']
         assert r.metrics['B_AtP_kt'] == run().metrics['B_AtP_kt']
 
