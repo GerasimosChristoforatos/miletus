@@ -1,0 +1,59 @@
+{
+ "meta": {
+  "commit": "94828ed",
+  "profiles": [
+   "full",
+   "light"
+  ]
+ },
+ "deterministic": {
+  "baseline/projection.json": "2d3abac687fd53118b532cfcdad5d52d1f5297e87d30784a39b966199168e174",
+  "baseline/annual.csv": "b5d2bb05501971464661e0ab78e12fe6abf25d6b0aefd1841dd70243c41f5877",
+  "baseline/bands_annual.csv": "89fc32b815b447d8c677ec2edfd35e194085a9e65f45095a148552cbbf24eca1",
+  "baseline/annual_by_stage.csv": "75880070c95b686147644ba17049836d75c8e6765fea6c530053b66d8e8d0f1c",
+  "baseline/annual_by_material.csv": "f3a656646e2b9481dbf8c24527a3f2f30b969cdfc7647acb8e983c1094c43cda",
+  "baseline/overbuild_absorption_log.csv": "f3a6b4aa1801324cc6c2cbe6b887463b5014f36d12aa46ff8e696c8e76168097",
+  "baseline/sensitivity_one_at_a_time.csv": "8e272b49a58e195bf9c33df808b65f071fe375f50b09a3d7f19502bdd5b62905",
+  "baseline/sensitivity_annual_carbon.csv": "8ee435883c21778b2ab4bd07112613c6f7f2843504bdcadcf5f93107044fd69e",
+  "aesa/annual.csv": "b4cc40e46bf7744e64ff43326538938c2196522796624a9f8f592edee278c0cd",
+  "pathways/runs.csv": "9b8fd08eca867cab17c02e25488fe4fa75cacc952cab2decb30f03cef4218302",
+  "pathways/annual.csv": "5806b4e79a965d3d5140c6e1ba419df5441699d064994f3d5fccad28eb1eb94b",
+  "pathways/bands.csv": "abbbd34eb32ea953a998982cef298945b22894ba8bb2781f0f651c6a90cce86d",
+  "pathways/bands_annual.csv": "ed90054c17d7dec257ad88acadd701f31edb2d69c6942d9086f4c1ae771403cc",
+  "pathways/shapley.csv": "6944e6fad424ab682570b64c99dfbd62e048f310c21c248d0b3a8111f256c0e4",
+  "pathways/shapley_subsets.csv": "fbc7764b6af2ebdfcf93fc6c806dd9fcbc1602e43d918c85664c563bef25621b",
+  "pathways/waterfall.csv": "91c399df28b6de7b0c4ae013bebf79c8a417f3b7ae0929b26535d700697c736e",
+  "pathways/lambda_sweep.csv": "0fc473f3ea93756451ae1f4f2eb61f9ed0267c685b0690cdb3332cbf4d9ba853",
+  "pathways/lever_annual.csv": "8ac0dbd9c39f4b971be5b491317ace18ac9ee2cc5cb14bbd0c3b059da03ebdd0",
+  "pathways/reoccupation_log.csv": "4490f972257f7633be0d6e3df241e5869a760cb5c1bc72b025b65d07dc19c65a",
+  "pathways/solution_space.csv": "f6e47e7f6b9ef75a6784d2b396219355e465efadf8e8e6be1ec52ab8a0b937eb",
+  "pathways/ordering_checks.json": "d8e4c638969ceed16af9d730500cfebe1127c266199ce6b39931ff56b6c62486",
+  "pathways/theoretical_limit.json": "ffc92d2dfa41203c4c411288a56cb8cf8b92e41cd8b29352ba4c3ec8c3e80856",
+  "pathways/backcast.json": "b207df18044b28a02b5779778b1820c090e50cd50ab1126523c6aa7f672f960a",
+  "pathways/levers.json": "a5137cde8e8271402a604b01d280d90faf12e65706df630a8d6634f5da018d2d",
+  "pathways/sequential_vs_shapley.csv": "63d64f6615129b0a30d659bff794d808179f41404f48abf63bd8fcbcd78b4902",
+  "pathways/waterfall_tl_from_reference.csv": "c304922e1109405e96969227b0d45918b88978825603b8d5aaed78eb0c2c05ba",
+  "sensitivity/reference_carbon.csv": "047e8e9946792e95bb0bd6e05b13583787c67539c6a926da461072dd36f75d95",
+  "sensitivity/pathway_carbon.csv": "757d4a99024bbbaff97c9dc080726a66de1a6965abc7f3e578ce8f70572d8c60",
+  "sensitivity/replacement_variants.csv": "0a52f1c96f2c7d48bce6fa567bef71a493045aee4c3246a49f295f265e2f0e28",
+  "sensitivity/tornado.csv": "aa569ff7c7ea561d9278d68f24ab6ca1fab47b3b64e5a08debd9f15120586529",
+  "baseline/bands_history.csv": "2982fd69f566a21f46f9c72e9902e582f2f445d7268ab13bad2f82b7f408b868",
+  "baseline/history_unexplained.json": "adc3a2aea26c26719a7fdedae0af729ac1c62780174f6578935720a09ad974e6",
+  "sensitivity/household_size.csv": "f5dab0b2a62969de8e0dfdf1243394343c2b85880059e31005ca5368380a8c98",
+  "baseline/completion_lag_hindcast.csv": "9a91daf6286480f323ac931fd6b1010c4d7f82fd710c166fbea03f7b653a9779"
+ },
+ "montecarlo": {
+  "light": {
+   "montecarlo/draws_REF.csv": "e19ee89ff1fdcc903efc0f2b62567e7f0c113d724f9ed4d8c65bf350fb1a95f5",
+   "montecarlo/summary_REF.csv": "70d96fef05ff52ab602713a470ebcd6ec33e5c6d54d71fb24a85d6383ccd3e30",
+   "pathways/montecarlo_draws.csv": "900980c7f581276320f953764d650304c02a9fca24470e5f0487cbed858e8d26",
+   "pathways/montecarlo_summary.csv": "85d7910984392c92afb36c05eec4df4373d43693931dbca0bf17c4761199b83f"
+  },
+  "full": {
+   "montecarlo/draws_REF.csv": "10cd862218d9e2821a4c50a761785784d0749b9115ad11a708dd491736caa66a",
+   "montecarlo/summary_REF.csv": "bc4aae6a58c785680608cdd6de42f039bf5a8f93390012ca0699573fdd3665a2",
+   "pathways/montecarlo_draws.csv": "4b389fb6e245afd7a0248380e7b447959ad2da740b19688900db767fba656cc7",
+   "pathways/montecarlo_summary.csv": "d52f38eb04eb7e3e4357461089ead5508db97d2b583b1cb56d72d246d367f36d"
+  }
+ }
+}
