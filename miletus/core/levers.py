@@ -589,6 +589,8 @@ def l9_cut(lam):
     midpoint), or the TL cuts."""
     if lam == 'tl':
         return dict(L9_CUT['tl'])
+    if isinstance(lam, Blend):                        # MILETUS: D21: the Reference cut is 0
+        return {q: _mix(0.0, c, lam.s) for q, c in L9_CUT['tl'].items()}
     return {q: float(lam) * c for q, c in L9_CUT['ambitious'].items()}
 
 
@@ -997,8 +999,45 @@ def by_year(d, year):
 # ============================================================
 # NATIVE PARAMETERS AT A LEVEL
 # ============================================================
+class Blend:
+    """MILETUS: D21 (docs/DECISIONS.md). A custom level between the Reference (s = 0) and the Theoretical Limit
+    (s = 1): the lever's yearly inputs are Reference + s (TL - Reference), built with the paper's own functions for
+    the lever. Not a paper level; the paper's lambda (Reference -> Ambitious) and 'tl' are unchanged."""
+    __slots__ = ('s',)
+
+    def __init__(self, s):
+        s = float(s)
+        if not 0.0 <= s <= 1.0:
+            raise ValueError(f'Reference-to-TL share {s} outside [0, 1].')
+        object.__setattr__(self, 's', s)
+
+    def __setattr__(self, k, v):
+        raise AttributeError('Blend is immutable')
+
+    def __eq__(self, other):
+        return isinstance(other, Blend) and other.s == self.s
+
+    def __hash__(self):
+        return hash(('Blend', self.s))
+
+    def __repr__(self):
+        return f'tl*{self.s!r}'
+
+
+def _mix(ref, tl, s):
+    """MILETUS: D21. (1 - s) ref + s tl, element by element through dicts (by typology) and arrays (by year); exactly
+    tl at s = 1 and exactly ref at s = 0 (each term is then 0 or the value itself)."""
+    if isinstance(ref, dict):
+        return {k: _mix(ref[k], tl[k], s) for k in ref}
+    if np.ndim(ref) == 0 and np.ndim(tl) == 0:
+        return (1.0 - s) * float(ref) + s * float(tl)
+    return (1.0 - s) * np.asarray(ref, float) + s * np.asarray(tl, float)
+
+
 def lam_of(level):
     """lambda of a level: a float in [0, 1], 'moderate' (0.5), 'ambitious' (1), 'reference' (0); 'tl' stays 'tl'."""
+    if isinstance(level, Blend):                      # MILETUS: D21, kept as is
+        return level
     if isinstance(level, str):
         return 'tl' if level == 'tl' else LAMBDA[level]
     lam = float(level)
@@ -1011,6 +1050,8 @@ def native(p, lever, level, years, l10_tl=False):
     """The native parameter of `lever` at `level` (by typology for L4, L5, L7; by year for L1, L9; by typology and
     year for L8, L10; scalars otherwise). Moderate is the exact midpoint of Reference and Ambitious (lambda = 0.5)."""
     lam = lam_of(level)
+    if isinstance(lam, Blend) and lever != 'L9':      # MILETUS: D21: the lever's Reference (lambda 0) and TL values
+        return _mix(native(p, lever, 0.0, years, l10_tl), native(p, lever, 'tl', years, l10_tl), lam.s)
     tl = lam == 'tl'
     interp = lambda ref, amb: ref + lam * (amb - ref)
     if lever == 'L4':
@@ -1187,7 +1228,10 @@ def active(levels):
     out = {}
     for L, x in levels.items():
         lam = lam_of(x)
-        if lam == 'tl' or lam > 0.0:
+        if isinstance(lam, Blend):                    # MILETUS: D21
+            if lam.s > 0.0:
+                out[L] = lam
+        elif lam == 'tl' or lam > 0.0:
             out[L] = lam
     return out
 
@@ -1212,16 +1256,23 @@ def inputs(base, p, levels, ramp_name=None):
     # Carlo; TL1: the historical maximum; the by-age sensitivity: its own path, a Monte Carlo draw's own)
     if 'L1' in lv:
         gap = np.array([by_year(p['L1']['gap'], int(y)) for y in years])
-        if lv['L1'] == 'tl' and ramp_name != TL_FROM2027:
+        l1 = lv['L1']
+        s1 = None
+        if isinstance(l1, Blend):                     # MILETUS: D21: the TL target, mixed with the Reference S below
+            s1, l1 = l1.s, 'tl'
+        if l1 == 'tl' and ramp_name != TL_FROM2027:
             # the speed limit replaces the window (the path is the target, at full weight)
             target = tl1_path(S, gap, w, years, tl1_level(p, years), p['L1']['tl_speed']['rate'])
-            hh, S = l1_households(base['hh'], S, target, np.ones(len(years)))
+            w1 = np.ones(len(years))
         else:
-            if lv['L1'] == 'tl':                      # never weaker than Ambitious (a Monte Carlo draw's own S)
+            if l1 == 'tl':                            # never weaker than Ambitious (a Monte Carlo draw's own S)
                 target = np.maximum(tl1_level(p, years), S + gap)
             else:
-                target = S + lv['L1'] * gap
-            hh, S = l1_households(base['hh'], S, target, w)
+                target = S + l1 * gap
+            w1 = w
+        if s1 is not None:                            # MILETUS: D21: S(y) = S_ref(y) + s (S_TL(y) - S_ref(y))
+            target = _mix(S, target, s1)
+        hh, S = l1_households(base['hh'], S, target, w1)
     # L5 design density: OLF and dwelling size x k2(y), k2 = 1 - w (1 - r_t)
     k2 = None
     if 'L5' in lv:
@@ -1254,10 +1305,17 @@ def inputs(base, p, levels, ramp_name=None):
     m10, q10, prod2050 = None, None, None
     if 'L10' in lv:
         w10 = l10_weight(years)
-        m10 = {t: 1.0 - w10 * (1.0 - v) for t, v in native(p, 'L10', lv['L10'], years).items()}
+        l10 = 'tl' if isinstance(lv['L10'], Blend) else lv['L10']     # MILETUS: D21: the TL chain, mixed below
+        m10 = {t: 1.0 - w10 * (1.0 - v) for t, v in native(p, 'L10', l10, years).items()}
         cls_eff = {k: 1.0 - w10 * (1.0 - c)
-                   for k, c in l10_class_factor(lv['L10'], years, p['L10'].get('tl_variant')).items()}
+                   for k, c in l10_class_factor(l10, years, p['L10'].get('tl_variant')).items()}
         q10, corr = l10_chain(base, m10, cls_eff, typ)
+        if isinstance(lv['L10'], Blend):              # MILETUS: D21: Reference m = q = 1, no class correction
+            s10 = lv['L10'].s
+            m10 = {t: _mix(np.ones(len(years)), m10[t], s10) for t in typ}
+            q10 = {t: _mix(np.ones(len(years)), q10[t], s10) for t in typ}
+            corr = {t: {k: s10 * np.asarray(f, float) for k, f in corr[t].items()} for t in typ}
+            cls_eff = {k: _mix(np.ones(len(years)), c, s10) for k, c in cls_eff.items()}
         r8_eff = {t: 1.0 - w * (1.0 - np.asarray(r6[t], float)) for t in typ}
         for k in ('intensity', 'intensity_upfront'):
             fi[k] = l10_intensity(fi[k], base['a13_2025'], base['red13'], r8_eff, q10)
@@ -1313,7 +1371,7 @@ def pathway_levers(pathway, setting):
 
 def label(levels):
     """'none' for no lever; otherwise e.g. 'L4:moderate+L2:tl' (lambda levels as 'L5:0.3')."""
-    fmt = lambda x: x if isinstance(x, str) else f'{float(x):g}'
+    fmt = lambda x: x if isinstance(x, str) else (f'tl*{x.s:g}' if isinstance(x, Blend) else f'{float(x):g}')  # MILETUS: D21
     return '+'.join(f'{k}:{fmt(levels[k])}' for k in LEVERS if k in levels) or 'none'
 
 

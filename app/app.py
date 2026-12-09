@@ -33,7 +33,7 @@ from miletus import mc as MC                                    # noqa: E402
 from miletus import record as REC                               # noqa: E402
 from miletus import share as SH                                 # noqa: E402
 from miletus import views as V                                  # noqa: E402
-from miletus.config import (COMPLETION_LAG_MAX, COMPLETION_LAG_MIN, COMPLETION_RATE_MAX, COMPLETION_RATE_MIN,  # noqa: E402
+from miletus.config import (BLEND_LEVERS, COMPLETION_LAG_MAX, COMPLETION_LAG_MIN, COMPLETION_RATE_MAX, COMPLETION_RATE_MIN,  # noqa: E402
                             CONST_RATE_MAX_PCT, CONST_RATE_MIN_PCT, LEVERS, MULTIPLIER_MAX, MULTIPLIER_MIN,
                             RAMP_END_MAX, RAMP_END_MIN, STAGES, TYPOLOGIES, RunConfig)
 from miletus.run import run                                     # noqa: E402
@@ -161,13 +161,20 @@ def level_value(L, level):
 def lever_row(L):
     rows, _ = T.lever_table()
     info = rows[L]
-    custom = [ui.input_slider(f'lam_{L}', 'λ (0 = Reference, 1 = Ambitious)', 0, 1, DEF[f'lam_{L}'], step=0.01)]
+    if L in BLEND_LEVERS:
+        custom = [ui.input_slider(f'cs_{L}', 'Custom: from the Reference (0 %) to the Theoretical Limit (100 %)',
+                                  0, 100, DEF[f'cs_{L}'], step=1, post=' %', width='100%')]
+    else:
+        custom = [ui.input_slider(f'lam_{L}', 'Custom: from the Reference (0) to Ambitious (1)', 0, 1,
+                                  DEF[f'lam_{L}'], step=0.01, width='100%'),
+                  help_('This lever has no Reference-to-TL slider: at TL it also re-houses the dwellings it frees, '
+                        'which no setting below TL does, so a blend would jump at TL.')]
     if L in LN.ONE_NUMBER:
         one = LN.ONE_NUMBER[L]
         custom.append(ui.div(
             ui.input_numeric(f'nat_{L}', f'or enter the {one["parameter"]} ({one["unit"]})', None, step=0.01),
             ui.output_ui(f'natinfo_{L}'), class_='mb-2'))
-    custom.append(ui.output_text(f'natv_{L}'))
+    custom.append(ui.output_ui(f'natv_{L}'))
     levels = ui.tags.table(
         *[ui.tags.tr(ui.tags.td(ui.strong(LEVEL_NAMES[lv]), class_='pe-3 text-nowrap'),
                      ui.tags.td(level_value(L, lv), class_='pe-3'),
@@ -405,7 +412,8 @@ def server(input, output, session):
         vals, lam = M.inputs_from_config(cfg)
         for L in LEVERS:
             ui.update_radio_buttons(f'lv_{L}', selected=vals[f'lv_{L}'])
-            ui.update_slider(f'lam_{L}', value=vals[f'lam_{L}'])
+            ui.update_slider(f'cs_{L}' if L in BLEND_LEVERS else f'lam_{L}',
+                             value=vals[f'cs_{L}' if L in BLEND_LEVERS else f'lam_{L}'])
             if L in LN.ONE_NUMBER:                   # a typed value would override the settings being loaded
                 session.send_input_message(f'nat_{L}', {'value': ''})
         ui.update_radio_buttons('replacement', selected=vals['replacement'])
@@ -512,64 +520,89 @@ def server(input, output, session):
                 ask(cfg)
         make_try()
 
-    # ---- custom levers: native units ----
+    # ---- custom levers: the slider (λ for L2, % of the way to TL for the others, D21) and native units ----
     for L in LEVERS:
         def make(L=L):
+            blend = L in BLEND_LEVERS
+            sid = f'cs_{L}' if blend else f'lam_{L}'
+
+            def slider_of(x):
+                """The slider position of an exact value (s or λ)."""
+                return round(100.0 * x) if blend else round(x, 2)
+
+            def nat_state():
+                return (None, None)
+
             if L in LN.ONE_NUMBER:
                 scale = LN.ONE_NUMBER[L]['display_scale']
+                end_name = 'Theoretical Limit' if blend else 'Ambitious'
+                end_level = 'tl' if blend else 'ambitious'
 
                 @reactive.calc
                 def _nat_state():
-                    """(λ | None, error | None) of the native entry."""
+                    """(s or λ | None, error | None) of the native entry."""
                     try:
                         return M.native_entry(L, input[f'nat_{L}']()), None
                     except ValueError as e:
                         return None, str(e)
+                nat_state = _nat_state
 
                 @reactive.effect
                 async def _nat_check():
-                    lam, err = _nat_state()
+                    x, err = _nat_state()
                     await session.send_custom_message('invalid', dict(id=f'nat_{L}', on=err is not None))
-                    if lam is not None:
+                    if x is not None:
                         with reactive.isolate():
-                            if round(lam, 2) != input[f'lam_{L}']():
-                                ui.update_slider(f'lam_{L}', value=round(lam, 2))
+                            if slider_of(x) != input[sid]():
+                                ui.update_slider(sid, value=slider_of(x))
 
                 @output(id=f'natinfo_{L}')
                 @render.ui
                 def _natinfo():
-                    lam, err = _nat_state()
-                    lo, hi = LN.native_value(L, 'reference') * scale, LN.native_value(L, 'ambitious') * scale
+                    x, err = _nat_state()
+                    lo, hi = LN.native_value(L, 'reference') * scale, LN.native_value(L, end_level) * scale
                     u = LN.ONE_NUMBER[L]['unit']
                     if err:
                         return ui.div(err, class_='invalid-feedback d-block')
-                    base = f'Allowed: Reference {lo:.2f} to Ambitious {hi:.2f} {u}.'
-                    if lam is not None:
-                        base += f' In use: {LN.native_value(L, lam) * scale:.6g} {u} (λ = {lam:.6g}).'
+                    base = f'Allowed: Reference {lo:.2f} to {end_name} {hi:.2f} {u}.'
+                    if x is not None:
+                        lev = LV.Blend(x) if blend else x
+                        base += (f' In use: {LN.native_value(L, lev) * scale:.6g} {u} '
+                                 + (f'({100 * x:.4g} % of the way to TL).' if blend else f'(λ = {x:.6g}).'))
                     return ui.div(base, class_='form-text')
 
             @reactive.effect
-            @reactive.event(input[f'lam_{L}'])
+            @reactive.event(input[sid])
             def _slider():
                 o = lam_override()
-                if L in o and round(o[L], 2) != input[f'lam_{L}']():
-                    lam_override.set({k: x for k, x in o.items() if k != L})
+                if L in o:
+                    x = o[L]['tl_share'] if isinstance(o[L], dict) else None if blend else o[L]
+                    if x is None or slider_of(x) != input[sid]():
+                        lam_override.set({k: v for k, v in o.items() if k != L})
                 if L in LN.ONE_NUMBER:                 # the slider moved away from the typed value: the slider wins
                     with reactive.isolate():
-                        lam, err = _nat_state()
-                    if err is None and lam is not None and round(lam, 2) != input[f'lam_{L}']():
+                        x, err = nat_state()
+                    if err is None and x is not None and slider_of(x) != input[sid]():
                         session.send_input_message(f'nat_{L}', {'value': ''})
 
             @output(id=f'natv_{L}')
-            @render.text
+            @render.ui
             def _natv():
-                lam = lam_override().get(L, input[f'lam_{L}']())
-                if L in LN.ONE_NUMBER:
-                    nat, err = _nat_state()
-                    if err:
-                        return ''
-                    lam = nat if nat is not None else lam
-                return 'Produces: ' + native_text(L, float(lam))
+                x, err = nat_state()
+                if err:
+                    return None
+                o = lam_override().get(L)
+                if x is None and isinstance(o, (int, float)) and blend:
+                    return help_(f'Custom setting from a link: λ = {o:.6g} (Reference to Ambitious). Moving the '
+                                 'slider replaces it.')
+                if x is None:
+                    x = (o['tl_share'] if isinstance(o, dict) else o) if o is not None else (
+                        input[sid]() / 100.0 if blend else input[sid]())
+                if blend:
+                    lev = 'reference' if x == 0 else 'tl' if x == 1 else LV.Blend(x)
+                else:
+                    lev = float(x)
+                return ui.p(ui.span('Gives: ', class_='fw-semibold'), level_value(L, lev), class_='small mb-1')
         make()
 
     # ---- the run ----
@@ -682,12 +715,13 @@ def server(input, output, session):
                          f'Uncertainty band not available for this run: {why}.')
         if f['miletus_option_used']:
             items.append('Miletus option used (not in the paper): ' + '; '.join(f['miletus_options']) + '.')
-        if not items and src == 'paper':
-            return ui.div('This run is one the paper reports; its numbers are the paper’s.',
+        if r.setting == 'validated':
+            head = ui.div(ui.strong(T.SETTING_LABEL['validated']), class_='setting-flag')
+            return ui.div(head, ui.tags.ul(*[ui.tags.li(x, class_='flag') for x in items]) if items else None,
                           class_='alert alert-success')
-        if not items:
-            return None
-        return ui.div(ui.strong('Notes on this run'), ui.tags.ul(*[ui.tags.li(x, class_='flag') for x in items]),
+        head = ui.div(ui.strong(T.SETTING_LABEL['exploratory']), ' Why: ', '; '.join(r.setting_reasons) + '.',
+                      class_='setting-flag')
+        return ui.div(head, ui.tags.ul(*[ui.tags.li(x, class_='flag') for x in items]) if items else None,
                       class_='alert alert-warning')
 
     @render.ui

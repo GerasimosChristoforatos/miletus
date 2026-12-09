@@ -122,3 +122,47 @@ def flags(cfg: RunConfig, run_label: str, ar_budget: dict, ar_reasons):
         miletus_option_used=bool(extra),
         miletus_options=extra,
     )
+
+
+@functools.lru_cache(maxsize=1)
+def published_runs():
+    """{(run, scenario)} of the published reference analysis: the named runs of pathways.compute, enumerated with the
+    core's own names (tests/test_setting_flag.py checks them against the paper's pathways/runs.csv). The four
+    sensitivity rows that need parameters Miletus does not expose (TL-reoccupation-fast, TL-L1-by-age, the TL L10
+    variants) are not reachable and not listed."""
+    import levers as LV
+    import pathways as PW
+    ref = PW.REFERENCE
+    out = {(ref, ref)}
+    for s in ('moderate', 'ambitious', 'tl'):
+        out |= {(PW.run_name(L, s), ref) for L in LV.LEVERS}
+    for s in LV.SETTINGS:
+        out |= {(PW.run_name(P, s), ref) for P in tuple(LV.STRATEGIES) + (LV.PATHWAY,)}
+    out |= {('TL', ref), (LV.TL_INSTANT_LABEL, ref)}
+    for rs in LV.ADOPTION_SENSITIVITIES:
+        out |= {(PW.run_name(LV.PATHWAY, s, rs['name']), ref) for s in LV.SETTINGS}
+    for scen in PW.SCENARIOS:                        # the scenarios pathways.compute runs by default
+        if scen != ref:
+            out |= {(scen, scen), ('TL', scen)} | {(PW.run_name(LV.PATHWAY, s), scen) for s in LV.SETTINGS}
+    return out
+
+
+def setting(cfg: RunConfig, run_label: str):
+    """('validated', []) if the run is one of the published runs with every other option at its default (its numbers
+    are the published ones; tests/test_defaults_equal_paper.py, tests/test_app_content.py), else ('exploratory',
+    [reasons]): a custom lever level (between the named levels, or a Reference-to-TL share, D21), an option outside
+    the tested range, a Miletus option, or a combination of settings the published analysis does not contain."""
+    d = RunConfig()
+    why = []
+    custom = sorted(L for L, x in cfg.lever_levels().items() if not isinstance(x, str))
+    if custom:
+        why.append('custom lever setting between the named levels (' + ', '.join(custom) + ')')
+    why += [f'{o["option"]} outside the tested range ({o["tested"]})' for o in outside_paper_range(cfg)]
+    why += [f'Miletus option: {x}' for x in miletus_options(cfg)]
+    other_default = (cfg.completion_rate == d.completion_rate and cfg.completion_lag_months == d.completion_lag_months
+                     and cfg.multipliers_are_default() and cfg.decarbonisation and cfg.replacement != 'CONST')
+    published = (run_label, cfg.replacement) in published_runs()
+    if not why and not (published and other_default):
+        why.append('a combination of settings not in the published analysis')
+    return ('validated', []) if not why else ('exploratory', why)
+

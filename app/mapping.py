@@ -6,7 +6,7 @@ INPUTS lists every input id of the Model and levers page with the RunConfig fiel
 from __future__ import annotations
 
 from miletus import levers_native as LN
-from miletus.config import LEVERS, STAGES, TYPOLOGIES, RunConfig
+from miletus.config import BLEND_LEVERS, LEVERS, STAGES, TYPOLOGIES, RunConfig, TowardTL
 
 LEVEL_CHOICES = {'reference': 'Reference', 'moderate': 'Moderate', 'ambitious': 'Ambitious', 'tl': 'TL',
                  'custom': 'Custom'}
@@ -29,7 +29,8 @@ def mult_id(typology, stage):
 # input id -> the RunConfig field it sets
 INPUTS = {
     **{f'lv_{L}': 'levers' for L in LEVERS},
-    **{f'lam_{L}': 'levers' for L in LEVERS},
+    **{f'lam_{L}': 'levers' for L in LEVERS if L not in BLEND_LEVERS},   # Custom: lambda, Reference -> Ambitious
+    **{f'cs_{L}': 'levers' for L in BLEND_LEVERS},                      # Custom: % of the way Reference -> TL (D21)
     **{f'nat_{L}': 'levers' for L in LN.ONE_NUMBER},
     'replacement': 'replacement',
     'const_rate': 'constant_rate_pct',
@@ -67,8 +68,9 @@ NATIVE_TOL = 0.005        # display units (percentage points): an entry within i
 
 
 def native_entry(L, value):
-    """The λ of a native-unit entry of a one-number lever (None: no entry). Out of range: ValueError, with the
-    allowed range; the entry is never replaced by another value."""
+    """The level of a native-unit entry of a one-number lever (None: no entry): for L2 its λ (Reference ->
+    Ambitious), for L3, L6, L7 its Reference-to-TL share s (D21). Out of range: ValueError, with the allowed range;
+    the entry is never replaced by another value."""
     if value is None or (isinstance(value, str) and not value.strip()):
         return None
     scale = LN.ONE_NUMBER[L]['display_scale']
@@ -76,22 +78,48 @@ def native_entry(L, value):
         v = float(value)
     except (TypeError, ValueError):
         raise ValueError(f'{L}: "{value}" is not a number.')
+    if L in BLEND_LEVERS:
+        return LN.s_from_native(L, v / scale, tol=NATIVE_TOL / scale)
     return LN.lam_from_native(L, v / scale, tol=NATIVE_TOL / scale)
 
 
+def custom_level(L, value):
+    """The RunConfig level of a Custom value: for a blend lever s (0-1) -> {'tl_share': s}; for L2 λ. None: the
+    Reference (s or λ 0)."""
+    if isinstance(value, TowardTL):
+        value = value.tl_share if L in BLEND_LEVERS else value
+    if isinstance(value, dict):
+        value = value['tl_share']
+    value = float(value)
+    if value == 0.0:
+        return None
+    return {'tl_share': value} if L in BLEND_LEVERS else value
+
+
 def config_from_inputs(inp: dict, lam_override: dict | None = None) -> dict:
-    """RunConfig keyword arguments from the input values. inp: {input id: value}; lam_override: {lever: lambda}
-    exact values set from a link, used while that lever is on Custom. A native-unit entry, where given, sets a Custom
-    lever; out of range it raises ValueError (the run is refused, never run with another value)."""
+    """RunConfig keyword arguments from the input values. inp: {input id: value}; lam_override: {lever: level}
+    exact Custom values set from a link (a λ, or {'tl_share': s}), used while that lever is on Custom and its slider
+    has not been moved. A native-unit entry, where given, sets a Custom lever; out of range it raises ValueError (the
+    run is refused, never run with another value). The Custom slider is λ for L2 and the % of the way from the
+    Reference to the Theoretical Limit for every other lever (D21)."""
     lam_override = lam_override or {}
     levers = {}
     for L in LEVERS:
         level = inp[f'lv_{L}']
         if level == 'custom':
             nat = native_entry(L, inp.get(f'nat_{L}')) if L in LN.ONE_NUMBER else None
-            lam = nat if nat is not None else lam_override.get(L, inp[f'lam_{L}'])
-            if lam != 0:
-                levers[L] = float(lam)
+            if nat is not None:
+                v = custom_level(L, nat)
+            elif L in lam_override:
+                o = lam_override[L]
+                v = o if not isinstance(o, (int, float)) or L not in BLEND_LEVERS else float(o)
+                v = None if v == 0.0 else v
+            elif L in BLEND_LEVERS:
+                v = custom_level(L, float(inp[f'cs_{L}']) / 100.0)
+            else:
+                v = custom_level(L, inp[f'lam_{L}'])
+            if v is not None:
+                levers[L] = v
         elif level != 'reference':
             levers[L] = level
     cfg = dict(levers=levers, replacement=inp['replacement'], completion_rate=float(inp['completion_rate']),
@@ -114,7 +142,8 @@ def defaults() -> dict:
     """The input values that give the paper's Reference."""
     d = RunConfig()
     out = {f'lv_{L}': 'reference' for L in LEVERS}
-    out.update({f'lam_{L}': 0.5 for L in LEVERS})
+    out.update({f'lam_{L}': 0.5 for L in LEVERS if L not in BLEND_LEVERS})
+    out.update({f'cs_{L}': 50 for L in BLEND_LEVERS})
     out.update({f'nat_{L}': None for L in LN.ONE_NUMBER})
     out.update(replacement=d.replacement, const_rate='0.1', completion_rate=d.completion_rate,
                completion_lag_months=d.completion_lag_months, ramp_choice=d.ramp, ramp_year=2040,
@@ -124,16 +153,24 @@ def defaults() -> dict:
 
 
 def inputs_from_config(cfg: RunConfig):
-    """The input values that give cfg, and the exact λ of Custom levers ({lever: λ}): the inverse of
-    config_from_inputs (presets, 'Try this' runs and shared links set the page from a RunConfig). The slider shows λ
-    rounded to 0.01; the exact value is kept in the returned override, as for a native-unit entry."""
+    """The input values that give cfg, and the exact values of Custom levers ({lever: λ or {'tl_share': s}}): the
+    inverse of config_from_inputs (presets and shared links set the page from a RunConfig). The slider shows the value
+    rounded; the exact value is kept in the returned override. A λ on a lever whose slider is Reference -> TL (from a
+    link made before D21) is kept exactly as λ."""
     out = defaults()
     lam = {}
     for L, v in cfg.lever_levels().items():
         if isinstance(v, str):
             out[f'lv_{L}'] = v
+            continue
+        out[f'lv_{L}'] = 'custom'
+        x = cfg.levers.get(L)
+        if isinstance(x, TowardTL):                   # D21: the slider shows s in %, the exact s is kept
+            out[f'cs_{L}'] = round(100.0 * x.tl_share, 1)
+            lam[L] = {'tl_share': x.tl_share}
+        elif L in BLEND_LEVERS:                       # a λ (Reference -> Ambitious) from a link: kept exactly
+            lam[L] = float(v)
         else:
-            out[f'lv_{L}'] = 'custom'
             out[f'lam_{L}'] = round(float(v), 2)
             lam[L] = float(v)
     out.update(replacement=cfg.replacement, completion_rate=cfg.completion_rate,

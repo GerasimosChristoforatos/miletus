@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 
 from miletus import levers_native as LN
-from miletus.config import RunConfig
+from miletus.config import BLEND_LEVERS, RunConfig
 from miletus.run import run
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app'))
@@ -24,13 +24,21 @@ def scale(L):
     return LN.ONE_NUMBER[L]['display_scale']
 
 
+def end(L):
+    """The far end of a lever's native entry: the Theoretical Limit for levers with a Reference-to-TL blend (D21),
+    Ambitious for L2."""
+    return 'tl' if L in BLEND_LEVERS else 'ambitious'
+
+
 def custom_inputs(L, typed, slider):
-    return {**M.defaults(), f'lv_{L}': 'custom', f'lam_{L}': slider, f'nat_{L}': typed}
+    """Custom inputs; slider 0-1 (λ for L2, the share of the way to TL for the others, as % on the page)."""
+    sid, val = (f'cs_{L}', 100 * slider) if L in BLEND_LEVERS else (f'lam_{L}', slider)
+    return {**M.defaults(), f'lv_{L}': 'custom', sid: val, f'nat_{L}': typed}
 
 
 def outside(L):
     """Values outside the allowed range, in display units: beyond each end, and the user's 7 % for L2."""
-    lo, hi = sorted((LN.native_value(L, 'reference') * scale(L), LN.native_value(L, 'ambitious') * scale(L)))
+    lo, hi = sorted((LN.native_value(L, 'reference') * scale(L), LN.native_value(L, end(L)) * scale(L)))
     out = [lo - 0.5, hi + 0.5, lo - 50, hi + 50]
     return out + ([7.0] if L == 'L2' else [])
 
@@ -58,19 +66,25 @@ def test_the_reported_case():
 
 @pytest.mark.parametrize('L', ONE)
 def test_in_range_entry_is_exact_and_wins_over_the_slider(L):
-    ref, amb = LN.native_value(L, 'reference'), LN.native_value(L, 'ambitious')
-    typed = (ref + 0.3 * (amb - ref)) * scale(L)
+    import levers as LV
+    ref, far = LN.native_value(L, 'reference'), LN.native_value(L, end(L))
+    typed = (ref + 0.3 * (far - ref)) * scale(L)
     kw = M.config_from_inputs(custom_inputs(L, typed, 0.9))
-    lam = kw['levers'][L]
-    assert abs(LN.native_value(L, lam) * scale(L) - typed) <= 1e-12 * max(1.0, abs(typed))
+    x = kw['levers'][L]
+    level = LV.Blend(x['tl_share']) if L in BLEND_LEVERS else x
+    assert abs(LN.native_value(L, level) * scale(L) - typed) <= 1e-12 * max(1.0, abs(typed))
 
 
 @pytest.mark.parametrize('L', ONE)
 def test_displayed_ends_are_the_ends_exactly(L):
-    """Typing an end as displayed (2 decimals) gives that end exactly: the Reference (no lever) or Ambitious."""
-    ref, amb = LN.native_value(L, 'reference') * scale(L), LN.native_value(L, 'ambitious') * scale(L)
+    """Typing an end as displayed (2 decimals) gives that end exactly: the Reference (no lever), Ambitious (L2) or
+    the Theoretical Limit (the others; RunConfig then runs the level 'tl' itself)."""
+    ref, far = LN.native_value(L, 'reference') * scale(L), LN.native_value(L, end(L)) * scale(L)
     assert L not in M.config_from_inputs(custom_inputs(L, round(ref, 2), 0.5))['levers']
-    assert M.config_from_inputs(custom_inputs(L, round(amb, 2), 0.5))['levers'][L] == 1.0
+    x = M.config_from_inputs(custom_inputs(L, round(far, 2), 0.5))['levers'][L]
+    assert x == ({'tl_share': 1.0} if L in BLEND_LEVERS else 1.0)
+    if L in BLEND_LEVERS:
+        assert RunConfig(levers={L: x}).lever_levels() == {L: 'tl'}
 
 
 def test_ambitious_typed_runs_the_ambitious_level():
@@ -87,3 +101,4 @@ def test_ambitious_typed_runs_the_ambitious_level():
 def test_empty_entry_uses_the_slider():
     for empty in (None, '', '  '):
         assert M.config_from_inputs(custom_inputs('L2', empty, 0.25))['levers']['L2'] == 0.25
+        assert M.config_from_inputs(custom_inputs('L3', empty, 0.25))['levers']['L3'] == {'tl_share': 0.25}

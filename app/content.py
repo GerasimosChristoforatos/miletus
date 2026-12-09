@@ -53,6 +53,13 @@ def footnotes_for(L):
     return [(m, notes[m]) for m in dict.fromkeys(marks) if m in notes]
 
 
+# ---------------------------------------------------------------- setting flag ----
+SETTING_LABEL = {
+    'validated': 'Validated setting (matches the published reference analysis)',
+    'exploratory': 'Exploratory setting (outside the tested range / Miletus option)',
+}
+
+
 # ---------------------------------------------------------------- glossary ----
 GLOSSARY = [
     ('Embodied carbon', 'The greenhouse gases released to make the materials of new homes (A1–A3), to transport them '
