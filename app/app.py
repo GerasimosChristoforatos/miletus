@@ -165,9 +165,8 @@ def lever_row(L):
     if L in LN.ONE_NUMBER:
         one = LN.ONE_NUMBER[L]
         custom.append(ui.div(
-            ui.input_numeric(f'nat_{L}', f'or enter the {one["parameter"]} ({one["unit"]})', None, step=0.1),
-            ui.input_action_button(f'natuse_{L}', 'Use this value', class_='btn-sm btn-outline-secondary'),
-            ui.output_text(f'natinfo_{L}'), class_='mb-2'))
+            ui.input_numeric(f'nat_{L}', f'or enter the {one["parameter"]} ({one["unit"]})', None, step=0.01),
+            ui.output_ui(f'natinfo_{L}'), class_='mb-2'))
     custom.append(ui.output_text(f'natv_{L}'))
     levels = ui.tags.table(
         *[ui.tags.tr(ui.tags.td(ui.strong(LEVEL_NAMES[lv]), class_='pe-3 text-nowrap'),
@@ -367,6 +366,9 @@ CSS = """
 .lever-levels td{padding-top:.15rem;padding-bottom:.15rem}
 """
 JS = """
+Shiny.addCustomMessageHandler('invalid', function(m) {
+  $('#' + m.id).toggleClass('is-invalid', !!m.on);
+});
 Shiny.addCustomMessageHandler('set_url', function(s) {
   const url = s ? (location.pathname + '?s=' + s) : location.pathname;
   history.replaceState(null, '', url);
@@ -404,6 +406,8 @@ def server(input, output, session):
         for L in LEVERS:
             ui.update_radio_buttons(f'lv_{L}', selected=vals[f'lv_{L}'])
             ui.update_slider(f'lam_{L}', value=vals[f'lam_{L}'])
+            if L in LN.ONE_NUMBER:                   # a typed value would override the settings being loaded
+                session.send_input_message(f'nat_{L}', {'value': ''})
         ui.update_radio_buttons('replacement', selected=vals['replacement'])
         ui.update_text('const_rate', value=vals['const_rate'])
         ui.update_numeric('completion_rate', value=vals['completion_rate'])
@@ -418,12 +422,14 @@ def server(input, output, session):
         lam_override.set(lam)
 
     def config_now():
-        with reactive.isolate():
-            kw = M.config_from_inputs(inputs(), lam_override())
         try:
+            with reactive.isolate():
+                kw = M.config_from_inputs(inputs(), lam_override())
             return RunConfig(**kw)
-        except ValidationError as e:
-            return '; '.join(x['msg'] for x in e.errors())
+        except ValueError as e:                           # a native entry out of range: refused, never replaced
+            if isinstance(e, ValidationError):
+                return '; '.join(x['msg'] for x in e.errors())
+            return str(e)
 
     def with_levers(levels):
         """The current options with these levers (a ready-made run keeps the user's other options)."""
@@ -512,27 +518,35 @@ def server(input, output, session):
             if L in LN.ONE_NUMBER:
                 scale = LN.ONE_NUMBER[L]['display_scale']
 
-                @reactive.effect
-                @reactive.event(input[f'natuse_{L}'])
-                def _use():
-                    v = input[f'nat_{L}']()
-                    if v is None:
-                        return
+                @reactive.calc
+                def _nat_state():
+                    """(λ | None, error | None) of the native entry."""
                     try:
-                        lam = LN.lam_from_native(L, float(v) / scale)
+                        return M.native_entry(L, input[f'nat_{L}']()), None
                     except ValueError as e:
-                        ui.notification_show(str(e), type='error', duration=8)
-                        return
-                    lam_override.set({**lam_override(), L: lam})
-                    ui.update_slider(f'lam_{L}', value=round(lam, 2))
+                        return None, str(e)
+
+                @reactive.effect
+                async def _nat_check():
+                    lam, err = _nat_state()
+                    await session.send_custom_message('invalid', dict(id=f'nat_{L}', on=err is not None))
+                    if lam is not None:
+                        with reactive.isolate():
+                            if round(lam, 2) != input[f'lam_{L}']():
+                                ui.update_slider(f'lam_{L}', value=round(lam, 2))
 
                 @output(id=f'natinfo_{L}')
-                @render.text
+                @render.ui
                 def _natinfo():
-                    o = lam_override()
+                    lam, err = _nat_state()
                     lo, hi = LN.native_value(L, 'reference') * scale, LN.native_value(L, 'ambitious') * scale
-                    base = f'Reference {lo:.3g}, Ambitious {hi:.3g} {LN.ONE_NUMBER[L]["unit"]}. '
-                    return base + (f'In use: λ = {o[L]:.6g} from the value entered.' if L in o else '')
+                    u = LN.ONE_NUMBER[L]['unit']
+                    if err:
+                        return ui.div(err, class_='invalid-feedback d-block')
+                    base = f'Allowed: Reference {lo:.2f} to Ambitious {hi:.2f} {u}.'
+                    if lam is not None:
+                        base += f' In use: {LN.native_value(L, lam) * scale:.6g} {u} (λ = {lam:.6g}).'
+                    return ui.div(base, class_='form-text')
 
             @reactive.effect
             @reactive.event(input[f'lam_{L}'])
@@ -540,11 +554,21 @@ def server(input, output, session):
                 o = lam_override()
                 if L in o and round(o[L], 2) != input[f'lam_{L}']():
                     lam_override.set({k: x for k, x in o.items() if k != L})
+                if L in LN.ONE_NUMBER:                 # the slider moved away from the typed value: the slider wins
+                    with reactive.isolate():
+                        lam, err = _nat_state()
+                    if err is None and lam is not None and round(lam, 2) != input[f'lam_{L}']():
+                        session.send_input_message(f'nat_{L}', {'value': ''})
 
             @output(id=f'natv_{L}')
             @render.text
             def _natv():
                 lam = lam_override().get(L, input[f'lam_{L}']())
+                if L in LN.ONE_NUMBER:
+                    nat, err = _nat_state()
+                    if err:
+                        return ''
+                    lam = nat if nat is not None else lam
                 return 'Produces: ' + native_text(L, float(lam))
         make()
 

@@ -30,6 +30,7 @@ def mult_id(typology, stage):
 INPUTS = {
     **{f'lv_{L}': 'levers' for L in LEVERS},
     **{f'lam_{L}': 'levers' for L in LEVERS},
+    **{f'nat_{L}': 'levers' for L in LN.ONE_NUMBER},
     'replacement': 'replacement',
     'const_rate': 'constant_rate_pct',
     'completion_rate': 'completion_rate',
@@ -56,23 +57,39 @@ CONTROLS = {
     'share_btn': 'shows the share link', 'save_btn': 'saves the run for comparison',
     'save_name': 'name of a saved run', 'save_ok': 'saves the run for comparison',
     'compare_clear': 'removes the saved runs', 'mc_go': 'starts the full Monte Carlo for the run',
-    **{f'nat_{L}': 'native-unit entry: converted to the lever\'s lambda (sets levers)' for L in LN.ONE_NUMBER},
-    **{f'natuse_{L}': 'applies the native-unit entry' for L in LN.ONE_NUMBER},
 }
 # controls the server adds to the page only when they apply (the Shapley button: runs without a precomputed split;
 # the save dialog; the remove button once runs are saved; the uncertainty button for runs without a band)
 SERVER_RENDERED = ('shapley_go', 'save_name', 'save_ok', 'compare_clear', 'mc_go')
 
 
+NATIVE_TOL = 0.005        # display units (percentage points): an entry within it of an end is that end exactly
+
+
+def native_entry(L, value):
+    """The λ of a native-unit entry of a one-number lever (None: no entry). Out of range: ValueError, with the
+    allowed range; the entry is never replaced by another value."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    scale = LN.ONE_NUMBER[L]['display_scale']
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f'{L}: "{value}" is not a number.')
+    return LN.lam_from_native(L, v / scale, tol=NATIVE_TOL / scale)
+
+
 def config_from_inputs(inp: dict, lam_override: dict | None = None) -> dict:
     """RunConfig keyword arguments from the input values. inp: {input id: value}; lam_override: {lever: lambda}
-    set from a native-unit entry (exact), used while that lever is on Custom."""
+    exact values set from a link, used while that lever is on Custom. A native-unit entry, where given, sets a Custom
+    lever; out of range it raises ValueError (the run is refused, never run with another value)."""
     lam_override = lam_override or {}
     levers = {}
     for L in LEVERS:
         level = inp[f'lv_{L}']
         if level == 'custom':
-            lam = lam_override.get(L, inp[f'lam_{L}'])
+            nat = native_entry(L, inp.get(f'nat_{L}')) if L in LN.ONE_NUMBER else None
+            lam = nat if nat is not None else lam_override.get(L, inp[f'lam_{L}'])
             if lam != 0:
                 levers[L] = float(lam)
         elif level != 'reference':
@@ -98,6 +115,7 @@ def defaults() -> dict:
     d = RunConfig()
     out = {f'lv_{L}': 'reference' for L in LEVERS}
     out.update({f'lam_{L}': 0.5 for L in LEVERS})
+    out.update({f'nat_{L}': None for L in LN.ONE_NUMBER})
     out.update(replacement=d.replacement, const_rate='0.1', completion_rate=d.completion_rate,
                completion_lag_months=d.completion_lag_months, ramp_choice=d.ramp, ramp_year=2040,
                decarbonisation=d.decarbonisation, budget=d.budget)

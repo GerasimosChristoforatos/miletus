@@ -74,17 +74,30 @@ def native_value(lever, level):
     return float(LV.native(_params(), lever, lam, _years()))
 
 
-def lam_from_native(lever, value):
+def lam_from_native(lever, value, tol=0.0):
     """λ of a native value (fraction) of a one-number lever. Allowed: from the Reference to the Ambitious value; the
-    Theoretical Limit is the level 'tl', not a λ. Refused otherwise, with the allowed range in the message."""
+    Theoretical Limit is the level 'tl', not a λ. A value within `tol` of an end is that end exactly (an entry typed to
+    the displayed precision, e.g. 5.39 % for the Reference 5.38745 %). Refused otherwise, with the allowed range in the
+    message; never replaced by another value."""
     ref, amb, tl = _ends(lever)
     value = float(value)
+    tol = max(float(tol), 1e-15)
+    if abs(value - ref) <= tol:
+        return 0.0
+    if abs(value - amb) <= tol:
+        return 1.0
     lo, hi = min(ref, amb), max(ref, amb)
-    if not lo - 1e-15 <= value <= hi + 1e-15:
-        s, u = ONE_NUMBER[lever]['display_scale'], ONE_NUMBER[lever]['unit']
-        raise ValueError(f'{lever}: {value * s:g} {u} is outside Reference {ref * s:g} .. Ambitious {amb * s:g} {u}; '
-                         f'the Theoretical Limit ({tl * s:g} {u}) is the level "tl".')
+    if not lo <= value <= hi:
+        raise ValueError(out_of_range(lever, value, ref, amb, 'Ambitious'))
     return float(min(1.0, max(0.0, (value - ref) / (amb - ref))))
+
+
+def out_of_range(lever, value, ref, end, end_name):
+    """The refusal message of a native entry: the value, the allowed range and its ends, in display units."""
+    s, u = ONE_NUMBER[lever]['display_scale'], ONE_NUMBER[lever]['unit']
+    lo, hi = sorted((ref * s, end * s))
+    return (f'{lever}: {value * s:g} {u} is outside the allowed range {lo:.2f} to {hi:.2f} {u} '
+            f'(Reference {ref * s:.2f}, {end_name} {end * s:.2f}).')
 
 
 def one_number_table():
