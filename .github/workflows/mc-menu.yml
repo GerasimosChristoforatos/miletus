@@ -10,6 +10,11 @@ name: Monte Carlo menu
 # within 1e-12 relative on any other (D18). Each part records its CPU in miletus_mc_menu.json.
 
 on:
+  # TEMPORARY (Step 4): GitHub starts a workflow by hand only once it is on the default branch. Until then this
+  # trigger runs it once from step-4-ux when this file changes there; it is removed after the menu is merged.
+  push:
+    branches: [step-4-ux]
+    paths: ['.github/workflows/mc-menu.yml']
   workflow_dispatch:
     inputs:
       base:
@@ -70,7 +75,7 @@ jobs:
       - name: Commit on a new branch and open a pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE: ${{ inputs.base }}
+          BASE: ${{ inputs.base || github.ref_name }}
         run: |
           branch="mc-menu-${{ github.run_id }}"
           git config user.name "github-actions[bot]"
