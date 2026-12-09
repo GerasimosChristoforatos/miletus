@@ -45,7 +45,8 @@ jobs:
         run: python -m pytest tests/test_timing.py -q -s -p no:cacheprovider
       - name: Record that the full suite passed on a reference CPU
         if: steps.cpu.outputs.capable == 'true'
-        run: echo "attempt ${{ matrix.attempt }} passed on $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)" > passed.txt
+        run: |
+          echo "attempt ${{ matrix.attempt }} passed on $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)" > passed.txt
       - uses: actions/upload-artifact@v4
         if: steps.cpu.outputs.capable == 'true'
         with:
