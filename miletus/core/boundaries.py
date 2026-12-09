@@ -1,3 +1,6 @@
+# Copied from GerasimosChristoforatos/Pathway-Paper, release/model-v5.0.0, commit f8d21fb
+# (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
+# Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """
 PLANETARY-BOUNDARY LAYER (AESA, climate change) on top of the model outputs
 ===========================================================================
@@ -47,7 +50,8 @@ import MonteCarlo as MC  # noqa: E402
 import naming as N  # noqa: E402
 import validation  # noqa: E402
 
-DATA_DIR = os.path.join(ROOT_DIR, 'data')
+import _paths  # noqa: E402
+DATA_DIR = _paths.DATA_DIR  # MILETUS: data root moved to the country pack (miletus/core/_paths.py)
 FILE_WPP = os.path.join(DATA_DIR, 'derived', 'wpp2024_population_median.csv')      # data/build_wpp.py
 FILE_WDI = os.path.join(DATA_DIR, 'derived', 'wdi_economies.csv')                  # data/build_wdi.py
 FILE_WDI_WLD = os.path.join(DATA_DIR, 'derived', 'wdi_world_aggregate.csv')        # data/build_wdi.py

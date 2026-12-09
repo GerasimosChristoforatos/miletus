@@ -1,3 +1,6 @@
+# Copied from GerasimosChristoforatos/Pathway-Paper, release/model-v5.0.0, commit f8d21fb
+# (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
+# Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """Run profiles: run_all.py --profile {light,full}; environment PATHWAY_PROFILE.
 
     light (DEFAULT, temporary)  Monte Carlo 1,000 Latin-hypercube draws (its own fixed seed), Sobol indices off,

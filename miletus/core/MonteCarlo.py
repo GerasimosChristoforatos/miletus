@@ -1,3 +1,6 @@
+# Copied from GerasimosChristoforatos/Pathway-Paper, release/model-v5.0.0, commit f8d21fb
+# (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
+# Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """
 MONTE CARLO -- joint uncertainty and variance-based sensitivity for projection.py
 ===========================================================================

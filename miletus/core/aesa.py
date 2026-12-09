@@ -1,3 +1,6 @@
+# Copied from GerasimosChristoforatos/Pathway-Paper, release/model-v5.0.0, commit f8d21fb
+# (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
+# Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """Absolute environmental sustainability assessment (AESA): pure functions for
 the planetary-boundary layer (boundaries.py). No data are read here; every function
 takes arrays or scalars and returns arrays or scalars, so each equation can be

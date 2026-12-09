@@ -1,3 +1,6 @@
+# Copied from GerasimosChristoforatos/Pathway-Paper, release/model-v5.0.0, commit f8d21fb
+# (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
+# Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """Output layout of the model: where every file the pipeline writes goes.
 
     outputs/                  full profile (run_all.py --profile full); outputs/_light/ mirrors this tree for the
@@ -22,7 +25,8 @@ import os
 import runprofile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-OUT_FULL = os.path.join(ROOT, 'outputs')
+import _paths  # noqa: E402
+OUT_FULL = _paths.OUTPUT_ROOT  # MILETUS: output root moved to precomputed/<pack> (miletus/core/_paths.py)
 # run profiles (runprofile.py): the light profile writes a mirror of the tree under outputs/_light/,
 # so a light run never overwrites the outputs of a full run
 OUT = os.path.join(OUT_FULL, runprofile.get('out_subdir')) if runprofile.get('out_subdir') else OUT_FULL

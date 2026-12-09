@@ -1,3 +1,6 @@
+# Copied from GerasimosChristoforatos/Pathway-Paper, release/model-v5.0.0, commit f8d21fb
+# (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
+# Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """Figure source data (compute / draw separation): the model scripts write, for every figure that
 needs more than the published data tables, the exact arrays the figure draws, as JSON under
 outputs/data/figure_source/<figure id>.json; the figures/ package reads them (read()) and never recomputes the model.

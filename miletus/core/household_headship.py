@@ -1,3 +1,6 @@
+# Copied from GerasimosChristoforatos/Pathway-Paper, release/model-v5.0.0, commit f8d21fb
+# (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
+# Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """Age-specific household formation (headship): the evidence for the L1 at TL caveat (households per person at every
 age) and the by-age sensitivity of L1 at TL, the lowest observed census headship of each age group, or the Stats NZ
 propensity-B projected rate where lower.
@@ -55,8 +58,9 @@ import numpy as np
 import pandas as pd
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-RAW = os.path.join(ROOT, 'data', 'raw')
-DERIVED = os.path.join(ROOT, 'data', 'derived')
+import _paths  # noqa: E402
+RAW = os.path.join(_paths.DATA_DIR, 'raw')  # MILETUS: data root moved to the country pack (miletus/core/_paths.py)
+DERIVED = os.path.join(_paths.DATA_DIR, 'derived')  # MILETUS: data root moved to the country pack (miletus/core/_paths.py)
 AGES = ('0-14 years', '15-39 years', '40-64 years', '65 years and over')
 GROUPS = ('0-14', '15-39', '40-64', '65+')                # the same four groups (census / ERP files)
 LAT = {'one': 'Person in one-person household', 'cpl': 'Partner in couple-without-children family',

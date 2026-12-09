@@ -1,3 +1,6 @@
+# Copied from GerasimosChristoforatos/Pathway-Paper, release/model-v5.0.0, commit f8d21fb
+# (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
+# Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """
 BUILDING FACTORS -- per-typology embodied-carbon factors from 16 case studies
 ============================================================================
@@ -69,7 +72,8 @@ import layout
 # CONFIGURATION
 # ============================================================
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))     # repository root: works from any directory
-DATA_DIR = os.path.join(ROOT_DIR, 'data')
+import _paths  # noqa: E402
+DATA_DIR = _paths.DATA_DIR  # MILETUS: data root moved to the country pack (miletus/core/_paths.py)
 FILE_LCA = os.path.join(DATA_DIR, 'building_data.xlsx')   # one workbook, three sheets
 SHEET_LCA = '1'                          # materials x stages, absolute kg CO2e
 FILE_CHARS = FILE_LCA

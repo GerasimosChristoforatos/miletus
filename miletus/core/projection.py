@@ -1,3 +1,6 @@
+# Copied from GerasimosChristoforatos/Pathway-Paper, release/model-v5.0.0, commit f8d21fb
+# (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
+# Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """
 New residential floor area and embodied carbon, New Zealand 2026-2050
 =====================================================================
@@ -34,7 +37,8 @@ import Building_factors as BF
 # Paths are anchored on this file's folder (the repository root), so every
 # script and test works from any working directory (e.g. Spyder).
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(ROOT_DIR, 'data')          # inputs only
+import _paths  # noqa: E402
+DATA_DIR = _paths.DATA_DIR          # inputs only  # MILETUS: data root moved to the country pack (miletus/core/_paths.py)
 FACTORS_DIR = layout.FACTORS     # written by Building_factors.py
 # projection.py draws nothing (figures/calibration.py draws D01-D03, D08, D09, D13 from the figure
 # source written by export_figure_sources). SHOW_PLOTS and SAVE_FIGURES are kept as inert attributes only, because

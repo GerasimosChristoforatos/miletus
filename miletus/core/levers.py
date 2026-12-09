@@ -1,3 +1,6 @@
+# Copied from GerasimosChristoforatos/Pathway-Paper, release/model-v5.0.0, commit f8d21fb
+# (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
+# Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """
 LEVERS: pure functions, lever level -> modified engine.forward inputs (ten rule-based levers)
 =============================================================================================================
@@ -61,6 +64,7 @@ import numpy as np
 import pandas as pd
 
 import naming as N
+import _paths  # noqa: E402  # MILETUS: pack data root (miletus/core/_paths.py)
 
 LEVERS = tuple(N.LEVERS)                          # ('L1', ..., 'L10'), in the PAS 2080 order
 SETTINGS = tuple(N.SETTINGS)                      # ('moderate', 'ambitious')
@@ -410,7 +414,7 @@ def l10_paths(years, path=None):
     """L10: Horup et al. (2025) Table S3 archetype paths relative to their own 2025 value, by archetype
     and statistic (avg | min | max), as arrays over `years` (2025-2050 required); and the source cells."""
     import os
-    d = pd.read_csv(path or os.path.join(os.path.dirname(os.path.abspath(__file__)), FILE_L10), comment='#')
+    d = pd.read_csv(path or os.path.join(_paths.PACK_DIR, FILE_L10), comment='#')
     years = [int(y) for y in years]
     out, cells = {}, {}
     for (a, st), g in d.groupby(['archetype', 'stat']):
@@ -720,7 +724,7 @@ def resolve(B, factors_building, chars, factors_typology, settings, S_variants, 
     vc = B['vacancy_consistent']
     v_min, y_min = float(vc.min()), int(vc.idxmin())
     import os
-    oe = pd.read_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)), FILE_OECD_VACANCY), comment='#')
+    oe = pd.read_csv(os.path.join(_paths.PACK_DIR, FILE_OECD_VACANCY), comment='#')
     sw = oe[oe['country'] == L2_TL_COUNTRY].iloc[0]
     v_tl = float(sw['vacant_incl_seasonal_pct']) / 100.0
     if not 0.0 < v_tl < v_min:
