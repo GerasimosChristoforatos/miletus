@@ -332,23 +332,22 @@ page_about = ui.nav_panel(
     'About',
     ui.div(
         ui.h3('Miletus', class_='mt-3'),
-        ui.p('Miletus is an open platform for exploring the embodied carbon of new housing against a carbon budget. '
-             'It runs the model of the paper below, unchanged, and lets you change its options and levers.'),
-        ui.h5('Layers and tiers'),
-        ui.tags.ul(
-            ui.tags.li('Layer 1 (this app): New Zealand, the paper model as published, with its options.'),
-            ui.tags.li('Layer 2 (planned): other countries through country packs.'),
-            ui.tags.li('Tier 1: this beta, the options and levers shown here. Tier 2: finer options (for example '
-                       'material groups). Tier 3: the full offline study, including the Monte Carlo.')),
-        ui.p('With every option at its default, Miletus reproduces the paper’s published numbers exactly; the test '
-             'suite checks this on every change. Options the paper does not have are marked on the results page.'),
-        ui.h5('The paper'),
-        ui.p(T.PAPER_CITATION + ' (GerasimosChristoforatos/Pathway-Paper, commit f8d21fb).'),
-        ui.h5('How to cite'),
-        ui.p('Cite the paper model above and Miletus: Christoforatos, G. (2026). Miletus. DOI: [placeholder].'),
-        ui.h5('Acknowledgment'),
-        ui.p('[BRANZ acknowledgment: placeholder]'),
-        class_='container', style='max-width: 900px'))
+        ui.p(T.ABOUT_WHAT),
+        ui.h5('Based on'),
+        ui.p(T.BASED_ON[0].upper() + T.BASED_ON[1:]),
+        ui.h5('Links'),
+        ui.tags.ul(*[ui.tags.li(ui.a(lab, href=url, target='_blank', rel='noopener') if url else lab)
+                     for lab, url in T.ABOUT_LINKS]),
+        ui.h5('References'),
+        ui.tags.ol(*[ui.tags.li(x) for x in T.references()], class_='references'),
+        help_(T.REFERENCES_NOTE),
+        ui.h5('Licence'),
+        ui.p(T.LICENCE),
+        ui.h5('Acknowledgements'),
+        ui.p(T.ACKNOWLEDGEMENTS),
+        ui.h5('Model and data version'),
+        ui.output_ui('versions'),
+        class_='container text-block'))
 
 CSS = """
 .card-header{font-weight:600} .flag{margin-bottom:.4rem}
@@ -610,6 +609,16 @@ def server(input, output, session):
         return ui.span(ui.strong(r.run_label), f' · {m["carbon_kt"]:,.0f} kt CO2e 2026–2050 · LoE AR '
                        f'{m["LoE_AR"]:.2f} · LoE AtP {m["LoE_AtP"]:.2f}',
                        ui.span(f'  ({res["seconds"]:.2f} s)', class_='text-muted small'), class_='run-summary')
+
+    @render.ui
+    def versions():
+        """The model and data versions as every run record states them (miletus/record.py)."""
+        m = REC.PAPER
+        return ui.tags.ul(
+            ui.tags.li(f'Model: {m["repository"]} version {m["version"]}, commit {m["commit"][:7]}.'),
+            ui.tags.li(f'Miletus: commit {REC.miletus_version()[:7]}'
+                       + (' (local changes)' if 'local changes' in REC.miletus_version() else '') + '.'),
+            ui.tags.li(f'Data: pack {REC._paths.PACK}, frozen {REC.DATA_FROZEN}, SHA-256 {REC.data_sha256()[:12]}…'))
 
     @render.ui
     def start_text():

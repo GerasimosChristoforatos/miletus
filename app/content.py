@@ -12,11 +12,8 @@ import charts as CH
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLE = os.path.join(REPO, 'packs', 'nz', 'data', 'reports', 'LEVERS_TABLE_MAIN')
-DOI = '[DOI placeholder]'
 BASED_ON = ('the analysis in Christoforatos & Pickering (2027), “Keeping housing within a 2 °C carbon budget is '
             'challenging, even at the theoretical limit” (working title), currently under review.')
-PAPER_CITATION = ('Christoforatos, G. (2026). New Zealand new residential floor area and embodied carbon, 2026–2050: '
-                  'projection, planetary-boundary layer (AESA) and pathways. Model version 5.0.0. ' + DOI)
 
 
 # ---------------------------------------------------------------- the paper's Table 1 ----
@@ -137,6 +134,26 @@ def neutral(text):
     for a, b in NEUTRAL:
         text = text.replace(a, b)
     return text
+
+
+# ---------------------------------------------------------------- About ----
+ABOUT_WHAT = ('Miletus is an open platform to explore how much embodied carbon new housing in New Zealand will cause '
+              'from 2026 to 2050, and how policy levers can bring it within a fair-share carbon budget. It runs the '
+              'published model unchanged and lets you change its options and levers; every setting outside the '
+              'published analysis is marked as exploratory. The first layer covers New Zealand now; layers for the '
+              'European Union and the world will follow.')
+ABOUT_LINKS = (
+    ('Miletus repository: GerasimosChristoforatos/miletus', 'https://github.com/GerasimosChristoforatos/miletus'),
+    ('Model repository: GerasimosChristoforatos/Pathway-Paper',
+     'https://github.com/GerasimosChristoforatos/Pathway-Paper'),
+    ('Zenodo DOI: [placeholder]', None),
+)
+REFERENCES_NOTE = ('Sources of the lever levels, as cited in the lever table of the analysis, numbered in order of first '
+                   'appearance (L1 to L10). The same number marks the same source on every page.')
+LICENCE = 'Code: MIT licence. Data and outputs: CC BY 4.0.'
+ACKNOWLEDGEMENTS = ('The authors acknowledge funding from two sources: the New Zealand Ministry of Business, Innovation '
+                    'and Employment, under the Āmiomio Aotearoa project – Circular Economy for the Wellbeing of New '
+                    'Zealand hosted by The University of Waikato (UOWX 2004), and the Building Research Levy.')
 
 
 # ---------------------------------------------------------------- levers ----
