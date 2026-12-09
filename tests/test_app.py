@@ -58,7 +58,7 @@ def test_every_page_input_is_mapped_or_a_control():
     assert len(ids) > 40
     assert ids - set(M.INPUTS) - set(M.CONTROLS) == set(), 'inputs on the page that set nothing'
     assert set(M.INPUTS) - ids == set(), 'mapped inputs missing from the page'
-    assert set(M.CONTROLS) - ids == set(), 'controls missing from the page'
+    assert set(M.CONTROLS) - ids == set(M.SERVER_RENDERED), 'controls missing from the page'
     assert set(M.INPUTS).isdisjoint(M.CONTROLS)
 
 

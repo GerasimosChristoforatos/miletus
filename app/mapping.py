@@ -53,6 +53,8 @@ CONTROLS = {
     **{f'nat_{L}': 'native-unit entry: converted to the lever\'s lambda (sets levers)' for L in LN.ONE_NUMBER},
     **{f'natuse_{L}': 'applies the native-unit entry' for L in LN.ONE_NUMBER},
 }
+# controls the server adds to the page only when they apply (the Shapley button: runs without a precomputed split)
+SERVER_RENDERED = ('shapley_go',)
 
 
 def config_from_inputs(inp: dict, lam_override: dict | None = None) -> dict:
