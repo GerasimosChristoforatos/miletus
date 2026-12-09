@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Placeholder favicon (the logo's mark). Replace this file with the final icon. -->
+  <rect x="0" y="0" width="32" height="32" rx="6" fill="#1F4E79"/>
+  <path d="M7 25V8l9 10 9-10v17" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"
+        stroke-linecap="round"/>
+</svg>

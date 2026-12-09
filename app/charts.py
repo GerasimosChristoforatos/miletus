@@ -10,9 +10,32 @@ import plotly.graph_objects as go
 
 import schema as S
 
-INK, MUTED, GRID = '#1A1A1A', '#6E6E6E', '#E0E0E0'     # the fixed neutrals of the published figures (figures/style.py)
-KEY_GREY = '#E6E6E6'                                   # legend swatch grey (style.NEUTRALS)
-FONT = dict(family='Arial, Helvetica, sans-serif', size=13, color=INK)
+import plotly.io as pio
+
+# Neutrals and font from app/_brand.yml (the fixed neutrals of the published figures, figures/style.py)
+_BRAND = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_brand.yml')
+
+
+@functools.lru_cache(maxsize=1)
+def brand():
+    from brand_yml import Brand
+    return Brand.from_yaml(_BRAND)
+
+
+_P = brand().color.palette
+INK, MUTED, GRID, KEY_GREY = _P['ink'], _P['axis-grey'], _P['grid'], '#E6E6E6'   # KEY_GREY: legend swatch (style.py)
+FONT = dict(family='Inter, system-ui, Arial, sans-serif', size=13, color=INK)
+
+# One Plotly template matching the page: white ground, light grid, the page font, ink text, no heavy lines.
+pio.templates['miletus'] = go.layout.Template(layout=dict(
+    font=FONT, title=dict(x=0, font=dict(size=15, color=INK, weight=600)),
+    plot_bgcolor='white', paper_bgcolor='white', colorway=[INK, MUTED],
+    xaxis=dict(gridcolor=GRID, linecolor=GRID, zerolinecolor=MUTED, tickfont=dict(color=INK), title=dict(standoff=8)),
+    yaxis=dict(gridcolor=GRID, linecolor=GRID, zerolinecolor=MUTED, tickfont=dict(color=INK), title=dict(standoff=8)),
+    legend=dict(orientation='h', y=-0.18, x=0, font=dict(size=12)),
+    hoverlabel=dict(font=dict(family=FONT['family'], size=13), bgcolor='white', bordercolor=GRID),
+    margin=dict(l=72, r=24, t=56, b=48)))
+TEMPLATE = 'miletus'
 STRATEGY_OF = {'L1': 'avoid', 'L2': 'avoid', 'L3': 'avoid', 'L4': 'avoid', 'L5': 'avoid',
                'L6': 'switch', 'L7': 'switch', 'L8': 'switch', 'L9': 'improve', 'L10': 'improve'}
 
@@ -38,11 +61,8 @@ def band_colour(display_id):
 
 
 def _layout(fig, title, ytitle, height=380):
-    fig.update_layout(title=dict(text=title, x=0, font=dict(size=15)), font=FONT, height=height,
-                      plot_bgcolor='white', paper_bgcolor='white', margin=dict(l=70, r=20, t=50, b=50),
-                      legend=dict(orientation='h', y=-0.18, x=0), hovermode='x unified')
-    fig.update_yaxes(title=ytitle, gridcolor=GRID, zeroline=True, zerolinecolor=MUTED)
-    fig.update_xaxes(gridcolor=GRID)
+    fig.update_layout(template=TEMPLATE, title=dict(text=title), height=height, hovermode='x unified')
+    fig.update_yaxes(title=ytitle, zeroline=True)
     return fig
 
 

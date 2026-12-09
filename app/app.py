@@ -349,13 +349,13 @@ page_about = ui.nav_panel(
         ui.output_ui('versions'),
         class_='container text-block'))
 
-CSS = """
-.card-header{font-weight:600} .flag{margin-bottom:.4rem}
-.run-bar{position:sticky;top:0;z-index:1020;background:#fff;border-bottom:1px solid #ddd;padding:.45rem 0;
-         box-shadow:0 2px 4px rgba(0,0,0,.04)}
-.run-summary{font-size:.95rem} .verdict{font-size:1.15rem;line-height:1.5}
-.lever-levels td{padding-top:.15rem;padding-bottom:.15rem}
-"""
+# The look is app/_brand.yml (brand.yml: colours, font, sizes and style rules); the logo and favicon are its files.
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+BRAND = os.path.join(APP_DIR, '_brand.yml')
+THEME = ui.Theme.from_brand(BRAND)
+_logo = THEME.brand.logo.images                             # paths relative to _brand.yml, served from app/www
+LOGO, FAVICON = (str(_logo[k].path.root.as_posix()) for k in ('wordmark', 'icon'))
+
 JS = """
 Shiny.addCustomMessageHandler('invalid', function(m) {
   $('#' + m.id).toggleClass('is-invalid', !!m.on);
@@ -368,9 +368,10 @@ Shiny.addCustomMessageHandler('set_url', function(s) {
 
 app_ui = ui.page_navbar(
     page_start, page_model, page_results, page_compare, page_glossary, page_about,
-    id='nav', title='Miletus (beta)', selected='Start',
-    header=ui.TagList(ui.head_content(ui.tags.script(src='plotly/plotly.min.js'), ui.tags.style(CSS),
-                                      ui.tags.script(JS)), run_bar),
+    id='nav', title=ui.tags.span(ui.img(src=LOGO, alt='Miletus'), ui.span('beta', class_='badge-beta')), selected='Start',
+    window_title='Miletus (beta)', theme=THEME,
+    header=ui.TagList(ui.head_content(ui.tags.link(rel='icon', type='image/svg+xml', href=FAVICON),
+                                      ui.tags.script(src='plotly/plotly.min.js'), ui.tags.script(JS)), run_bar),
     fillable=False)
 
 
@@ -1015,4 +1016,4 @@ def server(input, output, session):
         yield REC.run_record_json(_r())
 
 
-app = App(app_ui, server, static_assets={'/plotly': PLOTLY_JS})
+app = App(app_ui, server, static_assets={'/plotly': PLOTLY_JS, '/www': os.path.join(APP_DIR, 'www')})
