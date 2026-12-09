@@ -1,12 +1,16 @@
 """Miletus app (Shiny for Python). The app calls run(config) and the result helpers of the miletus package only;
-labels and help text come from docs/RESULTS_SCHEMA.md and the RunConfig field descriptions. No model logic here.
+labels and help text come from docs/RESULTS_SCHEMA.md, the RunConfig field descriptions and the paper's Table 1.
+No model logic here.
 
 Start:  python -m shiny run app/app.py --port 8000
 """
 from __future__ import annotations
 
+import asyncio
+import functools
 import os
 import sys
+import threading
 import time
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -20,16 +24,19 @@ from pydantic import ValidationError                            # noqa: E402
 from shiny import App, reactive, render, ui                     # noqa: E402
 
 import charts as CH                                             # noqa: E402
+import content as T                                             # noqa: E402
 import mapping as M                                             # noqa: E402
 import schema as S                                              # noqa: E402
 from miletus import contributions as C                         # noqa: E402
 from miletus import levers_native as LN                         # noqa: E402
+from miletus import mc as MC                                    # noqa: E402
 from miletus import record as REC                               # noqa: E402
+from miletus import share as SH                                 # noqa: E402
+from miletus import views as V                                  # noqa: E402
 from miletus.config import (COMPLETION_LAG_MAX, COMPLETION_LAG_MIN, COMPLETION_RATE_MAX, COMPLETION_RATE_MIN,  # noqa: E402
                             CONST_RATE_MAX_PCT, CONST_RATE_MIN_PCT, LEVERS, MULTIPLIER_MAX, MULTIPLIER_MIN,
                             RAMP_END_MAX, RAMP_END_MIN, STAGES, TYPOLOGIES, RunConfig)
 from miletus.run import run                                     # noqa: E402
-from miletus.views import display_bands                         # noqa: E402
 
 import levers as LV                                             # noqa: E402  (paper core: lever and strategy names)
 
@@ -37,6 +44,47 @@ PLOTLY_JS = os.path.join(os.path.dirname(plotly.__file__), 'package_data')
 DEF = M.defaults()
 DESC = {k: (f.description or '') for k, f in RunConfig.model_fields.items()}
 STRATEGY_LABEL = {'S1': 'Avoid (L1–L5)', 'S2': 'Switch (L6–L8)', 'S3': 'Improve (L9, L10)'}
+LEVEL_NAMES = {'reference': 'Reference', 'moderate': 'Moderate', 'ambitious': 'Ambitious', 'tl': 'TL'}
+MAX_SAVED = 4
+BAND_SOURCE_TEXT = {
+    'paper': 'Uncertainty: the paper’s Monte Carlo (5,000 draws).',
+    'miletus_precomputed': 'Uncertainty: computed by Miletus with the paper’s method (5,000 draws, precomputed).',
+    'on_demand': 'Uncertainty: computed by Miletus with the paper’s method (5,000 draws, in this session).',
+}
+TRY = {   # the Start page's "Try this" runs (every other option at its default)
+    'try_l2': ('L2 vacancy at Ambitious', RunConfig(levers={'L2': 'ambitious'})),
+    'try_s3': ('Improve strategy at Ambitious', RunConfig(levers=LV.pathway_levers('S3', 'ambitious'))),
+    'try_amb': ('Ambitious Pathway', RunConfig(levers=LV.pathway_levers(LV.PATHWAY, 'ambitious'))),
+    'try_tl': ('Theoretical Limit', RunConfig(levers={L: 'tl' for L in LEVERS})),
+}
+
+# ---- full Monte Carlo on demand: one job at a time in this server process; others wait their turn ----
+MC_LOCK = threading.Lock()
+MC_STATE = dict(running=None, progress=(0, 0), waiting=0)
+MC_STATE_LOCK = threading.Lock()
+
+
+def _mc_job(settings, sid):
+    with MC_STATE_LOCK:
+        MC_STATE['waiting'] += 1
+    with MC_LOCK:
+        with MC_STATE_LOCK:
+            MC_STATE['waiting'] -= 1
+            MC_STATE.update(running=sid, progress=(0, 0))
+        try:
+            def prog(j, n):
+                with MC_STATE_LOCK:
+                    MC_STATE['progress'] = (j, n)
+            summary, annual, secs = MC.band(RunConfig(**settings), progress=prog)
+            return dict(key=SH.encode(RunConfig(**settings)), summary=summary, annual=annual, seconds=secs)
+        finally:
+            with MC_STATE_LOCK:
+                MC_STATE['running'] = None
+
+
+@functools.lru_cache(maxsize=1)
+def reference_and_tl():
+    return run(RunConfig()), run(RunConfig(levers={L: 'tl' for L in LEVERS}))
 
 
 # ================================================================ helpers ====
@@ -44,8 +92,11 @@ def help_(text):
     return ui.p(text, class_='text-muted small mb-2')
 
 
+PLOT_CONFIG = dict(displaylogo=False, toImageButtonOptions=dict(format='png', scale=2, filename='miletus_chart'))
+
+
 def fig_html(fig):
-    return ui.HTML(fig.to_html(full_html=False, include_plotlyjs=False, config=dict(displaylogo=False)))
+    return ui.HTML(fig.to_html(full_html=False, include_plotlyjs=False, config=PLOT_CONFIG))
 
 
 def fmt(name, v):
@@ -79,20 +130,58 @@ def native_text(L, level):
     return f'{d["parameter"]} → {vals}'
 
 
-# ================================================================ UI ====
-def lever_row(L):
-    name = LV.LEVER_NAMES[L]
-    custom = [ui.input_slider(f'lam_{L}', 'λ (0 = Reference, 1 = Ambitious)', 0, 1, DEF[f'lam_{L}'], step=0.01)]
+def _typ(d, f):
+    return ', '.join(f'{t} {f(x)}' for t, x in d.items())
+
+
+def level_value(L, level):
+    """The value a lever level gives, in words and native units (levers_native; display only)."""
     if L in LN.ONE_NUMBER:
         info = LN.ONE_NUMBER[L]
+        v = LN.native_value(L, level) * info['display_scale']
+        return f'{v:.3g} {info["unit"]}'
+    v = LN.native_display(L, level)['values']
+    if L == 'L1':
+        return f'household size {v[2050]:.2f} people in 2050'
+    if L == 'L4':
+        return 'extra-space margin removed: ' + _typ(v, lambda x: f'{100 * x:.0f} %')
+    if L == 'L5':
+        return 'design floor area per occupant ×' + (f'{list(v.values())[0]:.2f}' if len(set(v.values())) == 1
+                                                     else _typ(v, lambda x: f'{x:.2f}'))
+    if L == 'L8':
+        return 'material carbon (A1–A3) per m² in 2035 ×' + _typ(v, lambda x: f'{x[2035]:.2f}')
+    if L == 'L9':
+        return f'construction carbon (A4–A5) per m² ×{v[2035]:.2f} of 2025 in 2035, ×{v[2050]:.2f} in 2050'
+    if L == 'L10':
+        return 'production carbon (A1–A3) in 2050 ×' + _typ(v, lambda x: f'{x[2050]:.2f}') + ' of the average path'
+    return native_text(L, level)
+
+
+# ================================================================ UI ====
+def lever_row(L):
+    rows, _ = T.lever_table()
+    info = rows[L]
+    custom = [ui.input_slider(f'lam_{L}', 'λ (0 = Reference, 1 = Ambitious)', 0, 1, DEF[f'lam_{L}'], step=0.01)]
+    if L in LN.ONE_NUMBER:
+        one = LN.ONE_NUMBER[L]
         custom.append(ui.div(
-            ui.input_numeric(f'nat_{L}', f'or enter the {info["parameter"]} ({info["unit"]})', None, step=0.1),
+            ui.input_numeric(f'nat_{L}', f'or enter the {one["parameter"]} ({one["unit"]})', None, step=0.1),
             ui.input_action_button(f'natuse_{L}', 'Use this value', class_='btn-sm btn-outline-secondary'),
             ui.output_text(f'natinfo_{L}'), class_='mb-2'))
     custom.append(ui.output_text(f'natv_{L}'))
+    levels = ui.tags.table(
+        *[ui.tags.tr(ui.tags.td(ui.strong(LEVEL_NAMES[lv]), class_='pe-3 text-nowrap'),
+                     ui.tags.td(level_value(L, lv), class_='pe-3'),
+                     ui.tags.td(T.level_meaning(L, lv), class_='text-muted'))
+          for lv in ('reference', 'moderate', 'ambitious', 'tl')],
+        class_='table table-sm small mb-1 lever-levels')
+    notes = [ui.tags.span(f' {m} {t}') for m, t in T.footnotes_for(L)]
     return ui.card(
-        ui.card_header(f'{L} {name}'),
+        ui.card_header(ui.span(f'{L} {LV.LEVER_NAMES[L]}'),
+                       ui.span(f'  {info["strategy"]} · acts on: {info["what"]}', class_='fw-normal text-muted small')),
         ui.input_radio_buttons(f'lv_{L}', None, M.LEVEL_CHOICES, selected=DEF[f'lv_{L}'], inline=True),
+        levels,
+        ui.p(ui.span('Sources: ', class_='fw-semibold'), info['sources'], *notes, class_='small text-muted mb-1'),
         ui.panel_conditional(f"input.lv_{L} === 'custom'", *custom),
         class_='mb-2')
 
@@ -112,94 +201,146 @@ def preset_bar():
     strategies = {f'{P}:{lev}': f'{STRATEGY_LABEL[P]} – {M.LEVEL_CHOICES[lev]}'
                   for P in LV.STRATEGIES for lev in ('moderate', 'ambitious', 'tl')}
     return ui.card(
-        ui.card_header('Ready-made runs'),
+        ui.card_header('Ready-made runs (each runs at once)'),
         ui.div(ui.input_action_button('p_ref', 'Reference', class_='btn-outline-dark me-1 mb-1'),
                ui.input_action_button('p_mod', 'Moderate Pathway', class_='btn-outline-dark me-1 mb-1'),
                ui.input_action_button('p_amb', 'Ambitious Pathway', class_='btn-outline-dark me-1 mb-1'),
                ui.input_action_button('p_tl', 'Theoretical Limit (TL)', class_='btn-outline-dark me-1 mb-1')),
         ui.layout_columns(
             ui.div(ui.input_select('p_strategy', 'Strategy', strategies, width='100%'),
-                   ui.input_action_button('p_strategy_go', 'Set', class_='btn-sm btn-outline-dark')),
+                   ui.input_action_button('p_strategy_go', 'Run this strategy', class_='btn-sm btn-outline-dark')),
             ui.div(ui.input_select('p_single', 'Single lever', singles, width='100%'),
-                   ui.input_action_button('p_single_go', 'Set', class_='btn-sm btn-outline-dark')),
+                   ui.input_action_button('p_single_go', 'Run this lever', class_='btn-sm btn-outline-dark')),
             col_widths=(6, 6)),
-        help_('A ready-made run sets the lever controls below; other options are kept. Press Run to compute.'))
+        help_('A ready-made run sets the levers and runs at once; your other options (adoption, replacement, '
+              'construction, carbon, budget) are kept.'))
 
+
+run_bar = ui.div(
+    ui.div(ui.input_action_button('run', 'Run', class_='btn-primary me-3'),
+           ui.output_ui('summary', inline=True),
+           ui.div(ui.input_action_button('share_btn', 'Share link', class_='btn-sm btn-outline-secondary me-1'),
+                  ui.input_action_button('save_btn', 'Save this run', class_='btn-sm btn-outline-secondary'),
+                  class_='ms-auto'),
+           class_='d-flex align-items-center flex-wrap gap-1 container-fluid'),
+    class_='run-bar')
+
+page_start = ui.nav_panel(
+    'Start',
+    ui.div(
+        ui.h2('How much carbon will New Zealand’s new homes cause, and how far can we cut it?', class_='mt-3'),
+        ui.output_ui('start_text'),
+        ui.h4('How the model works', class_='mt-4'),
+        ui.HTML(T.model_svg()),
+        ui.h4('How to use it', class_='mt-4'),
+        ui.tags.ol(
+            ui.tags.li(ui.strong('Choose. '), 'Pick a ready-made run below or on the Model and levers page, or set '
+                       'each lever yourself.'),
+            ui.tags.li(ui.strong('Run. '), 'Press Run in the bar at the top (always visible).'),
+            ui.tags.li(ui.strong('Read. '), 'The Results page opens with a one-sentence verdict, the charts and the '
+                       'notes on your run. Save up to four runs and compare them side by side; share any run with a '
+                       'link.')),
+        ui.h4('Try this', class_='mt-4'),
+        ui.div(*[ui.input_action_button(k, lab, class_='btn-outline-primary me-2 mb-2') for k, (lab, _) in TRY.items()]),
+        help_('Each button loads the run, with every other option at its default, and shows its results.'),
+        class_='container', style='max-width: 1250px'))
 
 page_model = ui.nav_panel(
     'Model and levers',
-    ui.div(ui.input_action_button('run', 'Run', class_='btn-primary btn-lg me-2'),
-           ui.output_text('status', inline=True), class_='my-3'),
-    preset_bar(),
-    ui.accordion(
-        ui.accordion_panel('Levers', help_(DESC['levers']), *[lever_row(L) for L in LEVERS]),
-        ui.accordion_panel(
-            'Adoption',
-            ui.input_radio_buttons('ramp_choice', 'Levers reach full strength', M.RAMP_CHOICES,
-                                   selected=DEF['ramp_choice']),
-            ui.panel_conditional("input.ramp_choice === 'year'",
-                                 ui.input_numeric('ramp_year', 'Year', DEF['ramp_year'], min=RAMP_END_MIN,
-                                                  max=RAMP_END_MAX, step=1)),
-            help_(DESC['ramp'])),
-        ui.accordion_panel(
-            'Replacement',
-            ui.input_radio_buttons('replacement', 'Net replacement of existing dwellings', M.REPLACEMENT_CHOICES,
-                                   selected=DEF['replacement']),
-            ui.panel_conditional("input.replacement === 'CONST'",
-                                 ui.input_text('const_rate', f'Constant rate, % of the stock per year '
-                                               f'({CONST_RATE_MIN_PCT:g}–{CONST_RATE_MAX_PCT:g})',
-                                               DEF['const_rate'])),
-            help_(DESC['replacement']), help_(DESC['constant_rate_pct'])),
-        ui.accordion_panel(
-            'Construction',
-            ui.input_numeric('completion_rate', 'Completion rate (share of consented floor area built)',
-                             DEF['completion_rate'], min=COMPLETION_RATE_MIN, max=COMPLETION_RATE_MAX, step=0.005),
-            help_(DESC['completion_rate']),
-            ui.input_numeric('completion_lag_months', 'Months from consent to completion',
-                             DEF['completion_lag_months'], min=COMPLETION_LAG_MIN, max=COMPLETION_LAG_MAX, step=1),
-            help_(DESC['completion_lag_months'])),
-        ui.accordion_panel(
-            'Carbon',
-            ui.input_switch('decarbonisation', 'Decarbonisation of materials and construction',
-                            DEF['decarbonisation']),
-            help_(DESC['decarbonisation']),
-            ui.h6('Carbon-factor multipliers (1 = the paper)'), mult_grid(), help_(DESC['factor_multipliers'])),
-        ui.accordion_panel(
-            'Budget',
-            ui.input_radio_buttons('budget', 'Carbon budget to compare against', M.BUDGET_CHOICES,
-                                   selected=DEF['budget']),
-            help_(DESC['budget'])),
-        open=['Levers'], multiple=True))
+    ui.div(
+        preset_bar(),
+        ui.accordion(
+            ui.accordion_panel('Levers', help_(DESC['levers']), *[lever_row(L) for L in LEVERS]),
+            ui.accordion_panel(
+                'Adoption',
+                ui.input_radio_buttons('ramp_choice', 'Levers reach full strength', M.RAMP_CHOICES,
+                                       selected=DEF['ramp_choice']),
+                ui.panel_conditional("input.ramp_choice === 'year'",
+                                     ui.input_numeric('ramp_year', 'Year', DEF['ramp_year'], min=RAMP_END_MIN,
+                                                      max=RAMP_END_MAX, step=1)),
+                help_(DESC['ramp'])),
+            ui.accordion_panel(
+                'Replacement',
+                ui.input_radio_buttons('replacement', 'Net replacement of existing dwellings',
+                                       M.REPLACEMENT_CHOICES, selected=DEF['replacement']),
+                ui.panel_conditional("input.replacement === 'CONST'",
+                                     ui.input_text('const_rate', f'Constant rate, % of the stock per year '
+                                                   f'({CONST_RATE_MIN_PCT:g}–{CONST_RATE_MAX_PCT:g})',
+                                                   DEF['const_rate'])),
+                help_(DESC['replacement']), help_(DESC['constant_rate_pct'])),
+            ui.accordion_panel(
+                'Construction',
+                ui.input_numeric('completion_rate', 'Completion rate (share of consented floor area built)',
+                                 DEF['completion_rate'], min=COMPLETION_RATE_MIN, max=COMPLETION_RATE_MAX,
+                                 step=0.005),
+                help_(DESC['completion_rate']),
+                ui.input_numeric('completion_lag_months', 'Months from consent to completion',
+                                 DEF['completion_lag_months'], min=COMPLETION_LAG_MIN, max=COMPLETION_LAG_MAX,
+                                 step=1),
+                help_(DESC['completion_lag_months'])),
+            ui.accordion_panel(
+                'Carbon',
+                ui.input_switch('decarbonisation', 'Decarbonisation of materials and construction',
+                                DEF['decarbonisation']),
+                help_(DESC['decarbonisation']),
+                ui.h6('Carbon-factor multipliers (1 = the paper)'), mult_grid(), help_(DESC['factor_multipliers'])),
+            ui.accordion_panel(
+                'Budget',
+                ui.input_radio_buttons('budget', 'Carbon budget to compare against', M.BUDGET_CHOICES,
+                                       selected=DEF['budget']),
+                help_(DESC['budget'])),
+            open=['Levers'], multiple=True),
+        class_='mt-3'))
 
 page_results = ui.nav_panel(
     'Results',
-    ui.div(ui.input_action_button('run2', 'Run', class_='btn-primary me-2'), ui.output_text('status2', inline=True),
-           class_='my-3'),
-    ui.output_ui('flags'),
-    ui.output_ui('headline'),
-    ui.layout_columns(ui.card(ui.output_ui('fig_annual')), ui.card(ui.output_ui('fig_cumulative')),
-                      col_widths=(7, 5)),
-    ui.layout_columns(ui.card(ui.output_ui('fig_bands_floor')), ui.card(ui.output_ui('fig_bands_carbon')),
-                      col_widths=(6, 6)),
-    ui.card(ui.card_header('Lever contributions'),
-            ui.output_ui('contrib'),
-            ui.div(ui.output_ui('shapley_btn', inline=True), ui.output_text('shapley_note', inline=True),
-                   class_='my-2'),
-            ui.output_ui('shapley_out')),
-    ui.card(ui.card_header('Downloads'),
-            ui.div(ui.download_button('dl_results', 'Results (all fields, CSV)', class_='me-2 mb-1'),
-                   ui.download_button('dl_annual', 'By year (CSV)', class_='me-2 mb-1'),
-                   ui.download_button('dl_bands', 'Demand bands by year (CSV)', class_='me-2 mb-1'),
-                   ui.download_button('dl_record', 'Run record (JSON)', class_='me-2 mb-1')),
-            help_('The CSV files hold every field, the paper diagnostics included. The run record holds every '
-                  'setting, the model and data versions and the notes on this run; the run can be repeated from '
-                  'it.')),
-    ui.card(ui.card_header('All results'), ui.output_ui('table')))
+    ui.div(
+        ui.output_ui('verdict_ui'),
+        ui.output_ui('flags'),
+        ui.output_ui('headline'),
+        ui.layout_columns(
+            ui.card(ui.div(ui.input_radio_buttons('annual_budget', None, {'AR': 'Budget: acquired rights (AR)',
+                                                                         'AtP': 'Budget: ability to pay (AtP)'},
+                                                  selected='AR', inline=True), class_='small'),
+                    ui.output_ui('fig_annual')),
+            ui.card(ui.output_ui('fig_cumulative')), col_widths=(7, 5)),
+        ui.card(ui.card_header('Uncertainty'), ui.output_ui('uncertainty')),
+        ui.card(ui.card_header('Why the floor area is built: demand bands'),
+                ui.input_radio_buttons('bands_what', None, {'floor': 'Floor area', 'carbon': 'Carbon'},
+                                       selected='floor', inline=True),
+                ui.layout_columns(ui.output_ui('fig_bands'), ui.output_ui('fig_shares'), col_widths=(7, 5))),
+        ui.card(ui.card_header('Carbon by life-cycle stage and by material'),
+                ui.layout_columns(ui.output_ui('fig_stages'), ui.output_ui('fig_materials'), col_widths=(6, 6))),
+        ui.card(ui.card_header('Lever contributions'),
+                ui.output_ui('contrib'),
+                ui.div(ui.output_ui('shapley_btn', inline=True), ui.output_text('shapley_note', inline=True),
+                       class_='my-2'),
+                ui.output_ui('shapley_out')),
+        ui.card(ui.card_header('Downloads'),
+                ui.div(ui.download_button('dl_results', 'Results (all fields, CSV)', class_='me-2 mb-1'),
+                       ui.download_button('dl_annual', 'By year (CSV)', class_='me-2 mb-1'),
+                       ui.download_button('dl_bands', 'Demand bands by year (CSV)', class_='me-2 mb-1'),
+                       ui.download_button('dl_record', 'Run record (JSON)', class_='me-2 mb-1')),
+                help_('The CSV files hold every field, the paper diagnostics included. The run record holds every '
+                      'setting, the model and data versions and the notes on this run; the run can be repeated '
+                      'from it. Every chart has a camera button (top right) to download it as PNG.')),
+        ui.card(ui.card_header('All results'), ui.output_ui('table')),
+        class_='mt-3'))
+
+page_compare = ui.nav_panel(
+    'Compare',
+    ui.div(ui.output_ui('compare'), class_='mt-3'))
+
+page_glossary = ui.nav_panel(
+    'Glossary',
+    ui.div(ui.h3('Glossary', class_='mt-3'),
+           ui.tags.dl(*[x for term, text in T.GLOSSARY for x in (ui.tags.dt(term), ui.tags.dd(text, class_='mb-3'))]),
+           class_='container', style='max-width: 900px'))
 
 page_about = ui.nav_panel(
     'About',
     ui.div(
-        ui.h3('Miletus'),
+        ui.h3('Miletus', class_='mt-3'),
         ui.p('Miletus is an open platform for exploring the embodied carbon of new housing against a carbon budget. '
              'It runs the model of the paper below, unchanged, and lets you change its options and levers.'),
         ui.h5('Layers and tiers'),
@@ -211,68 +352,159 @@ page_about = ui.nav_panel(
         ui.p('With every option at its default, Miletus reproduces the paper’s published numbers exactly; the test '
              'suite checks this on every change. Options the paper does not have are marked on the results page.'),
         ui.h5('The paper'),
-        ui.p('Christoforatos, G. (2026). New Zealand new residential floor area and embodied carbon, 2026–2050: '
-             'projection, planetary-boundary layer (AESA) and pathways. Model version 5.0.0 '
-             '(GerasimosChristoforatos/Pathway-Paper, commit f8d21fb).'),
+        ui.p(T.PAPER_CITATION + ' (GerasimosChristoforatos/Pathway-Paper, commit f8d21fb).'),
         ui.h5('How to cite'),
         ui.p('Cite the paper model above and Miletus: Christoforatos, G. (2026). Miletus. DOI: [placeholder].'),
         ui.h5('Acknowledgment'),
         ui.p('[BRANZ acknowledgment: placeholder]'),
         class_='container', style='max-width: 900px'))
 
+CSS = """
+.card-header{font-weight:600} .flag{margin-bottom:.4rem}
+.run-bar{position:sticky;top:0;z-index:1020;background:#fff;border-bottom:1px solid #ddd;padding:.45rem 0;
+         box-shadow:0 2px 4px rgba(0,0,0,.04)}
+.run-summary{font-size:.95rem} .verdict{font-size:1.15rem;line-height:1.5}
+.lever-levels td{padding-top:.15rem;padding-bottom:.15rem}
+"""
+JS = """
+Shiny.addCustomMessageHandler('set_url', function(s) {
+  const url = s ? (location.pathname + '?s=' + s) : location.pathname;
+  history.replaceState(null, '', url);
+});
+"""
+
 app_ui = ui.page_navbar(
-    page_model, page_results, page_about,
-    id='nav', title='Miletus (beta)',
-    header=ui.head_content(ui.tags.script(src='plotly/plotly.min.js'),
-                           ui.tags.style('.card-header{font-weight:600} .flag{margin-bottom:.4rem}')),
+    page_start, page_model, page_results, page_compare, page_glossary, page_about,
+    id='nav', title='Miletus (beta)', selected='Start',
+    header=ui.TagList(ui.head_content(ui.tags.script(src='plotly/plotly.min.js'), ui.tags.style(CSS),
+                                      ui.tags.script(JS)), run_bar),
     fillable=False)
 
 
 # ================================================================ server ====
 def server(input, output, session):
-    lam_override = reactive.value({})          # {lever: exact lambda} from a native-unit entry
+    lam_override = reactive.value({})          # {lever: exact lambda} from a native-unit entry or a link
+    request = reactive.value(None)             # (RunConfig or error text, sequence number): what to run next
     shap = reactive.value(None)
+    saved = reactive.value([])                 # [(name, RunResult)], at most MAX_SAVED
+    ondemand = reactive.value({})              # {share key: on-demand Monte Carlo result}, this session
+    seq = [0]
 
     def inputs():
         return {k: input[k]() for k in M.INPUTS}
 
-    # ---- presets: set the lever controls ----
-    def set_levers(levels):
+    def ask(cfg, go_results=True):
+        seq[0] += 1
+        request.set((cfg, seq[0]))
+        if go_results:
+            ui.update_navset('nav', selected='Results')
+
+    def set_controls(cfg):
+        vals, lam = M.inputs_from_config(cfg)
         for L in LEVERS:
-            ui.update_radio_buttons(f'lv_{L}', selected=levels.get(L, 'reference'))
-        lam_override.set({})
+            ui.update_radio_buttons(f'lv_{L}', selected=vals[f'lv_{L}'])
+            ui.update_slider(f'lam_{L}', value=vals[f'lam_{L}'])
+        ui.update_radio_buttons('replacement', selected=vals['replacement'])
+        ui.update_text('const_rate', value=vals['const_rate'])
+        ui.update_numeric('completion_rate', value=vals['completion_rate'])
+        ui.update_numeric('completion_lag_months', value=vals['completion_lag_months'])
+        ui.update_radio_buttons('ramp_choice', selected=vals['ramp_choice'])
+        ui.update_numeric('ramp_year', value=vals['ramp_year'])
+        ui.update_switch('decarbonisation', value=vals['decarbonisation'])
+        ui.update_radio_buttons('budget', selected=vals['budget'])
+        for t in TYPOLOGIES:
+            for s in STAGES:
+                ui.update_numeric(M.mult_id(t, s), value=vals[M.mult_id(t, s)])
+        lam_override.set(lam)
+
+    def config_now():
+        with reactive.isolate():
+            kw = M.config_from_inputs(inputs(), lam_override())
+        try:
+            return RunConfig(**kw)
+        except ValidationError as e:
+            return '; '.join(x['msg'] for x in e.errors())
+
+    def with_levers(levels):
+        """The current options with these levers (a ready-made run keeps the user's other options)."""
+        cur = config_now()
+        if isinstance(cur, str):
+            cur = RunConfig()
+        d = REC.settings(cur)
+        d.pop('preset_level', None)
+        d.update(preset='none', levers=dict(levels))
+        return RunConfig(**d)
+
+    # ---- the first run: a shared link, else the Reference ----
+    @reactive.effect
+    def _first():
+        if request() is not None:
+            return
+        search = session.clientdata.url_search() or ''
+        params = dict(x.split('=', 1) for x in search.lstrip('?').split('&') if '=' in x)
+        if SH.PARAM in params:
+            try:
+                cfg = SH.decode(params[SH.PARAM])
+            except (ValueError, ValidationError) as e:
+                ui.notification_show(f'The link could not be read: {e}', type='error', duration=10)
+                ask(RunConfig(), go_results=False)
+                return
+            set_controls(cfg)
+            ask(cfg)
+            return
+        ask(RunConfig(), go_results=False)
+
+    # ---- run, presets and "Try this" ----
+    @reactive.effect
+    @reactive.event(input.run)
+    def _run():
+        ask(config_now())
+
+    def preset(levels):
+        cfg = with_levers(levels)
+        set_controls(cfg)
+        ask(cfg)
 
     @reactive.effect
     @reactive.event(input.p_ref)
     def _p_ref():
-        set_levers({})
+        preset({})
 
     @reactive.effect
     @reactive.event(input.p_mod)
     def _p_mod():
-        set_levers(LV.pathway_levers(LV.PATHWAY, 'moderate'))
+        preset(LV.pathway_levers(LV.PATHWAY, 'moderate'))
 
     @reactive.effect
     @reactive.event(input.p_amb)
     def _p_amb():
-        set_levers(LV.pathway_levers(LV.PATHWAY, 'ambitious'))
+        preset(LV.pathway_levers(LV.PATHWAY, 'ambitious'))
 
     @reactive.effect
     @reactive.event(input.p_tl)
     def _p_tl():
-        set_levers({L: 'tl' for L in LEVERS})
+        preset({L: 'tl' for L in LEVERS})
 
     @reactive.effect
     @reactive.event(input.p_strategy_go)
     def _p_strategy():
         P, lev = input.p_strategy().split(':')
-        set_levers(LV.pathway_levers(P, lev))
+        preset(LV.pathway_levers(P, lev))
 
     @reactive.effect
     @reactive.event(input.p_single_go)
     def _p_single():
         L, lev = input.p_single().split(':')
-        set_levers({L: lev})
+        preset({L: lev})
+
+    for key, (_, cfg) in TRY.items():
+        def make_try(key=key, cfg=cfg):
+            @reactive.effect
+            @reactive.event(input[key])
+            def _try():
+                set_controls(cfg)
+                ask(cfg)
+        make_try()
 
     # ---- custom levers: native units ----
     for L in LEVERS:
@@ -294,13 +526,6 @@ def server(input, output, session):
                     lam_override.set({**lam_override(), L: lam})
                     ui.update_slider(f'lam_{L}', value=round(lam, 2))
 
-                @reactive.effect
-                @reactive.event(input[f'lam_{L}'])
-                def _slider():
-                    o = lam_override()
-                    if L in o and round(o[L], 2) != input[f'lam_{L}']():
-                        lam_override.set({k: x for k, x in o.items() if k != L})
-
                 @output(id=f'natinfo_{L}')
                 @render.text
                 def _natinfo():
@@ -308,6 +533,13 @@ def server(input, output, session):
                     lo, hi = LN.native_value(L, 'reference') * scale, LN.native_value(L, 'ambitious') * scale
                     base = f'Reference {lo:.3g}, Ambitious {hi:.3g} {LN.ONE_NUMBER[L]["unit"]}. '
                     return base + (f'In use: λ = {o[L]:.6g} from the value entered.' if L in o else '')
+
+            @reactive.effect
+            @reactive.event(input[f'lam_{L}'])
+            def _slider():
+                o = lam_override()
+                if L in o and round(o[L], 2) != input[f'lam_{L}']():
+                    lam_override.set({k: x for k, x in o.items() if k != L})
 
             @output(id=f'natv_{L}')
             @render.text
@@ -318,50 +550,94 @@ def server(input, output, session):
 
     # ---- the run ----
     @reactive.calc
-    @reactive.event(input.run, input.run2, ignore_none=False)
     def result():
+        req = request()
+        if req is None:
+            return None
+        cfg, _ = req
         shap.set(None)
-        with reactive.isolate():
-            cfg_kwargs = M.config_from_inputs(inputs(), lam_override())
-        try:
-            cfg = RunConfig(**cfg_kwargs)
-        except ValidationError as e:
-            return dict(error='; '.join(x['msg'] for x in e.errors()))
+        if isinstance(cfg, str):
+            return dict(error=cfg)
         t = time.perf_counter()
         r = run(cfg)
         single = C.single_lever(cfg) if C.active_levers(cfg) else None
         wf = C.waterfall(cfg) if C.active_levers(cfg) else None
-        pre = C.precomputed_shapley(cfg)            # the Pathways and TL: precomputed, shown at once
-        return dict(r=r, cfg=cfg, single=single, wf=wf, shap_pre=pre, seconds=time.perf_counter() - t)
-
-    @reactive.effect
-    @reactive.event(input.run)
-    def _go_results():
-        ui.update_navset('nav', selected='Results')
-
-    def status_text():
-        res = result()
-        if 'error' in res:
-            return 'Not run: ' + res['error']
-        return f'Showing: {res["r"].run_label} (computed in {res["seconds"]:.2f} s)'
-
-    @render.text
-    def status():
-        return status_text()
-
-    @render.text
-    def status2():
-        return status_text()
+        pre, pre_src = C.precomputed_shapley(cfg), 'paper'
+        if pre is None:
+            pre, pre_src = C.menu_shapley(cfg), 'miletus'
+        return dict(r=r, cfg=cfg, single=single, wf=wf, shap_pre=pre, shap_src=pre_src,
+                    seconds=time.perf_counter() - t)
 
     def need():
         res = result()
-        if 'error' in res:
+        if res is None or 'error' in res:
             return None
         return res
+
+    @reactive.effect
+    async def _url():
+        res = need()
+        if res is not None:
+            await session.send_custom_message('set_url', SH.encode(res['cfg']))
+
+    def band_of(res):
+        """(summary band, annual band, source) of the run from any source, or (None, None, 'none')."""
+        r = res['r']
+        if r.uncertainty is not None:
+            return r.uncertainty, r.uncertainty_annual, r.mc_band_source
+        od = ondemand().get(SH.encode(res['cfg']))
+        if od is not None:
+            return MC.as_band(od['summary']), od['annual'].drop(columns='run'), 'on_demand'
+        return None, None, 'none'
+
+    @render.ui
+    def summary():
+        res = result()
+        if res is None:
+            return ui.span('Computing the Reference…', class_='run-summary text-muted')
+        if 'error' in res:
+            return ui.span('Not run: ' + res['error'], class_='run-summary text-danger')
+        r, m = res['r'], res['r'].metrics
+        return ui.span(ui.strong(r.run_label), f' · {m["carbon_kt"]:,.0f} kt CO2e 2026–2050 · LoE AR '
+                       f'{m["LoE_AR"]:.2f} · LoE AtP {m["LoE_AtP"]:.2f}',
+                       ui.span(f'  ({res["seconds"]:.2f} s)', class_='text-muted small'), class_='run-summary')
+
+    @render.ui
+    def start_text():
+        ref, tl = reference_and_tl()
+        mr, mt = ref.metrics, tl.metrics
+        p_tl = (tl.mc_band or {}).get('LoE_AR', {}).get('probability_LoE_at_most_1')
+        return ui.div(
+            ui.p('New Zealand will need hundreds of thousands of new homes by 2050. Making their materials and '
+                 'building them releases greenhouse gases now, while the world’s remaining carbon budget for 2 °C is '
+                 'running out. This platform asks how much carbon new housing in New Zealand will cause from 2026 '
+                 'to 2050, and how far policy can cut it.'),
+            ui.p('The model works year by year: (1) it turns the projected population into households; (2) it works '
+                 'out how many dwellings must be built for them, allowing for vacancy, demolition and the homes '
+                 'already there; (3) it converts dwellings into floor area; (4) it multiplies floor area by the '
+                 'carbon per m² measured in New Zealand case studies, plus the soil carbon lost and maintenance; '
+                 '(5) it compares the total with the sector’s share of the global budget. Ten levers act at '
+                 'these stages.'),
+            ui.p(f'The paper finds that the Reference emits {mr["carbon_kt"]:,.0f} kt CO2e, {mr["LoE_AR"]:.1f} '
+                 f'times the acquired-rights budget. Even the Theoretical Limit, every lever at its most extreme '
+                 f'value, only just fits that budget ({mt["carbon_kt"]:,.0f} kt, {100 * mt["LoE_AR"]:.0f} % of it'
+                 + (f'; within it in {100 * p_tl:.0f} % of the uncertainty draws' if p_tl is not None else '')
+                 + f'), and it is still {mt["LoE_AtP"]:.1f} times the ability-to-pay budget.'),
+            ui.p(ui.em('Paper: ' + T.PAPER_CITATION), class_='small text-muted'))
+
+    @render.ui
+    def verdict_ui():
+        res = need()
+        if res is None:
+            return None
+        band, _, _ = band_of(res)
+        return ui.div(T.verdict(res['r'], input.annual_budget(), band), class_='verdict alert alert-light border')
 
     @render.ui
     def flags():
         res = result()
+        if res is None:
+            return None
         if 'error' in res:
             return ui.div(ui.strong('The settings could not be run: '), res['error'], class_='alert alert-danger')
         r = res['r']
@@ -374,14 +650,19 @@ def server(input, output, session):
                          f'{", ".join(a["reasons"])} changed the history it is built from.')
         for o in f['outside_paper_range']:
             items.append(f'{o["option"]} = {o["value"]} is outside the range the paper tested ({o["tested"]}).')
-        if not f['mc_band_available']:
-            items.append('No Monte Carlo uncertainty band for this run: bands exist for the Reference, the Moderate '
-                         'and Ambitious Pathways and TL, with every other option at its default.')
+        _, _, src = band_of(res)
+        if src == 'none':
+            ok, why = MC.method_allows(res['cfg'])
+            items.append('No uncertainty band yet for this run: you can compute one below (about '
+                         f'{MC.estimated_seconds() / 60:.0f} min).' if ok else
+                         f'Uncertainty band not available for this run: {why}.')
         if f['miletus_option_used']:
             items.append('Miletus option used (not in the paper): ' + '; '.join(f['miletus_options']) + '.')
-        if not items:
+        if not items and src == 'paper':
             return ui.div('This run is one the paper reports; its numbers are the paper’s.',
                           class_='alert alert-success')
+        if not items:
+            return None
         return ui.div(ui.strong('Notes on this run'), ui.tags.ul(*[ui.tags.li(x, class_='flag') for x in items]),
                       class_='alert alert-warning')
 
@@ -390,12 +671,12 @@ def server(input, output, session):
         res = need()
         if res is None:
             return None
-        r, m = res['r'], res['r'].metrics
+        m = res['r'].metrics
+        band, _, _ = band_of(res)
+        band = band or {}
 
         def box(name, extra=''):
             return ui.value_box(S.label(name), f'{fmt(name, m[name])}', ui.p(f'{S.unit(name)} {extra}'.strip()))
-
-        band = r.mc_band or {}
 
         def mc(name):
             q = band.get(name)
@@ -416,23 +697,127 @@ def server(input, output, session):
     @render.ui
     def fig_annual():
         res = need()
-        return None if res is None else fig_html(CH.annual_carbon(res['r']))
+        if res is None:
+            return None
+        _, annual, src = band_of(res)
+        return fig_html(CH.annual_carbon(res['r'], input.annual_budget(), ref=reference_and_tl()[0], band=annual,
+                                         band_label=BAND_SOURCE_TEXT.get(src)))
 
     @render.ui
     def fig_cumulative():
         res = need()
-        return None if res is None else fig_html(CH.cumulative(res['r']))
+        if res is None:
+            return None
+        band, _, _ = band_of(res)
+        return fig_html(CH.cumulative(res['r'], band))
+
+    # ---- uncertainty: precomputed, or the full Monte Carlo on demand ----
+    @ui.bind_task_button(button_id='mc_go')
+    @reactive.extended_task
+    async def mc_task(settings, sid):
+        return await asyncio.to_thread(_mc_job, settings, sid)
+
+    @reactive.effect
+    @reactive.event(input.mc_go)
+    def _mc_go():
+        res = need()
+        if res is None:
+            return
+        mc_task.invoke(REC.settings(res['cfg']), session.id)
+
+    @reactive.effect
+    def _mc_done():
+        if mc_task.status() == 'success':
+            out = mc_task.result()
+            with reactive.isolate():
+                ondemand.set({**ondemand(), out['key']: out})
+        elif mc_task.status() == 'error':
+            ui.notification_show('The uncertainty run failed; please try again.', type='error', duration=10)
 
     @render.ui
-    def fig_bands_floor():
+    def uncertainty():
         res = need()
-        return None if res is None else fig_html(CH.bands(display_bands(res['r'].bands), 'floor'))
+        if res is None:
+            return None
+        band, annual, src = band_of(res)
+        if src != 'none':
+            q = band['carbon_kt']
+            return ui.div(ui.p(BAND_SOURCE_TEXT[src]),
+                          ui.p(f'Carbon 2026–2050: median {q["p50"]:,.0f} kt, 90 % range {q["p5"]:,.0f}–'
+                               f'{q["p95"]:,.0f} kt. The band is drawn on the annual chart.', class_='small'),
+                          ui.download_button('dl_band', 'Uncertainty band (CSV)', class_='btn-sm'))
+        ok, why = MC.method_allows(res['cfg'])
+        if not ok:
+            return ui.div(ui.p(ui.strong('Uncertainty band not available for this run. ')),
+                          help_(f'The paper’s Monte Carlo varies population, dwelling size, the completion rate, '
+                                f'the carbon factors and the replacement path together; it cannot be run with the '
+                                f'paper’s method when {why}.'))
+        secs = MC.estimated_seconds()
+        return ui.div(
+            ui.p('No precomputed band for this run. The full Monte Carlo runs the paper’s 5,000 draws with the '
+                 'paper’s method; the app stays usable meanwhile.'),
+            ui.input_task_button('mc_go', f'Run full uncertainty (≈ {max(1, round(secs / 60))} min)',
+                                 label_busy='Running the 5,000 draws…', class_='btn-sm'),
+            ui.output_ui('mc_progress'))
 
     @render.ui
-    def fig_bands_carbon():
-        res = need()
-        return None if res is None else fig_html(CH.bands(display_bands(res['r'].bands), 'carbon'))
+    def mc_progress():
+        if mc_task.status() != 'running':
+            return None
+        reactive.invalidate_later(1.0)
+        with MC_STATE_LOCK:
+            st = dict(MC_STATE)
+        if st['running'] != session.id:
+            return help_(f'Waiting: another uncertainty run is in progress ({st["waiting"]} waiting). Yours starts '
+                         'when it ends.')
+        j, n = st['progress']
+        pct = 0 if not n else 100 * j / n
+        label = 'Preparing the draws…' if not n else f'{j:,} of {n:,} draws'
+        return ui.div(ui.div(ui.div(class_='progress-bar', role='progressbar', style=f'width:{pct:.0f}%'),
+                             class_='progress my-2', style='height:10px'), help_(label))
 
+    @render.download_button(filename=lambda: f'miletus_{_r().run_label.replace(":", "").replace(" ", "_")}_uncertainty.csv')
+    def dl_band():
+        res = need()
+        band, annual, src = band_of(res)
+        a = annual.copy()
+        a.insert(0, 'source', src)
+        yield a.to_csv(index=False)
+
+    # ---- demand bands, stages, materials ----
+    @render.ui
+    def fig_bands():
+        res = need()
+        if res is None:
+            return None
+        return fig_html(CH.bands_stacked(V.display_bands(res['r'].bands_annual), input.bands_what()))
+
+    @render.ui
+    def fig_shares():
+        res = need()
+        return None if res is None else fig_html(CH.band_shares(V.display_bands(res['r'].bands)))
+
+    @render.ui
+    def fig_stages():
+        res = need()
+        if res is None:
+            return None
+        return fig_html(CH.stacked_annual(V.stage_annual(res['r']), CH.stage_colours(),
+                                          'Carbon by life-cycle stage and year'))
+
+    @render.ui
+    def fig_materials():
+        res = need()
+        if res is None:
+            return None
+        df = V.material_annual(res['r'])
+        if df is None:
+            return help_('By material: shown for runs without levers and without carbon-factor multipliers. The paper '
+                         'splits carbon by material in its projection only; its lever layer carries no material '
+                         'split.')
+        return fig_html(CH.stacked_annual(df, CH.material_colours(), 'Carbon by material and year'))
+
+    # ---- lever contributions ----
     @render.ui
     def contrib():
         res = need()
@@ -457,7 +842,9 @@ def server(input, output, session):
         if res is None or res['single'] is None:
             return ''
         if res['shap_pre'] is not None:
-            return ('Exact Shapley split, precomputed for this run (identical to the paper\'s shapley.csv). '
+            src = ('identical to the paper’s shapley.csv' if res['shap_src'] == 'paper'
+                   else 'computed by Miletus with the paper’s method')
+            return (f'Exact Shapley split, precomputed for this run ({src}). '
                     'Order-free; the step-by-step chart depends on order.')
         n = C.shapley_run_count(res['cfg'])
         return f'{n:,} runs, about {max(1, round(n * 0.022))} s. Order-free; the step-by-step chart depends on order.'
@@ -503,6 +890,81 @@ def server(input, output, session):
         return ui.div(ui.tags.table(*rows, class_='table table-sm table-hover w-auto'),
                       help_('Hover a result for its meaning. The paper diagnostics and the re-occupation mechanics '
                             'are in the CSV download.'))
+
+    # ---- share and save ----
+    def page_url(cfg):
+        cd = session.clientdata
+        port = cd.url_port()
+        host = f'{cd.url_protocol()}//{cd.url_hostname()}' + (f':{port}' if port else '')
+        return f'{host}{cd.url_pathname()}?{SH.PARAM}={SH.encode(cfg)}'
+
+    @reactive.effect
+    @reactive.event(input.share_btn)
+    def _share():
+        res = need()
+        if res is None:
+            return
+        url = page_url(res['cfg'])
+        ui.modal_show(ui.modal(
+            ui.p('This link opens Miletus with the settings of the run shown and runs it:'),
+            ui.tags.textarea(url, readonly=True, rows=3, class_='form-control', onclick='this.select()'),
+            help_('Click the link to select it, then copy it. The page address in your browser is the same link.'),
+            title='Share this run', easy_close=True, footer=ui.modal_button('Close')))
+
+    @reactive.effect
+    @reactive.event(input.save_btn)
+    def _save():
+        res = need()
+        if res is None:
+            return
+        if len(saved()) >= MAX_SAVED:
+            ui.notification_show(f'You can keep {MAX_SAVED} runs: remove one on the Compare page first.',
+                                 type='warning', duration=6)
+            return
+        ui.modal_show(ui.modal(
+            ui.input_text('save_name', 'Name this run', value=res['r'].run_label[:40]),
+            title='Save this run', easy_close=True,
+            footer=ui.TagList(ui.modal_button('Cancel'),
+                              ui.input_action_button('save_ok', 'Save', class_='btn-primary'))))
+
+    @reactive.effect
+    @reactive.event(input.save_ok)
+    def _save_ok():
+        res = need()
+        if res is None:
+            return
+        name = (input.save_name() or res['r'].run_label).strip()[:40] or res['r'].run_label
+        names = [n for n, _ in saved()]
+        if name in names:
+            name = f'{name} ({len(names) + 1})'
+        saved.set(saved() + [(name, res['r'])])
+        ui.modal_remove()
+        ui.notification_show(f'Saved “{name}”. See it on the Compare page.', duration=4)
+
+    @reactive.effect
+    @reactive.event(input.compare_clear)
+    def _clear():
+        saved.set([])
+
+    @render.ui
+    def compare():
+        runs = saved()
+        if not runs:
+            return ui.div(ui.h3('Compare runs'),
+                          ui.p('No run saved yet. Run something, then press “Save this run” in the bar at the top '
+                               f'(up to {MAX_SAVED} runs).'))
+        keys = [('carbon_kt', 'Embodied carbon 2026–2050 (kt CO2e)'), ('LoE_AR', 'LoE, acquired rights'),
+                ('LoE_AtP', 'LoE, ability to pay'), ('remaining_reduction_AR', 'Further cut needed, AR'),
+                ('floor_area_Mm2', 'New floor area (Mm2)'), ('dwellings_built', 'New dwellings')]
+        head = ui.tags.tr(ui.tags.th(''), *[ui.tags.th(n) for n, _ in runs])
+        rows = [ui.tags.tr(ui.tags.td(lab), *[ui.tags.td(fmt(k, r.metrics[k])) for _, r in runs]) for k, lab in keys]
+        rows.append(ui.tags.tr(ui.tags.td('Run'), *[ui.tags.td(r.run_label, class_='small text-muted')
+                                                   for _, r in runs]))
+        return ui.div(
+            ui.h3('Compare runs'),
+            ui.tags.table(head, *rows, class_='table table-sm w-auto'),
+            fig_html(CH.compare_annual(runs)),
+            ui.input_action_button('compare_clear', 'Remove all saved runs', class_='btn-sm btn-outline-secondary'))
 
     # ---- downloads ----
     def _r():
