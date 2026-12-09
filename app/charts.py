@@ -1,4 +1,4 @@
-"""Plotly charts of a run result, coloured with the paper's palette (app/palette.toml). Drawing only: every number
+"""Plotly charts of a run result, coloured with the published palette (app/palette.toml). Drawing only: every number
 comes from run() and miletus.contributions / miletus.views."""
 from __future__ import annotations
 
@@ -10,7 +10,8 @@ import plotly.graph_objects as go
 
 import schema as S
 
-INK, MUTED, GRID = '#1A1A1A', '#6E6E6E', '#E0E0E0'     # the paper's fixed neutrals (figures/style.py)
+INK, MUTED, GRID = '#1A1A1A', '#6E6E6E', '#E0E0E0'     # the fixed neutrals of the published figures (figures/style.py)
+KEY_GREY = '#E6E6E6'                                   # legend swatch grey (style.NEUTRALS)
 FONT = dict(family='Arial, Helvetica, sans-serif', size=13, color=INK)
 STRATEGY_OF = {'L1': 'avoid', 'L2': 'avoid', 'L3': 'avoid', 'L4': 'avoid', 'L5': 'avoid',
                'L6': 'switch', 'L7': 'switch', 'L8': 'switch', 'L9': 'improve', 'L10': 'improve'}
@@ -131,17 +132,22 @@ def band_shares(display):
     d['fa_share'], d['c_share'] = 100 * d['floor_area_Mm2'] / fa, 100 * d['carbon_kt'] / c
     d = d[(d['fa_share'].abs() > 1e-9) | (d['c_share'].abs() > 1e-9)]
     fig = go.Figure()
-    fig.add_trace(go.Bar(y=d['label'], x=d['fa_share'], orientation='h', name='Share of floor area',
+    fig.add_trace(go.Bar(y=d['label'], x=d['fa_share'], orientation='h', name='Share of floor area', showlegend=False,
                          marker=dict(color=[band_colour(b) for b in d['display']], opacity=0.55,
                                      pattern=dict(shape='/', fgcolor=INK, size=6, solidity=0.25),
                                      line=dict(color=INK, width=0.8)),
                          hovertemplate='%{y}: %{x:.1f} % of floor area<extra></extra>'))
-    fig.add_trace(go.Bar(y=d['label'], x=d['c_share'], orientation='h', name='Share of carbon',
+    fig.add_trace(go.Bar(y=d['label'], x=d['c_share'], orientation='h', name='Share of carbon', showlegend=False,
                          marker=dict(color=[band_colour(b) for b in d['display']], line=dict(color=INK, width=0.8)),
                          hovertemplate='%{y}: %{x:.1f} % of carbon<extra></extra>'))
+    # legend key: neutral swatches (the bars take each band's colour), hatched = floor area, solid = carbon
+    fig.add_trace(go.Bar(y=[None], x=[None], orientation='h', name='Floor area (hatched)', hoverinfo='skip',
+                         marker=dict(color=KEY_GREY, pattern=dict(shape='/', fgcolor=INK, size=6, solidity=0.35),
+                                     line=dict(color=INK, width=0.8))))
+    fig.add_trace(go.Bar(y=[None], x=[None], orientation='h', name='Carbon (solid)', hoverinfo='skip',
+                         marker=dict(color=KEY_GREY, line=dict(color=INK, width=0.8))))
     fig.update_layout(barmode='group', hovermode='closest', yaxis=dict(autorange='reversed'))
-    fig = _layout(fig, 'Share of floor area and of carbon, 2026–2050<br><sup>hatched: floor area · solid: carbon'
-                       '</sup>', '', 60 + 46 * max(len(d), 2) + 60)
+    fig = _layout(fig, 'Share of floor area and of carbon, 2026–2050', '', 60 + 46 * max(len(d), 2) + 90)
     fig.update_xaxes(title='% of the 2026–2050 total', ticksuffix=' %')
     return fig
 
@@ -185,32 +191,31 @@ STRATEGY_LABEL = {'avoid': 'Avoid (L1–L5)', 'switch': 'Switch (L6–L8)', 'imp
 
 
 def waterfall(df):
-    """Step by step in PAS 2080 order, horizontal: no levers, each lever's step coloured by its strategy, all levers."""
+    """Step by step in PAS 2080 order, vertical, as the published waterfall: no levers, each lever's step (short code
+    on the axis, full name in the hover) coloured by its strategy, all levers. A step that raises carbon is grey."""
     p = palette()['strategies']
     steps = df.iloc[1:]
     start, end = float(df['carbon_kt'].iloc[0]), float(df['carbon_kt'].iloc[-1])
-    labels = ['No levers'] + [s.label.lstrip('+ ') for s in steps.itertuples()] + ['All levers']
+    codes = ['No levers'] + [s_.step_id for s_ in steps.itertuples()] + ['All levers']
     fig = go.Figure()
-    fig.add_trace(go.Bar(y=[labels[0], labels[-1]], x=[start, end], orientation='h', marker_color=INK,
-                         name='Total', showlegend=False, hovertemplate='%{y}: %{x:,.0f} kt<extra></extra>'))
-    prev = start
-    shown = set()
+    fig.add_trace(go.Bar(x=[codes[0], codes[-1]], y=[start, end], marker_color=INK, name='Total', showlegend=False,
+                         hovertemplate='%{x}: %{y:,.0f} kt<extra></extra>'))
+    prev, shown = start, set()
     for s_ in steps.itertuples():
         now = float(s_.carbon_kt)
         strat = STRATEGY_OF[s_.step_id]
-        lo, w = min(prev, now), abs(prev - now)
-        fig.add_trace(go.Bar(y=[s_.label.lstrip('+ ')], x=[w], base=[lo], orientation='h',
+        name = s_.label.lstrip('+ ')
+        fig.add_trace(go.Bar(x=[s_.step_id], y=[abs(prev - now)], base=[min(prev, now)],
                              marker_color=p[strat] if now <= prev else MUTED, name=STRATEGY_LABEL[strat],
-                             legendgroup=strat, showlegend=strat not in shown,
-                             customdata=[[prev - now, now]],
-                             hovertemplate='%{y}: %{customdata[0]:,.0f} kt saved, %{customdata[1]:,.0f} kt left'
-                                           '<extra></extra>'))
+                             legendgroup=strat, showlegend=strat not in shown, customdata=[[prev - now, now, name]],
+                             hovertemplate='%{customdata[2]}: %{customdata[0]:,.0f} kt saved, '
+                                           '%{customdata[1]:,.0f} kt left<extra></extra>'))
         shown.add(strat)
         prev = now
-    fig.update_layout(barmode='overlay', hovermode='closest', yaxis=dict(autorange='reversed',
-                                                                         categoryorder='array', categoryarray=labels))
-    fig = _layout(fig, 'Step by step (PAS 2080 order): carbon 2026–2050', '', 90 + 30 * len(labels))
-    fig.update_xaxes(title='kt CO2e, 2026–2050', rangemode='tozero')
+    fig.update_layout(barmode='overlay', hovermode='closest', bargap=0.25,
+                      xaxis=dict(categoryorder='array', categoryarray=codes))
+    fig = _layout(fig, 'Step by step (PAS 2080 order): carbon 2026–2050', 'kt CO2e', 420)
+    fig.update_yaxes(rangemode='tozero')
     return fig
 
 

@@ -47,3 +47,27 @@ def test_provenance_kept_in_the_record():
     raw = S.fields()['outside_paper_range'].meaning
     assert 'paper' in raw                       # the documentation keeps its wording
     assert 'paper' not in S.help_text('outside_paper_range')
+
+
+def test_references_numbered_once():
+    refs = T.references()
+    assert len(refs) == len(set(refs))
+    rows, notes = T.lever_table()
+    for L in rows:                                   # every source of the table has a number
+        for src in T._lever_sources(L):
+            assert f'[{T.ref_no(src)}]' in T.lever_refs(L)
+
+
+def test_footnote_sources_match_the_footnote_text():
+    """FOOTNOTE_SOURCES (written out) names the source the footnote itself cites: its first word and year."""
+    _, notes = T.lever_table()
+    for mark, sources in T.FOOTNOTE_SOURCES.items():
+        for src in sources:
+            first, year = src.split()[0].rstrip(','), src.split()[-1]
+            assert first in notes[mark] and year in notes[mark], (mark, src)
+
+
+def test_values_carry_numbered_references():
+    assert T.level_meaning('L2', 'tl') == f'Lowest internationally (Switzerland) [{T.ref_no("OECD 2024")}]'
+    assert not T.MARK.search(' '.join(T.level_meaning(L, lv) for L in T.lever_table()[0]
+                                      for lv in ('reference', 'ambitious', 'tl')))

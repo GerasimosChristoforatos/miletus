@@ -51,11 +51,11 @@ BAND_SOURCE_TEXT = {
     'miletus_precomputed': 'Uncertainty: computed by Miletus with the published method (5,000 draws, precomputed).',
     'on_demand': 'Uncertainty: computed by Miletus with the published method (5,000 draws, in this session).',
 }
-TRY = {   # the Start page's "Try this" runs (every other option at its default)
-    'try_l2': ('L2 vacancy at Ambitious', RunConfig(levers={'L2': 'ambitious'})),
-    'try_s3': ('Improve strategy at Ambitious', RunConfig(levers=LV.pathway_levers('S3', 'ambitious'))),
-    'try_amb': ('Ambitious Pathway', RunConfig(levers=LV.pathway_levers(LV.PATHWAY, 'ambitious'))),
-    'try_tl': ('Theoretical Limit', RunConfig(levers={L: 'tl' for L in LEVERS})),
+READY = {   # the ready-made runs of the Model and levers page (they keep the user's other options)
+    'p_ref': ('Reference', {}),
+    'p_mod': ('Moderate Pathway', LV.pathway_levers(LV.PATHWAY, 'moderate')),
+    'p_amb': ('Ambitious Pathway', LV.pathway_levers(LV.PATHWAY, 'ambitious')),
+    'p_tl': ('Theoretical Limit (TL)', {L: 'tl' for L in LEVERS}),
 }
 
 # ---- full Monte Carlo on demand: one job at a time in this server process; others wait their turn ----
@@ -181,13 +181,14 @@ def lever_row(L):
                      ui.tags.td(T.level_meaning(L, lv), class_='text-muted'))
           for lv in ('reference', 'moderate', 'ambitious', 'tl')],
         class_='table table-sm small mb-1 lever-levels')
-    notes = [ui.tags.span(f' {m} {t}') for m, t in T.footnotes_for(L)]
+    notes = [ui.div(f'{lv}: {t} {refs}') for lv, t, refs in T.lever_notes(L)]
     return ui.card(
         ui.card_header(ui.span(f'{L} {LV.LEVER_NAMES[L]}'),
                        ui.span(f'  {info["strategy"]} · acts on: {info["what"]}', class_='fw-normal text-muted small')),
         ui.input_radio_buttons(f'lv_{L}', None, M.LEVEL_CHOICES, selected=DEF[f'lv_{L}'], inline=True),
         levels,
-        ui.p(ui.span('Sources: ', class_='fw-semibold'), info['sources'], *notes, class_='small text-muted mb-1'),
+        ui.div(ui.span('Sources: ', class_='fw-semibold'), T.lever_refs(L), ' (list on the About page)', *notes,
+               class_='small text-muted mb-1'),
         ui.panel_conditional(f"input.lv_{L} === 'custom'", *custom),
         class_='mb-2')
 
@@ -202,22 +203,9 @@ def mult_grid():
 
 
 def preset_bar():
-    singles = {f'{L}:{lev}': f'{L} {LV.LEVER_NAMES[L]} – {M.LEVEL_CHOICES[lev]}'
-               for L in LEVERS for lev in ('moderate', 'ambitious', 'tl')}
-    strategies = {f'{P}:{lev}': f'{STRATEGY_LABEL[P]} – {M.LEVEL_CHOICES[lev]}'
-                  for P in LV.STRATEGIES for lev in ('moderate', 'ambitious', 'tl')}
     return ui.card(
         ui.card_header('Ready-made runs (each runs at once)'),
-        ui.div(ui.input_action_button('p_ref', 'Reference', class_='btn-outline-dark me-1 mb-1'),
-               ui.input_action_button('p_mod', 'Moderate Pathway', class_='btn-outline-dark me-1 mb-1'),
-               ui.input_action_button('p_amb', 'Ambitious Pathway', class_='btn-outline-dark me-1 mb-1'),
-               ui.input_action_button('p_tl', 'Theoretical Limit (TL)', class_='btn-outline-dark me-1 mb-1')),
-        ui.layout_columns(
-            ui.div(ui.input_select('p_strategy', 'Strategy', strategies, width='100%'),
-                   ui.input_action_button('p_strategy_go', 'Run this strategy', class_='btn-sm btn-outline-dark')),
-            ui.div(ui.input_select('p_single', 'Single lever', singles, width='100%'),
-                   ui.input_action_button('p_single_go', 'Run this lever', class_='btn-sm btn-outline-dark')),
-            col_widths=(6, 6)),
+        ui.div(*[ui.input_action_button(k, lab, class_='btn-outline-dark me-1 mb-1') for k, (lab, _) in READY.items()]),
         help_('A ready-made run sets the levers and runs at once; your other options (adoption, replacement, '
               'construction, carbon, budget) are kept.'))
 
@@ -240,15 +228,12 @@ page_start = ui.nav_panel(
         ui.HTML(T.model_svg()),
         ui.h4('How to use it', class_='mt-4'),
         ui.tags.ol(
-            ui.tags.li(ui.strong('Choose. '), 'Pick a ready-made run below or on the Model and levers page, or set '
-                       'each lever yourself.'),
+            ui.tags.li(ui.strong('Choose. '), 'On the Model and levers page, pick a ready-made run or set each '
+                       'lever yourself.'),
             ui.tags.li(ui.strong('Run. '), 'Press Run in the bar at the top (always visible).'),
             ui.tags.li(ui.strong('Read. '), 'The Results page opens with a one-sentence verdict, the charts and the '
                        'notes on your run. Save up to four runs and compare them side by side; share any run with a '
                        'link.')),
-        ui.h4('Try this', class_='mt-4'),
-        ui.div(*[ui.input_action_button(k, lab, class_='btn-outline-primary me-2 mb-2') for k, (lab, _) in TRY.items()]),
-        help_('Each button loads the run, with every other option at its default, and shows its results.'),
         class_='container', style='max-width: 1250px'))
 
 page_model = ui.nav_panel(
@@ -256,7 +241,7 @@ page_model = ui.nav_panel(
     ui.div(
         preset_bar(),
         ui.accordion(
-            ui.accordion_panel('Levers', help_(T.neutral(DESC['levers'])), *[lever_row(L) for L in LEVERS]),
+            ui.accordion_panel('Levers', help_(T.LEVERS_HELP), *[lever_row(L) for L in LEVERS]),
             ui.accordion_panel(
                 'Adoption',
                 ui.input_radio_buttons('ramp_choice', 'Levers reach full strength', M.RAMP_CHOICES,
@@ -468,7 +453,7 @@ def server(input, output, session):
             return
         ask(RunConfig(), go_results=False)
 
-    # ---- run, presets and "Try this" ----
+    # ---- run and ready-made runs ----
     @reactive.effect
     @reactive.event(input.run)
     def _run():
@@ -479,46 +464,13 @@ def server(input, output, session):
         set_controls(cfg)
         ask(cfg)
 
-    @reactive.effect
-    @reactive.event(input.p_ref)
-    def _p_ref():
-        preset({})
-
-    @reactive.effect
-    @reactive.event(input.p_mod)
-    def _p_mod():
-        preset(LV.pathway_levers(LV.PATHWAY, 'moderate'))
-
-    @reactive.effect
-    @reactive.event(input.p_amb)
-    def _p_amb():
-        preset(LV.pathway_levers(LV.PATHWAY, 'ambitious'))
-
-    @reactive.effect
-    @reactive.event(input.p_tl)
-    def _p_tl():
-        preset({L: 'tl' for L in LEVERS})
-
-    @reactive.effect
-    @reactive.event(input.p_strategy_go)
-    def _p_strategy():
-        P, lev = input.p_strategy().split(':')
-        preset(LV.pathway_levers(P, lev))
-
-    @reactive.effect
-    @reactive.event(input.p_single_go)
-    def _p_single():
-        L, lev = input.p_single().split(':')
-        preset({L: lev})
-
-    for key, (_, cfg) in TRY.items():
-        def make_try(key=key, cfg=cfg):
+    for key, (_, levels) in READY.items():
+        def make_ready(key=key, levels=levels):
             @reactive.effect
             @reactive.event(input[key])
-            def _try():
-                set_controls(cfg)
-                ask(cfg)
-        make_try()
+            def _ready():
+                preset(levels)
+        make_ready()
 
     # ---- custom levers: the slider (λ for L2, % of the way to TL for the others, D21) and native units ----
     for L in LEVERS:
@@ -881,8 +833,10 @@ def server(input, output, session):
             return None
         if res['single'] is None:
             return help_('No lever is on: there is nothing to attribute.')
+        key = ' · '.join(f'{L} {LV.LEVER_NAMES[L]}' for L in res['wf']['step_id'].iloc[1:])
         return ui.layout_columns(ui.div(fig_html(CH.single_lever(res['single']))),
-                                 ui.div(fig_html(CH.waterfall(res['wf']))), col_widths=(5, 7))
+                                 ui.div(fig_html(CH.waterfall(res['wf'])), help_('Key: ' + key)),
+                                 col_widths=(5, 7))
 
     @render.ui
     def shapley_btn():

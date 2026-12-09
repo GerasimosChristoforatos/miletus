@@ -42,17 +42,69 @@ def lever_table():
 
 
 def level_meaning(L, level):
+    """The Table 1 text of a level, its footnote marks given as numbered references."""
     rows, _ = lever_table()
     r = rows[L]
-    return {'reference': r['reference'], 'moderate': 'Midpoint of the Reference and Ambitious',
-            'ambitious': r['ambitious'], 'tl': r['tl']}.get(level, '')
+    return value_with_refs({'reference': r['reference'], 'moderate': 'Midpoint of the Reference and Ambitious',
+                            'ambitious': r['ambitious'], 'tl': r['tl']}.get(level, ''))
 
 
-def footnotes_for(L):
+# ---------------------------------------------------------------- numbered references ----
+# The sources of Table 1, numbered once in order of first appearance (L1 ... L10): the Sources column of each lever and
+# the sources its footnotes cite. Same source, same number everywhere. The footnote -> source mapping is the footnote
+# text's own citation, written out here so it can be checked against the table (tests/test_app_text.py).
+FOOTNOTE_SOURCES = {'⁸': ('Horup et al. 2025',), '⁹': ('OECD 2024',), '¹⁰': ('DCLG 2010',),
+                    '¹¹': ('Kanafani et al. 2023',), '¹²': ('City of Oslo Climate Agency 2025',),
+                    '¹³': ('IEA 2022', 'IEA 2023')}
+MARK = re.compile(r'[⁰¹²³⁴⁵⁶⁷⁸⁹]+')
+
+
+def _lever_sources(L):
+    rows, _ = lever_table()
+    return [x.strip() for x in rows[L]['sources'].split(';') if x.strip()]
+
+
+@functools.lru_cache(maxsize=1)
+def references():
+    """[source] in reference-number order (number = index + 1)."""
+    rows, _ = lever_table()
+    out = []
+    for L in rows:
+        marks = MARK.findall(' '.join(rows[L][k] for k in ('reference', 'ambitious', 'tl')))
+        for src in _lever_sources(L) + [x for m in marks for x in FOOTNOTE_SOURCES.get(m, ())]:
+            if src not in out:
+                out.append(src)
+    return out
+
+
+def ref_no(source):
+    return references().index(source) + 1
+
+
+def cite(sources):
+    return ' '.join(f'[{ref_no(x)}]' for x in dict.fromkeys(sources))
+
+
+def value_with_refs(text):
+    """A Table 1 value with its footnote mark replaced by the numbered reference(s) of the footnote's source."""
+    return MARK.sub(lambda m: ' ' + cite(FOOTNOTE_SOURCES.get(m.group(0), ())), text).strip()
+
+
+def lever_refs(L):
+    """'[n] [m]' for the lever's Sources column."""
+    return cite(_lever_sources(L))
+
+
+def lever_notes(L):
+    """[(levels, footnote text, refs)] for the footnoted values of a lever; a footnote shared by levels is given once
+    (levels 'Reference, Ambitious')."""
     rows, notes = lever_table()
-    text = ' '.join(rows[L][k] for k in ('reference', 'ambitious', 'tl'))
-    marks = re.findall(r'[⁰¹²³⁴⁵⁶⁷⁸⁹]+', text)
-    return [(m, notes[m]) for m in dict.fromkeys(marks) if m in notes]
+    by = {}
+    for k, name in (('reference', 'Reference'), ('ambitious', 'Ambitious'), ('tl', 'TL')):
+        for m in MARK.findall(rows[L][k]):
+            if m in notes:
+                by.setdefault(m, []).append(name)
+    return [(', '.join(v), notes[m], cite(FOOTNOTE_SOURCES.get(m, ()))) for m, v in by.items()]
 
 
 # ---------------------------------------------------------------- neutral wording ----
@@ -85,6 +137,12 @@ def neutral(text):
     for a, b in NEUTRAL:
         text = text.replace(a, b)
     return text
+
+
+# ---------------------------------------------------------------- levers ----
+LEVERS_HELP = ('Set each lever to a named level, or to Custom: a share of the way from the Reference (0 %) to the '
+               'Theoretical Limit (100 %), year by year. L2 (vacancy) is the exception: its Custom setting runs from '
+               'the Reference to Ambitious. Custom settings between the named levels are exploratory.')
 
 
 # ---------------------------------------------------------------- material chart ----
