@@ -64,7 +64,7 @@ def annual_carbon(r, budget=None, ref=None, band=None, band_label=None):
                                      hovertemplate='%{y:,.0f}'))
     if ref is not None and r.run_label != 'REF':
         fig.add_trace(go.Scatter(x=ref.annual['year'], y=ref.annual['carbon_kt'], mode='lines', name='Reference',
-                                 line=dict(color='#A6A6A6', width=2), hovertemplate='%{y:,.0f} kt'))
+                                 line=dict(color='#A6A6A6', width=2, dash='dash'), hovertemplate='%{y:,.0f} kt'))
     fig.add_trace(go.Scatter(x=a['year'], y=a['carbon_kt'], mode='lines+markers', name='This run',
                              line=dict(color=col, width=3), marker=dict(size=6, color=col, line=dict(color=INK, width=1)),
                              hovertemplate='%{y:,.0f} kt'))

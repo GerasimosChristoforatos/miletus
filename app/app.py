@@ -957,7 +957,13 @@ def server(input, output, session):
                 ('LoE_AtP', 'LoE, ability to pay'), ('remaining_reduction_AR', 'Further cut needed, AR'),
                 ('floor_area_Mm2', 'New floor area (Mm2)'), ('dwellings_built', 'New dwellings')]
         head = ui.tags.tr(ui.tags.th(''), *[ui.tags.th(n) for n, _ in runs])
-        rows = [ui.tags.tr(ui.tags.td(lab), *[ui.tags.td(fmt(k, r.metrics[k])) for _, r in runs]) for k, lab in keys]
+        def cell(k, r):
+            v = r.metrics[k]
+            if k.startswith('remaining_reduction') and v is not None and v <= 0:
+                return 'none: within the budget'
+            return fmt(k, v)
+
+        rows = [ui.tags.tr(ui.tags.td(lab), *[ui.tags.td(cell(k, r)) for _, r in runs]) for k, lab in keys]
         rows.append(ui.tags.tr(ui.tags.td('Run'), *[ui.tags.td(r.run_label, class_='small text-muted')
                                                    for _, r in runs]))
         return ui.div(
