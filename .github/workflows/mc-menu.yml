@@ -1,0 +1,86 @@
+name: Monte Carlo menu
+
+# Precomputes the Monte Carlo menu (decision D20; scripts/build_mc_menu.py): the paper's pathway Monte Carlo, its
+# method and its 5,000 draws unchanged, for every single lever, strategy and pathway at moderate, ambitious and TL,
+# with the levers at full strength by 2030, 2035 and 2045, and the exact Shapley split of every multi-lever run.
+# Started by hand (Actions > Monte Carlo menu > Run workflow). Four parallel jobs (one per ramp, one for Shapley), each
+# well under the 6-hour job limit; a last job merges the parts, commits the summaries (no draws) to precomputed/nz on a
+# new branch and opens a pull request into the chosen base branch (if the repository does not allow Actions to open
+# pull requests, the branch is pushed and the run log says so; open the pull request from it by hand).
+# The paper's own runs are recomputed only to check the method: identical to the paper's files on an AVX-512 runner,
+# within 1e-12 relative on any other (D18). Each part records its CPU in miletus_mc_menu.json.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Branch the pull request goes into
+        required: true
+        default: main
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  part:
+    name: part ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: true
+      matrix:
+        part: [by2030, by2035, by2045, shapley]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install the pinned environment
+        run: pip install -r requirements.txt
+      - name: Runner CPU (recorded with the results, D18)
+        run: python scripts/ci_cpu.py
+      - name: Compute the part
+        run: python scripts/build_mc_menu.py --part ${{ matrix.part }} --out parts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parts-${{ matrix.part }}
+          path: parts
+          retention-days: 30
+
+  merge:
+    needs: part
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install the pinned environment
+        run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: parts-*
+          path: parts
+          merge-multiple: true
+      - name: Merge the parts into precomputed/nz
+        run: python scripts/build_mc_menu.py --merge parts
+      - name: Commit on a new branch and open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ inputs.base || github.ref_name }}
+        run: |
+          branch="mc-menu-${{ github.run_id }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add precomputed/nz
+          git commit -m "Monte Carlo menu: summaries computed by workflow run ${{ github.run_id }} (D20)"
+          git push origin "$branch"
+          body="Monte Carlo menu computed by workflow run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} with scripts/build_mc_menu.py (decision D20). Summaries only (no draws). Each part's CPU, run time and the check of the paper's runs are in precomputed/nz/data/pathways/miletus_mc_menu.json."
+          gh api "repos/${{ github.repository }}/pulls" -f title="Monte Carlo menu (D20), run ${{ github.run_id }}" \
+            -f head="$branch" -f base="$BASE" -f body="$body" --jq .html_url \
+            || echo "::warning::Could not open the pull request (Actions may not be allowed to); branch $branch is pushed."

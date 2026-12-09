@@ -120,3 +120,30 @@ def precomputed_shapley(cfg: RunConfig):
     if df.empty:
         raise RuntimeError(f'precomputed_shapley: no rows for {game!r} in {SHAPLEY_PRESETS}.')
     return df
+
+
+SHAPLEY_MENU = 'pathways/miletus_shapley_menu.csv'   # scripts/build_mc_menu.py (D20); absent until the menu is built
+
+
+@functools.lru_cache(maxsize=1)
+def _shapley_menu():
+    import os
+    p = layout.data(SHAPLEY_MENU)
+    return pd.read_csv(p, float_precision='round_trip') if os.path.exists(p) else None
+
+
+def menu_shapley(cfg: RunConfig):
+    """The exact Shapley split of a multi-lever menu run (a strategy, a Pathway or TL by 2030, 2035 or 2045), computed
+    offline by Miletus (contributions.shapley, D20), or None. Only with every option other than the levers, the ramp
+    and the budget view at its default (the split was computed so). precomputed_shapley() gives the paper's own."""
+    d = RunConfig()
+    if not (cfg.replacement == d.replacement and cfg.completion_rate == d.completion_rate
+            and cfg.completion_lag_months == d.completion_lag_months and cfg.multipliers_are_default()
+            and cfg.decarbonisation):
+        return None
+    df = _shapley_menu()
+    if df is None:
+        return None
+    game = run_label(cfg)[0].replace('-', '_')
+    df = df[df['game'] == game].reset_index(drop=True)
+    return None if df.empty else df

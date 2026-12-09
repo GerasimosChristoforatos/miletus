@@ -1,0 +1,213 @@
+"""Words and the model diagram of the app (display only). Numbers quoted in the text are read from run() at start-up,
+never typed in; the lever descriptions and sources are the paper's Table 1 (packs/nz/data/reports/LEVERS_TABLE_MAIN.*).
+"""
+from __future__ import annotations
+
+import csv
+import functools
+import os
+import re
+
+import charts as CH
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TABLE = os.path.join(REPO, 'packs', 'nz', 'data', 'reports', 'LEVERS_TABLE_MAIN')
+DOI = '[DOI placeholder]'
+PAPER_CITATION = ('Christoforatos, G. (2026). New Zealand new residential floor area and embodied carbon, 2026–2050: '
+                  'projection, planetary-boundary layer (AESA) and pathways. Model version 5.0.0. ' + DOI)
+
+
+# ---------------------------------------------------------------- the paper's Table 1 ----
+@functools.lru_cache(maxsize=1)
+def lever_table():
+    """{lever: dict(name, strategy, what, reference, ambitious, tl, sources)} from the paper's Table 1, and the
+    footnotes {mark: text}."""
+    rows = {}
+    with open(TABLE + '.csv', newline='', encoding='utf-8') as f:
+        for r in csv.DictReader(f):
+            L, name = r['Lever'].split(' ', 1)
+            tl_col = [k for k in r if k.startswith('Theoretical Limit')][0]
+            rows[L] = dict(name=name, strategy=r['PAS 2080'], what=r['What it changes'],
+                           reference=r['Reference (current practice held)'],
+                           ambitious=r['Ambitious (documented frontier)'], tl=r[tl_col], sources=r['Sources'])
+    notes = {}
+    with open(TABLE + '.md', encoding='utf-8') as f:
+        for line in f:
+            m = re.match(r'^([⁰¹²³⁴⁵⁶⁷⁸⁹]+)\s+(.*)$', line.strip())
+            if m:
+                notes[m.group(1)] = m.group(2)
+    return rows, notes
+
+
+def level_meaning(L, level):
+    rows, _ = lever_table()
+    r = rows[L]
+    return {'reference': r['reference'], 'moderate': 'Midpoint of the Reference and Ambitious',
+            'ambitious': r['ambitious'], 'tl': r['tl']}.get(level, '')
+
+
+def footnotes_for(L):
+    rows, notes = lever_table()
+    text = ' '.join(rows[L][k] for k in ('reference', 'ambitious', 'tl'))
+    marks = re.findall(r'[⁰¹²³⁴⁵⁶⁷⁸⁹]+', text)
+    return [(m, notes[m]) for m in dict.fromkeys(marks) if m in notes]
+
+
+# ---------------------------------------------------------------- glossary ----
+GLOSSARY = [
+    ('Embodied carbon', 'The greenhouse gases released to make the materials of new homes (A1–A3), to transport them '
+     'and build (A4–A5), by the soil disturbed on the site, and by maintenance and replacement of parts (B2, B4) up '
+     'to 2050. In kt CO2e (thousand tonnes of CO2 equivalent).'),
+    ('Carbon budget', 'The share of the global 2 °C carbon budget allotted to new housing in New Zealand, 2026–2050, '
+     'by the absolute environmental sustainability assessment (AESA) of the paper.'),
+    ('AR, acquired rights', 'A way of sharing the global budget: each sector keeps the share of emissions it had in '
+     'the past (grandfathering).'),
+    ('AtP, ability to pay', 'A way of sharing the global budget by wealth: richer countries get a smaller share. It '
+     'gives New Zealand a much smaller budget than AR.'),
+    ('LoE, level of exceedance', 'Carbon divided by the budget. 1 means the budget is used exactly; 2.6 means 2.6 '
+     'times the budget. Below 1 is within the budget.'),
+    ('Further cut needed', 'How much more carbon must fall to meet the budget: 1 − 1/LoE.'),
+    ('Reference', 'Current practice held: the paper’s projection with no lever applied.'),
+    ('Moderate / Ambitious', 'Ambitious is a documented frontier (a value achieved somewhere, an official projection '
+     'or a published scenario); Moderate is half-way between the Reference and Ambitious.'),
+    ('TL, Theoretical Limit', 'The most extreme value of each lever that is physically possible while the housing '
+     'system still works. A thought experiment, not a target.'),
+    ('λ (lambda)', 'A lever setting between the Reference (0) and Ambitious (1).'),
+    ('Avoid / Switch / Improve', 'The PAS 2080 strategies: Avoid building floor area (L1–L5), Switch to lower-carbon '
+     'land and materials (L6–L8), Improve construction and production (L9, L10).'),
+    ('Adoption ramp', 'How fast the levers reach full strength: by 2030, by 2035 (the paper) or by 2045, or a year you '
+     'choose. Before that year a lever acts only in part.'),
+    ('Demand bands', 'Why new floor area is built: population growth, household-size change, extra space beyond what '
+     'occupants need, vacancy, net replacement of existing dwellings and market balance. Maintenance is carbon only.'),
+    ('Committed emissions', 'Carbon that the homes built in 2026–2050 will cause after 2050 (later maintenance and end '
+     'of life). Shown as a range beside the total, not added to it.'),
+    ('Monte Carlo band', 'The spread of results when the uncertain inputs (population, dwelling size, completion rate, '
+     'carbon factors, replacement) vary together over 5,000 draws; the band shows the 5–95 % and 25–75 % ranges.'),
+    ('Shapley split', 'An order-free way to share the carbon saved among levers that act together: each lever gets '
+     'its average contribution over every order in which the levers could be added.'),
+]
+
+
+# ---------------------------------------------------------------- the model diagram ----
+def _box(x, y, w, h, title, lines, fill, stroke, title_col='#1A1A1A', size=15):
+    out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>',
+           f'<text x="{x + 14}" y="{y + 24}" font-size="{size}" font-weight="700" fill="{title_col}">{title}</text>']
+    for i, t in enumerate(lines):
+        out.append(f'<text x="{x + 14}" y="{y + 45 + 18 * i}" font-size="13" fill="#3A3A3A">{t}</text>')
+    return '\n'.join(out)
+
+
+def _arrow(x1, y1, x2, y2, col='#6E6E6E'):
+    return (f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{col}" stroke-width="2" '
+            f'marker-end="url(#arr)"/>')
+
+
+def _chip(x, y, text, fill, w=None):
+    w = w or 14 + 7.6 * len(text)
+    r, g, b = (int(fill.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
+    dark = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] < 0.25     # white text where it reads better
+    return (f'<rect x="{x}" y="{y}" width="{w:.0f}" height="26" rx="13" fill="{fill}"/>'
+            f'<text x="{x + 10}" y="{y + 18}" font-size="13" font-weight="600" '
+            f'fill="{"#FFFFFF" if dark else "#1A1A1A"}">{text}</text>'), w
+
+
+def model_svg():
+    """Inputs (five groups) -> five stages -> results, with the ten levers where they act."""
+    p = CH.palette()
+    st = p['strategies']
+    W, H = 1250, 625
+    ink, muted = CH.INK, CH.MUTED
+    inputs = [('People and households', ['population projection', 'living arrangements']),
+              ('Existing stock', ['dwellings, vacancy', 'demolition, replacement']),
+              ('Construction', ['consents, completion', 'dwelling size, design']),
+              ('Carbon per m²', ['NZ case-study LCAs', 'decarbonisation paths']),
+              ('Budget', ['global 2 °C budget', 'shared to NZ housing (AESA)'])]
+    stages = [('1  Households', ['people ÷ household size']),
+              ('2  Dwellings to build', ['households + vacancy', '+ replacement − stock']),
+              ('3  New floor area', ['dwellings × size per dwelling']),
+              ('4  Embodied carbon', ['floor area × carbon per m²', '+ soil, maintenance']),
+              ('5  Boundary check', ['carbon ÷ budget = LoE'])]
+    levers = [[('L1 Household size', st['avoid'])],
+              [('L2 Vacancy', st['avoid']), ('L3 Building lifetime', st['avoid'])],
+              [('L4 Extra space', st['avoid']), ('L5 Occupancy density', st['avoid'])],
+              [('L6 Brownfield', st['switch']), ('L7 Soil', st['switch']), ('L8 Materials', st['switch']),
+               ('L9 Construction', st['improve']), ('L10 Production', st['improve'])],
+              []]
+    y0, dy, h = 52, 104, 78
+    xi, wi, xs, ws, xl = 20, 250, 340, 300, 690
+    out = [f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="How the model works" '
+           f'xmlns="http://www.w3.org/2000/svg" style="max-width:{W}px;font-family:Arial,Helvetica,sans-serif">',
+           '<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
+           f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{muted}"/></marker></defs>',
+           f'<text x="{xi}" y="30" font-size="14" font-weight="700" fill="{muted}">INPUTS (the paper’s data)</text>',
+           f'<text x="{xs}" y="30" font-size="14" font-weight="700" fill="{muted}">THE MODEL, YEAR BY YEAR 2026–2050</text>',
+           f'<text x="{xl}" y="30" font-size="14" font-weight="700" fill="{muted}">LEVERS (where each acts)</text>']
+    for i, (t, ls) in enumerate(inputs):
+        y = y0 + i * dy
+        out.append(_box(xi, y, wi, h, t, ls, '#F4F4F4', '#BDBDBD'))
+        out.append(_arrow(xi + wi + 4, y + h / 2, xs - 6, y + h / 2))
+    for i, (t, ls) in enumerate(stages):
+        y = y0 + i * dy
+        out.append(_box(xs, y, ws, h, t, ls, '#FFFFFF', ink))
+        if i < len(stages) - 1:
+            out.append(_arrow(xs + ws / 2, y + h + 2, xs + ws / 2, y + dy - 4))
+        x = xl
+        row_y = y + h / 2 - 13 if len(levers[i]) <= 2 else y + 4
+        for j, (lab, col) in enumerate(levers[i]):
+            if len(levers[i]) > 2 and j == 3:
+                x, row_y = xl, row_y + 36
+            chip, w = _chip(x, row_y, lab, col)
+            out.append(chip)
+            x += w + 8
+        if levers[i]:
+            out.append(f'<line x1="{xs + ws}" y1="{y + h / 2}" x2="{xl - 6}" y2="{y + h / 2}" stroke="{muted}" '
+                       f'stroke-width="1.5" stroke-dasharray="4 4"/>')
+    # boundary check: the AR / AtP choice, then the results
+    y = y0 + 4 * dy
+    pb = p['boundaries']
+    c1, w1 = _chip(xl, y + h / 2 - 13, 'AR  acquired rights', pb['acquired_rights'])
+    c2, _ = _chip(xl + w1 + 8, y + h / 2 - 13, 'AtP  ability to pay', pb['ability_to_pay'])
+    out += [f'<line x1="{xs + ws}" y1="{y + h / 2}" x2="{xl - 6}" y2="{y + h / 2}" stroke="{muted}" '
+            f'stroke-width="1.5" stroke-dasharray="4 4"/>', c1, c2,
+            f'<text x="{xl}" y="{y + h / 2 - 22}" font-size="12" fill="{muted}">your choice of budget</text>']
+    xr, wr, yr = 1050, 185, y0 + 2 * dy - 30
+    out.append(_box(xr, yr, wr, 190, 'Results', ['carbon 2026–2050', 'LoE against AR, AtP', 'floor area, dwellings',
+                                                  'by demand band', 'each lever’s share', 'uncertainty band'],
+                    '#FFF7EC', CH.run_colour('pathway-ambitious')))
+    out.append(f'<path d="M{xs + ws / 2},{y + h + 2} L{xs + ws / 2},{y + h + 22} L{xr + wr / 2},{y + h + 22} '
+               f'L{xr + wr / 2},{yr + 196}" fill="none" stroke="{muted}" stroke-width="2" marker-end="url(#arr)"/>')
+    leg = [('Avoid', st['avoid']), ('Switch', st['switch']), ('Improve', st['improve'])]
+    x = xl
+    for lab, col in leg:
+        out.append(f'<rect x="{x}" y="{H - 18}" width="14" height="14" rx="3" fill="{col}"/>'
+                   f'<text x="{x + 20}" y="{H - 6}" font-size="12" fill="{ink}">{lab}</text>')
+        x += 90
+    out.append('</svg>')
+    return '\n'.join(out)
+
+
+# ---------------------------------------------------------------- the verdict ----
+def verdict(r, budget, band=None):
+    """One or two plain sentences built from the run's numbers, for the budget view `budget` ('AR' or 'AtP'); with
+    the Monte Carlo band `band` (any source), the share of draws within the budget."""
+    m = r.metrics
+    name = {'AR': 'acquired-rights', 'AtP': 'ability-to-pay'}[budget]
+    loe, b = m[f'LoE_{budget}'], m[f'B_{budget}_kt']
+    cut = m[f'remaining_reduction_{budget}']
+    what = 'This run' if r.run_label.startswith('custom') else {
+        'REF': 'The Reference', 'TL': 'The Theoretical Limit'}.get(r.run_label, 'This run')
+    if r.run_label.startswith('pathway-'):
+        what = 'This pathway'
+    s = f'{what} emits {m["carbon_kt"]:,.0f} kt CO2e in 2026–2050, '
+    if loe > 1:
+        s += f'{loe:.1f} times the {name} budget ({b:,.0f} kt). To fit, carbon must fall a further {100 * cut:.0f} %.'
+    else:
+        s += (f'{100 * loe:.0f} % of the {name} budget ({b:,.0f} kt): within the budget, with '
+              f'{b - m["carbon_kt"]:,.0f} kt to spare.')
+    band = band or {}
+    q = band.get(f'LoE_{budget}')
+    if q and q.get('probability_LoE_at_most_1') is not None:
+        pr = q['probability_LoE_at_most_1']
+        s += f' Across the uncertainty, it is within the budget in {100 * pr:.0f} % of 5,000 draws.'
+    return s

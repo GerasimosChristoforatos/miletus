@@ -45,16 +45,23 @@ INPUTS = {
 VIA_LEVERS = ('preset', 'preset_level')
 # the page's other inputs: buttons and helpers that set no RunConfig field themselves
 CONTROLS = {
-    'run': 'starts a run', 'run2': 'starts a run', 'shapley_go': 'computes the Shapley split of the last run',
-    'p_ref': 'preset: sets the lever controls', 'p_mod': 'preset: sets the lever controls',
-    'p_amb': 'preset: sets the lever controls', 'p_tl': 'preset: sets the lever controls',
-    'p_strategy': 'preset choice', 'p_strategy_go': 'preset: sets the lever controls',
-    'p_single': 'preset choice', 'p_single_go': 'preset: sets the lever controls',
+    'run': 'starts a run', 'shapley_go': 'computes the Shapley split of the last run',
+    'p_ref': 'preset: sets the lever controls and runs', 'p_mod': 'preset: sets the lever controls and runs',
+    'p_amb': 'preset: sets the lever controls and runs', 'p_tl': 'preset: sets the lever controls and runs',
+    'p_strategy': 'preset choice', 'p_strategy_go': 'preset: sets the lever controls and runs',
+    'p_single': 'preset choice', 'p_single_go': 'preset: sets the lever controls and runs',
+    'try_l2': 'Try this: sets the controls and runs', 'try_s3': 'Try this: sets the controls and runs',
+    'try_amb': 'Try this: sets the controls and runs', 'try_tl': 'Try this: sets the controls and runs',
+    'annual_budget': 'display: budget line on the annual chart', 'bands_what': 'display: demand-band chart measure',
+    'share_btn': 'shows the share link', 'save_btn': 'saves the run for comparison',
+    'save_name': 'name of a saved run', 'save_ok': 'saves the run for comparison',
+    'compare_clear': 'removes the saved runs', 'mc_go': 'starts the full Monte Carlo for the run',
     **{f'nat_{L}': 'native-unit entry: converted to the lever\'s lambda (sets levers)' for L in LN.ONE_NUMBER},
     **{f'natuse_{L}': 'applies the native-unit entry' for L in LN.ONE_NUMBER},
 }
-# controls the server adds to the page only when they apply (the Shapley button: runs without a precomputed split)
-SERVER_RENDERED = ('shapley_go',)
+# controls the server adds to the page only when they apply (the Shapley button: runs without a precomputed split;
+# the save dialog; the remove button once runs are saved; the uncertainty button for runs without a band)
+SERVER_RENDERED = ('shapley_go', 'save_name', 'save_ok', 'compare_clear', 'mc_go')
 
 
 def config_from_inputs(inp: dict, lam_override: dict | None = None) -> dict:
@@ -96,3 +103,33 @@ def defaults() -> dict:
                decarbonisation=d.decarbonisation, budget=d.budget)
     out.update({mult_id(t, s): 1.0 for t in TYPOLOGIES for s in STAGES})
     return out
+
+
+def inputs_from_config(cfg: RunConfig):
+    """The input values that give cfg, and the exact λ of Custom levers ({lever: λ}): the inverse of
+    config_from_inputs (presets, 'Try this' runs and shared links set the page from a RunConfig). The slider shows λ
+    rounded to 0.01; the exact value is kept in the returned override, as for a native-unit entry."""
+    out = defaults()
+    lam = {}
+    for L, v in cfg.lever_levels().items():
+        if isinstance(v, str):
+            out[f'lv_{L}'] = v
+        else:
+            out[f'lv_{L}'] = 'custom'
+            out[f'lam_{L}'] = round(float(v), 2)
+            lam[L] = float(v)
+    out.update(replacement=cfg.replacement, completion_rate=cfg.completion_rate,
+               completion_lag_months=cfg.completion_lag_months, decarbonisation=cfg.decarbonisation,
+               budget=cfg.budget)
+    if cfg.constant_rate_pct is not None:
+        out['const_rate'] = str(cfg.constant_rate_pct)
+    if isinstance(cfg.ramp, int) or cfg.ramp not in RAMP_CHOICES:
+        out['ramp_choice'] = 'year'
+        out['ramp_year'] = int(cfg.ramp if isinstance(cfg.ramp, int) else str(cfg.ramp)[2:])
+    else:
+        out['ramp_choice'] = cfg.ramp
+    for t, m in (cfg.factor_multipliers or {}).items():
+        d = m.model_dump(by_alias=True) if hasattr(m, 'model_dump') else dict(m)
+        for s in STAGES:
+            out[mult_id(t, s)] = float(d[s])
+    return out, lam

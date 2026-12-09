@@ -1,0 +1,98 @@
+"""Step 4 app content: the "Try this" and ready-made runs give the paper's runs; the stage and material splits add up
+to the run's carbon; the verdict sentence states the run's own numbers; the share link restores the controls."""
+import importlib.util
+import os
+import sys
+
+import numpy as np
+import pytest
+
+import paper
+from miletus import views as V
+from miletus.config import LEVERS, RunConfig
+from miletus.run import run
+
+import levers as LV
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+APP_DIR = os.path.join(REPO, 'app')
+sys.path.insert(0, APP_DIR)
+import content as T  # noqa: E402
+import mapping as M  # noqa: E402
+
+RUNS = paper.read('pathways/runs.csv')
+
+
+def app_module():
+    spec = importlib.util.spec_from_file_location('miletus_app_c', os.path.join(APP_DIR, 'app.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def check_paper(r, name):
+    row = RUNS[(RUNS['run'] == name) & (RUNS['scenario'] == 'REF')].iloc[0]
+    cols = [c for c in RUNS.columns if c in r.metrics]
+    assert len(cols) >= 40
+    assert paper.differences(row, r.metrics, cols) == []
+
+
+@pytest.mark.parametrize('key,name', [('try_l2', 'L2-ambitious'), ('try_s3', 'S3-ambitious'),
+                                      ('try_amb', 'pathway-ambitious'), ('try_tl', 'TL')])
+def test_try_this_gives_the_paper_run(key, name):
+    _, cfg = app_module().TRY[key]
+    r = run(cfg)
+    assert r.run_label == name
+    check_paper(r, name)
+    assert r.mc_band_source in ('paper', 'miletus_precomputed', 'none')
+
+
+@pytest.mark.parametrize('levels,name', [({}, 'REF'), (LV.pathway_levers(LV.PATHWAY, 'moderate'), 'pathway-moderate'),
+                                         (LV.pathway_levers(LV.PATHWAY, 'ambitious'), 'pathway-ambitious'),
+                                         ({L: 'tl' for L in LEVERS}, 'TL'),
+                                         (LV.pathway_levers('S1', 'moderate'), 'S1-moderate'), ({'L6': 'moderate'}, 'L6-moderate')])
+def test_ready_made_runs_through_the_controls_give_the_paper_run(levels, name):
+    """A ready-made run sets the controls (inputs_from_config) and runs; the controls read back give the same run."""
+    cfg = RunConfig(levers=levels)
+    vals, lam = M.inputs_from_config(cfg)
+    back = RunConfig(**M.config_from_inputs({**M.defaults(), **vals}, lam))
+    r = run(back)
+    assert r.run_label == name
+    check_paper(r, name)
+
+
+@pytest.mark.parametrize('cfg', [RunConfig(), RunConfig(levers={L: 'tl' for L in LEVERS}),
+                                 RunConfig(replacement='HIGH', ramp='by2045')], ids=['REF', 'TL', 'HIGH'])
+def test_stages_add_up(cfg):
+    r = run(cfg)
+    s = V.stage_annual(r)
+    tot = s.drop(columns='year').sum(axis=1).to_numpy()
+    np.testing.assert_allclose(tot, r.annual['carbon_kt'].to_numpy()[-len(tot):], rtol=1e-9)
+
+
+def test_materials_add_up_and_only_where_the_paper_splits():
+    r = run(RunConfig())
+    m = V.material_annual(r)
+    assert m is not None
+    tot = m.drop(columns='year').sum(axis=1).to_numpy()
+    np.testing.assert_allclose(tot, r.annual['carbon_kt'].to_numpy()[-len(tot):], rtol=1e-9)
+    assert V.material_annual(run(RunConfig(levers={'L2': 'ambitious'}))) is None
+    assert V.material_annual(run(RunConfig(factor_multipliers={'Detached': {'A1-A3': 1.1}}))) is None
+
+
+def test_verdict_states_the_run_numbers():
+    r = run(RunConfig(levers=LV.pathway_levers(LV.PATHWAY, 'ambitious')))
+    m = r.metrics
+    s = T.verdict(r, 'AR', r.mc_band)
+    assert s.startswith('This pathway emits')
+    assert f'{m["carbon_kt"]:,.0f} kt' in s and f'{m["LoE_AR"]:.1f} times' in s
+    assert f'{100 * m["remaining_reduction_AR"]:.0f} %' in s and '5,000 draws' in s
+    a = T.verdict(r, 'AtP')
+    assert 'ability-to-pay' in a and f'{m["LoE_AtP"]:.1f} times' in a and 'draws' not in a
+
+
+def test_verdict_within_budget():
+    r = run(RunConfig(levers={L: 'tl' for L in LEVERS}))
+    assert r.metrics['LoE_AR'] <= 1
+    s = T.verdict(r, 'AR')
+    assert s.startswith('The Theoretical Limit emits') and 'within the budget' in s and 'to spare' in s
