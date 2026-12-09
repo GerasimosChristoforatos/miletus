@@ -84,6 +84,10 @@ The suite (about 1.5 minutes) checks:
   against the paper's own lock;
 * the time of one full run.
 
+The exact locks need an x86-64 CPU with AVX-512 (most recent Intel server CPUs). On other CPUs numpy adds numbers
+in a different order, and some results differ in the last binary digit (at most 3e-14 relative), so the exact
+locks fail there. The first line of the test output says whether your CPU is at that level (decision D18).
+
 The precomputed inputs (carbon factors, the Reference Monte Carlo, AESA budgets and the pathway Monte Carlo bands)
 are rebuilt offline, and checked byte for byte against the paper's published files, with:
 

@@ -5,10 +5,25 @@ on:
   pull_request:
   workflow_dispatch:
 
+# The paper's numbers are bit-identical only where numpy runs its AVX-512 kernels (decision D18, miletus/cpu.py).
+# GitHub's ubuntu-latest runners are a mix of CPUs, some without AVX-512. So the full suite, exact locks unchanged,
+# runs on six parallel attempts. An attempt on an AVX-512 runner runs it; an attempt on another CPU judges
+# nothing. The verdict job is green only if at least one attempt ran the full suite on AVX-512 and every
+# attempt that ran it passed.
+
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   tests:
+    name: tests (attempt ${{ matrix.attempt }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        attempt: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,9 +32,46 @@ jobs:
           cache: pip
       - name: Install the pinned environment
         run: pip install -r requirements.txt
+      - name: Runner CPU (the paper's reference level is AVX-512, D18)
+        id: cpu
+        run: python scripts/ci_cpu.py
       - name: Tests (incl. the byte-level lock against the paper)
+        if: steps.cpu.outputs.capable == 'true'
         env:
           MPLBACKEND: Agg
         run: python -m pytest tests -q -p no:cacheprovider
       - name: Run time of one full run (printed)
+        if: steps.cpu.outputs.capable == 'true'
         run: python -m pytest tests/test_timing.py -q -s -p no:cacheprovider
+      - name: Record that the full suite passed on a reference CPU
+        if: steps.cpu.outputs.capable == 'true'
+        run: |
+          echo "attempt ${{ matrix.attempt }} passed on $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)" > passed.txt
+      - uses: actions/upload-artifact@v4
+        if: steps.cpu.outputs.capable == 'true'
+        with:
+          name: suite-passed-on-avx512-${{ matrix.attempt }}
+          path: passed.txt
+          retention-days: 7
+
+  verdict:
+    needs: tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: At least one full, passing run on a reference CPU
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.tests.result }}
+        run: |
+          echo "attempts: $RESULT"
+          if [ "$RESULT" != "success" ]; then
+            echo "::error::An attempt failed: see its log."; exit 1
+          fi
+          n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+                --jq '[.artifacts[].name | select(startswith("suite-passed-on-avx512-"))] | length')
+          echo "attempts that ran and passed the full suite on AVX-512: $n"
+          if [ "$n" -lt 1 ]; then
+            echo "::error::No attempt landed on an AVX-512 runner, so the exact paper locks were not judged. Re-run the workflow."
+            exit 1
+          fi
