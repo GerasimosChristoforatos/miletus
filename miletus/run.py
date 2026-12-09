@@ -17,6 +17,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import functools
+import os
 import io
 import time
 from dataclasses import dataclass, field
@@ -47,8 +48,13 @@ class RunResult:
     budget: str                        # 'AR' or 'AtP' (the view the user asked for)
     loe: float                         # the LoE in that view
     flags: dict = field(default_factory=dict)     # everything the app must tell the user (miletus/flags.py)
-    mc_band: dict | None = None        # the precomputed Monte Carlo band of this run (None: none exists)
+    mc_band: dict | None = None        # the paper's precomputed Monte Carlo band of this run (None: the paper has none)
     mc_band_annual: pd.DataFrame | None = None   # the same band by year (year, p5 ... p95, mean of carbon_kt)
+    # the Monte Carlo band from any source (D20): 'paper' (= mc_band), 'miletus_precomputed' (the Monte Carlo menu,
+    # computed by Miletus with the paper's method), 'on_demand' (set by miletus.mc.band, in the app) or 'none'
+    mc_band_source: str = 'none'
+    uncertainty: dict | None = None
+    uncertainty_annual: pd.DataFrame | None = None
     bands: pd.DataFrame | None = None  # floor area and carbon 2026-2050 by in-scope demand band (pathways/bands.csv)
     bands_annual: pd.DataFrame | None = None   # the same by year (pathways/bands_annual.csv)
     seconds: float = 0.0
@@ -267,6 +273,39 @@ def mc_band_annual(run_name):
 
 
 # ---------------------------------------------------------------- run ----
+MENU_SUMMARY = 'pathways/miletus_mc_summary.csv'   # scripts/build_mc_menu.py (D20); absent until the menu is built
+MENU_ANNUAL = 'pathways/miletus_mc_annual.csv'
+
+
+@functools.lru_cache(maxsize=1)
+def _menu():
+    import layout
+    p, q = layout.data(MENU_SUMMARY), layout.data(MENU_ANNUAL)
+    if not (os.path.exists(p) and os.path.exists(q)):
+        return None, None
+    return (pd.read_csv(p, float_precision='round_trip'), pd.read_csv(q, float_precision='round_trip'))
+
+
+def menu_band(cfg: RunConfig, run_name: str):
+    """The Monte Carlo menu band of a run (D20), or (None, None): the run must be in the menu (a single lever, a
+    strategy, a Pathway or TL, by 2030, 2035 or 2045) with every option the draws set at its default (the replacement
+    path, the completion rate and lag, the carbon factors, decarbonisation; mc.method_allows)."""
+    d = RunConfig()
+    default = (cfg.replacement == d.replacement and cfg.completion_rate == d.completion_rate
+               and cfg.completion_lag_months == d.completion_lag_months and cfg.multipliers_are_default()
+               and cfg.decarbonisation)
+    S, A = _menu()
+    if not default or S is None:
+        return None, None
+    key = run_name.replace('-', '_')
+    rows = S[S['run'] == key]
+    if rows.empty:
+        return None, None
+    cols = ['mean', 'p5', 'p25', 'p50', 'p75', 'p95', 'probability_LoE_at_most_1']
+    band = {r['quantity']: {c: (None if pd.isna(r[c]) else float(r[c])) for c in cols} for _, r in rows.iterrows()}
+    return band, A[A['run'] == key].drop(columns='run').reset_index(drop=True)
+
+
 def run_label(cfg: RunConfig):
     """(run name, setting) as pathways.compute names its published runs, e.g. ('REF', 'reference'),
     ('L4-tl', 'tl'), ('pathway-moderate-by2045', 'moderate'), ('TL', 'tl'); any other configuration:
@@ -324,7 +363,13 @@ def run(config: RunConfig | dict | None = None) -> RunResult:
               default_B_AR_kt_2026_2050=float(b_ar_default.sum() / M6),
               B_AR_kt_2026_2050=float(np.asarray(ctx['b_ar'], float).sum() / M6))
     fl = FL.flags(cfg, label, ar, reasons)
+    band, band_annual = mc_band(fl['mc_band_run']), mc_band_annual(fl['mc_band_run'])
+    source, unc, unc_annual = ('paper', band, band_annual) if band is not None else ('none', None, None)
+    if band is None:
+        unc, unc_annual = menu_band(cfg, label)
+        source = 'none' if unc is None else 'miletus_precomputed'
     return RunResult(config=cfg, run_label=label, metrics=m, annual=annual, budget=cfg.budget,
                      loe=float(m['LoE_AR' if cfg.budget == 'AR' else 'LoE_AtP']), flags=fl,
-                     mc_band=mc_band(fl['mc_band_run']), mc_band_annual=mc_band_annual(fl['mc_band_run']), bands=bands, bands_annual=bands_annual,
+                     mc_band=band, mc_band_annual=band_annual, mc_band_source=source, uncertainty=unc,
+                     uncertainty_annual=unc_annual, bands=bands, bands_annual=bands_annual,
                      seconds=time.perf_counter() - t)

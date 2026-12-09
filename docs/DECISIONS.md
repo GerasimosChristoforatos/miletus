@@ -25,6 +25,7 @@ One line per decision, dated. "Method rule" marks a rule Miletus adds to the pap
 | 2026-12-09 | D17 | Result flags in one place (`RunResult.flags`, `miletus/flags.py`): `ar_budget_changed` with old and new values (D3), `outside_paper_range` (R1), `mc_band_available` (D16), `miletus_option_used` with the list of options. Tested ranges: completion 0.93-0.96 and lag 0-19 months (the paper's sensitivity rows); adoption end year 2030-2045; factor multipliers from the lowest to the highest single case study per typology (`factors_typology.csv`, `emb_building_min/max`; the jackknife rows lie inside); constant rate within the span of the four paper paths. Miletus options: constant rate, an end year other than 2030/2035/2045, stage-specific multipliers, decarbonisation off with levers. |
 | 2026-12-09 | D18 | Bit-identity with the paper is defined on x86-64 CPUs where numpy runs its AVX-512 kernels (numpy level `X86_V4`; `miletus/cpu.py`). numpy and OpenBLAS choose their kernels from the CPU at run time; with AVX2 they sum float arrays in a different order, so the last binary digit of some results changes (at most 3.3e-14 relative over the 56 published runs, and at most 3e-11 absolute on values that are numerically zero; no published number changes). The locks stay exact. CI runs the full suite on six parallel attempts, judges the locks only on AVX-512 runners, and is green only if at least one attempt ran on AVX-512 and every such attempt passed. Found when main failed CI at merge e939428 on a runner without AVX-512 kernels (its CPU model was not logged; the CI now prints it); reproduced locally test for test (81 failures) with `NPY_DISABLE_CPU_FEATURES="AVX512_SPR AVX512_ICL X86_V4" OPENBLAS_CORETYPE=Haswell`. |
 | 2026-12-09 | D19 | Precomputed exact Shapley split (user, 2026-12-09): for the Moderate and Ambitious Pathways and TL, with every other option at its default (the same rule as the Monte Carlo band, D16; the budget view does not enter), the app shows the exact Shapley split at once from `precomputed/nz/data/pathways/shapley_presets.csv`. That file is built offline by `scripts/build_shapley_nz.py` from Miletus runs (`contributions.shapley`, 1,024 runs per preset) and written only if every line is byte-identical to the paper's `pathways/shapley.csv` rows for the games `levers_moderate`, `levers_ambitious` and `levers_tl`; its SHA-256 is in `precomputed/nz/MANIFEST.csv`. The Reference has no lever on, so it has no split. Every other run keeps the button (computed on request, about 22 s). |
+| 2026-12-09 | D20 | **Uncertainty beyond the paper's four bands: the paper's pathway Monte Carlo, method unchanged.** See the paragraph below. |
 
 ## D15. Constant net replacement rate (Miletus method addition)
 
@@ -45,3 +46,30 @@ With that conversion, entering the paper's Low rate reproduces every Low run exa
 reproduces every High run exactly (Reference levers, the Moderate and Ambitious Pathways, TL, L3 at TL). No Monte
 Carlo band exists for a user rate (`mc_band_available = False`). A rate outside the span of the paper's four paths
 is flagged (`outside_paper_range`).
+
+## D20. Uncertainty beyond the paper's four bands
+
+The paper gives a Monte Carlo band for four runs only: the Reference, the Moderate and Ambitious Pathways and TL
+(`pathways_mc.py`: its 5,000 saved Latin-hypercube draws of the Reference, re-run through the pathway layer). Miletus
+extends the same calculation to other lever settings without changing the method. `miletus/mc.py` calls the paper's
+own functions in the paper's order for each draw: `MonteCarlo.project` (the draw's Reference projection),
+`pathways_mc.draw_context` and `draw_params` (the draw's pathway context and lever parameters) and `pathways.run` (the
+run's levers and adoption ramp). The LoE of each draw uses that draw's own AR and AtP budgets
+(`aesa/montecarlo_draw_budgets.csv`). The summaries are the paper's: the mean and the 5th to 95th percentiles of
+cumulative carbon, floor area and the two LoE, P(LoE ≤ 1), and the percentiles of annual carbon. Committed emissions
+after 2050 are not summarised (the paper does so only for its four runs). The number of draws is the paper's,
+n = 5,000; no run uses fewer (the paper's convergence record is `montecarlo/convergence_REF.csv`). The method allows
+only what the paper's draws leave free: lever settings (any level, including λ), the adoption ramp and the budget view.
+The draws themselves set the completion rate, the carbon factors (case-study bootstrap) and the replacement path (the
+Reference fade with a drawn half-life), and the AR and AtP budget draws were computed with the default completion lag;
+a run that changes any of these, or turns decarbonisation off, has no band, and the app says why. Bands come from three
+sources, reported as `mc_band_source`: `paper` (the paper's files, unchanged), `miletus_precomputed` (the menu: every
+single lever, the Avoid, Switch and Improve strategies, the Pathways and TL, at Moderate, Ambitious and TL, by 2030,
+2035 and 2045; computed on GitHub Actions by `scripts/build_mc_menu.py`, `.github/workflows/mc-menu.yml`) and
+`on_demand` (the full 5,000 draws for any other allowed run, in the app); otherwise `none`. Checks: with this module
+the paper's four runs reproduce `montecarlo_summary.csv` and `montecarlo_annual.csv` exactly (tests/test_mc.py; on the
+menu runners, exactly on AVX-512 and to 1e-12 relative otherwise, D18), and a menu run recomputed in the tests equals
+its stored band (exactly on the same CPU level, else to 1e-12). Menu runs are labelled "computed by Miletus with the
+paper's method", with the CPU of the job that computed them (`miletus_mc_menu.json`). The menu also holds the exact
+Shapley split of every multi-lever menu run (deterministic, `contributions.shapley`); the Pathways and TL by 2035 are
+the paper's (D19). `RunResult.mc_band` and `flags.mc_band_run` keep their meaning: the paper's band only.
