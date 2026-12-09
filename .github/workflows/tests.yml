@@ -7,7 +7,7 @@ on:
 
 # The paper's numbers are bit-identical only where numpy runs its AVX-512 kernels (decision D18, miletus/cpu.py).
 # GitHub's ubuntu-latest runners are a mix of CPUs, some without AVX-512. So the full suite, exact locks unchanged,
-# runs on three parallel attempts. An attempt on an AVX-512 runner runs it; an attempt on another CPU judges
+# runs on six parallel attempts. An attempt on an AVX-512 runner runs it; an attempt on another CPU judges
 # nothing. The verdict job is green only if at least one attempt ran the full suite on AVX-512 and every
 # attempt that ran it passed.
 
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        attempt: [1, 2, 3]
+        attempt: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
