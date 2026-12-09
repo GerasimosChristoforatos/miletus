@@ -1,0 +1,1391 @@
+{
+ "method": "paper pathway Monte Carlo (pathways_mc.py), unchanged; miletus/mc.py; D20",
+ "n_draws": 5000,
+ "tolerance_for_other_cpus": 1e-12,
+ "parts": {
+  "by2030": {
+   "part": "by2030",
+   "n_draws": 5000,
+   "seconds": 413.17482848,
+   "paper_check": {},
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V74 80-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "by2035": {
+   "part": "by2035",
+   "n_draws": 5000,
+   "seconds": 522.938086658,
+   "paper_check": {
+    "TL": {
+     "identical": true,
+     "max_rel_diff": 0.0
+    },
+    "pathway_ambitious": {
+     "identical": true,
+     "max_rel_diff": 0.0
+    },
+    "pathway_moderate": {
+     "identical": true,
+     "max_rel_diff": 0.0
+    }
+   },
+   "cpu_avx512": true,
+   "cpu": "CPU: INTEL(R) XEON(R) PLATINUM 8573C | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "by2045": {
+   "part": "by2045",
+   "n_draws": 5000,
+   "seconds": 411.93295044,
+   "paper_check": {},
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V74 80-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "shapley": {
+   "part": "shapley",
+   "seconds": 383.25590033900005,
+   "paper_check": {
+    "pathway_moderate": {
+     "identical": false,
+     "max_rel_diff": 1.5543122344752192e-15
+    },
+    "pathway_ambitious": {
+     "identical": false,
+     "max_rel_diff": 7.771561172376096e-16
+    },
+    "TL": {
+     "identical": false,
+     "max_rel_diff": 6.661338147750939e-16
+    }
+   },
+   "cpu_avx512": false,
+   "cpu": "CPU: AMD EPYC 7763 64-Core Processor | numpy 2.4.6 AVX-512 in CPU: none; numpy X86_V4 kernels: off | paper reference level (D18): NO: exact paper locks will differ in the last digit",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  }
+ },
+ "runs": {
+  "L1_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L1": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L1_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L1": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L1_tl_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L1": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L2_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L2": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L2_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L2": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L2_tl_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L2": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L3_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L3": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L3_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L3": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L3_tl_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L3": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L4_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L4": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L4_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L4": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L4_tl_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L4": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L5_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L5": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L5_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L5": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L5_tl_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L5": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L6_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L6": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L6_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L6": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L6_tl_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L6": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L7_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L7": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L7_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L7": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L7_tl_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L7": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L8_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L8": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L8_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L8": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L8_tl_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L8": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L9_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L9": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L9_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L9": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L9_tl_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L9": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L10_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L10": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L10_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L10": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L10_tl_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L10": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "S1_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L1": "moderate",
+    "L2": "moderate",
+    "L3": "moderate",
+    "L4": "moderate",
+    "L5": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "S1_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L1": "ambitious",
+    "L2": "ambitious",
+    "L3": "ambitious",
+    "L4": "ambitious",
+    "L5": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "S1_tl_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L1": "tl",
+    "L2": "tl",
+    "L3": "tl",
+    "L4": "tl",
+    "L5": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "S2_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L6": "moderate",
+    "L7": "moderate",
+    "L8": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "S2_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L6": "ambitious",
+    "L7": "ambitious",
+    "L8": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "S2_tl_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L6": "tl",
+    "L7": "tl",
+    "L8": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "S3_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L9": "moderate",
+    "L10": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "S3_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L9": "ambitious",
+    "L10": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "S3_tl_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L9": "tl",
+    "L10": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "pathway_moderate_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L1": "moderate",
+    "L2": "moderate",
+    "L3": "moderate",
+    "L4": "moderate",
+    "L5": "moderate",
+    "L6": "moderate",
+    "L7": "moderate",
+    "L8": "moderate",
+    "L9": "moderate",
+    "L10": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "pathway_ambitious_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L1": "ambitious",
+    "L2": "ambitious",
+    "L3": "ambitious",
+    "L4": "ambitious",
+    "L5": "ambitious",
+    "L6": "ambitious",
+    "L7": "ambitious",
+    "L8": "ambitious",
+    "L9": "ambitious",
+    "L10": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "TL_by2030": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2030",
+   "levers": {
+    "L1": "tl",
+    "L2": "tl",
+    "L3": "tl",
+    "L4": "tl",
+    "L5": "tl",
+    "L6": "tl",
+    "L7": "tl",
+    "L8": "tl",
+    "L9": "tl",
+    "L10": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2030"
+  },
+  "L1_moderate": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L1": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L1_ambitious": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L1": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L1_tl": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L1": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L2_moderate": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L2": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L2_ambitious": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L2": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L2_tl": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L2": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L3_moderate": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L3": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L3_ambitious": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L3": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L3_tl": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L3": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L4_moderate": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L4": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L4_ambitious": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L4": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L4_tl": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L4": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L5_moderate": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L5": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L5_ambitious": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L5": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L5_tl": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L5": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L6_moderate": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L6": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L6_ambitious": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L6": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L6_tl": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L6": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L7_moderate": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L7": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L7_ambitious": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L7": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L7_tl": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L7": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L8_moderate": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L8": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L8_ambitious": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L8": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L8_tl": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L8": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L9_moderate": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L9": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L9_ambitious": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L9": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L9_tl": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L9": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L10_moderate": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L10": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L10_ambitious": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L10": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L10_tl": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L10": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "S1_moderate": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L1": "moderate",
+    "L2": "moderate",
+    "L3": "moderate",
+    "L4": "moderate",
+    "L5": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "S1_ambitious": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L1": "ambitious",
+    "L2": "ambitious",
+    "L3": "ambitious",
+    "L4": "ambitious",
+    "L5": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "S1_tl": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L1": "tl",
+    "L2": "tl",
+    "L3": "tl",
+    "L4": "tl",
+    "L5": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "S2_moderate": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L6": "moderate",
+    "L7": "moderate",
+    "L8": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "S2_ambitious": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L6": "ambitious",
+    "L7": "ambitious",
+    "L8": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "S2_tl": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L6": "tl",
+    "L7": "tl",
+    "L8": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "S3_moderate": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L9": "moderate",
+    "L10": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "S3_ambitious": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L9": "ambitious",
+    "L10": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "S3_tl": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2035",
+   "levers": {
+    "L9": "tl",
+    "L10": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "pathway_moderate": {
+   "source": "paper",
+   "ramp": "by2035",
+   "levers": {
+    "L1": "moderate",
+    "L2": "moderate",
+    "L3": "moderate",
+    "L4": "moderate",
+    "L5": "moderate",
+    "L6": "moderate",
+    "L7": "moderate",
+    "L8": "moderate",
+    "L9": "moderate",
+    "L10": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "pathway_ambitious": {
+   "source": "paper",
+   "ramp": "by2035",
+   "levers": {
+    "L1": "ambitious",
+    "L2": "ambitious",
+    "L3": "ambitious",
+    "L4": "ambitious",
+    "L5": "ambitious",
+    "L6": "ambitious",
+    "L7": "ambitious",
+    "L8": "ambitious",
+    "L9": "ambitious",
+    "L10": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "TL": {
+   "source": "paper",
+   "ramp": "by2035",
+   "levers": {
+    "L1": "tl",
+    "L2": "tl",
+    "L3": "tl",
+    "L4": "tl",
+    "L5": "tl",
+    "L6": "tl",
+    "L7": "tl",
+    "L8": "tl",
+    "L9": "tl",
+    "L10": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2035"
+  },
+  "L1_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L1": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L1_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L1": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L1_tl_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L1": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L2_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L2": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L2_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L2": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L2_tl_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L2": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L3_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L3": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L3_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L3": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L3_tl_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L3": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L4_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L4": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L4_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L4": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L4_tl_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L4": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L5_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L5": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L5_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L5": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L5_tl_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L5": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L6_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L6": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L6_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L6": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L6_tl_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L6": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L7_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L7": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L7_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L7": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L7_tl_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L7": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L8_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L8": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L8_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L8": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L8_tl_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L8": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L9_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L9": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L9_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L9": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L9_tl_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L9": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L10_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L10": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L10_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L10": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "L10_tl_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L10": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "S1_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L1": "moderate",
+    "L2": "moderate",
+    "L3": "moderate",
+    "L4": "moderate",
+    "L5": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "S1_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L1": "ambitious",
+    "L2": "ambitious",
+    "L3": "ambitious",
+    "L4": "ambitious",
+    "L5": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "S1_tl_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L1": "tl",
+    "L2": "tl",
+    "L3": "tl",
+    "L4": "tl",
+    "L5": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "S2_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L6": "moderate",
+    "L7": "moderate",
+    "L8": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "S2_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L6": "ambitious",
+    "L7": "ambitious",
+    "L8": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "S2_tl_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L6": "tl",
+    "L7": "tl",
+    "L8": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "S3_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L9": "moderate",
+    "L10": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "S3_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L9": "ambitious",
+    "L10": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "S3_tl_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L9": "tl",
+    "L10": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "pathway_moderate_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L1": "moderate",
+    "L2": "moderate",
+    "L3": "moderate",
+    "L4": "moderate",
+    "L5": "moderate",
+    "L6": "moderate",
+    "L7": "moderate",
+    "L8": "moderate",
+    "L9": "moderate",
+    "L10": "moderate"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "pathway_ambitious_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L1": "ambitious",
+    "L2": "ambitious",
+    "L3": "ambitious",
+    "L4": "ambitious",
+    "L5": "ambitious",
+    "L6": "ambitious",
+    "L7": "ambitious",
+    "L8": "ambitious",
+    "L9": "ambitious",
+    "L10": "ambitious"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  },
+  "TL_by2045": {
+   "source": "computed by Miletus with the paper's method",
+   "ramp": "by2045",
+   "levers": {
+    "L1": "tl",
+    "L2": "tl",
+    "L3": "tl",
+    "L4": "tl",
+    "L5": "tl",
+    "L6": "tl",
+    "L7": "tl",
+    "L8": "tl",
+    "L9": "tl",
+    "L10": "tl"
+   },
+   "cpu_avx512": true,
+   "part": "by2045"
+  }
+ },
+ "shapley_runs": [
+  "S1_moderate_by2030",
+  "S1_ambitious_by2030",
+  "S1_tl_by2030",
+  "S2_moderate_by2030",
+  "S2_ambitious_by2030",
+  "S2_tl_by2030",
+  "S3_moderate_by2030",
+  "S3_ambitious_by2030",
+  "S3_tl_by2030",
+  "pathway_moderate_by2030",
+  "pathway_ambitious_by2030",
+  "TL_by2030",
+  "S1_moderate",
+  "S1_ambitious",
+  "S1_tl",
+  "S2_moderate",
+  "S2_ambitious",
+  "S2_tl",
+  "S3_moderate",
+  "S3_ambitious",
+  "S3_tl",
+  "S1_moderate_by2045",
+  "S1_ambitious_by2045",
+  "S1_tl_by2045",
+  "S2_moderate_by2045",
+  "S2_ambitious_by2045",
+  "S2_tl_by2045",
+  "S3_moderate_by2045",
+  "S3_ambitious_by2045",
+  "S3_tl_by2045",
+  "pathway_moderate_by2045",
+  "pathway_ambitious_by2045",
+  "TL_by2045"
+ ]
+}
