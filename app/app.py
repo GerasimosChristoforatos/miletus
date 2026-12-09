@@ -47,9 +47,9 @@ STRATEGY_LABEL = {'S1': 'Avoid (L1–L5)', 'S2': 'Switch (L6–L8)', 'S3': 'Impr
 LEVEL_NAMES = {'reference': 'Reference', 'moderate': 'Moderate', 'ambitious': 'Ambitious', 'tl': 'TL'}
 MAX_SAVED = 4
 BAND_SOURCE_TEXT = {
-    'paper': 'Uncertainty: the paper’s Monte Carlo (5,000 draws).',
-    'miletus_precomputed': 'Uncertainty: computed by Miletus with the paper’s method (5,000 draws, precomputed).',
-    'on_demand': 'Uncertainty: computed by Miletus with the paper’s method (5,000 draws, in this session).',
+    'paper': 'Uncertainty: the published Monte Carlo (5,000 draws).',
+    'miletus_precomputed': 'Uncertainty: computed by Miletus with the published method (5,000 draws, precomputed).',
+    'on_demand': 'Uncertainty: computed by Miletus with the published method (5,000 draws, in this session).',
 }
 TRY = {   # the Start page's "Try this" runs (every other option at its default)
     'try_l2': ('L2 vacancy at Ambitious', RunConfig(levers={'L2': 'ambitious'})),
@@ -256,7 +256,7 @@ page_model = ui.nav_panel(
     ui.div(
         preset_bar(),
         ui.accordion(
-            ui.accordion_panel('Levers', help_(DESC['levers']), *[lever_row(L) for L in LEVERS]),
+            ui.accordion_panel('Levers', help_(T.neutral(DESC['levers'])), *[lever_row(L) for L in LEVERS]),
             ui.accordion_panel(
                 'Adoption',
                 ui.input_radio_buttons('ramp_choice', 'Levers reach full strength', M.RAMP_CHOICES,
@@ -264,7 +264,7 @@ page_model = ui.nav_panel(
                 ui.panel_conditional("input.ramp_choice === 'year'",
                                      ui.input_numeric('ramp_year', 'Year', DEF['ramp_year'], min=RAMP_END_MIN,
                                                       max=RAMP_END_MAX, step=1)),
-                help_(DESC['ramp'])),
+                help_(T.neutral(DESC['ramp']))),
             ui.accordion_panel(
                 'Replacement',
                 ui.input_radio_buttons('replacement', 'Net replacement of existing dwellings',
@@ -273,28 +273,28 @@ page_model = ui.nav_panel(
                                      ui.input_text('const_rate', f'Constant rate, % of the stock per year '
                                                    f'({CONST_RATE_MIN_PCT:g}–{CONST_RATE_MAX_PCT:g})',
                                                    DEF['const_rate'])),
-                help_(DESC['replacement']), help_(DESC['constant_rate_pct'])),
+                help_(T.neutral(DESC['replacement'])), help_(T.neutral(DESC['constant_rate_pct']))),
             ui.accordion_panel(
                 'Construction',
                 ui.input_numeric('completion_rate', 'Completion rate (share of consented floor area built)',
                                  DEF['completion_rate'], min=COMPLETION_RATE_MIN, max=COMPLETION_RATE_MAX,
                                  step=0.005),
-                help_(DESC['completion_rate']),
+                help_(T.neutral(DESC['completion_rate'])),
                 ui.input_numeric('completion_lag_months', 'Months from consent to completion',
                                  DEF['completion_lag_months'], min=COMPLETION_LAG_MIN, max=COMPLETION_LAG_MAX,
                                  step=1),
-                help_(DESC['completion_lag_months'])),
+                help_(T.neutral(DESC['completion_lag_months']))),
             ui.accordion_panel(
                 'Carbon',
                 ui.input_switch('decarbonisation', 'Decarbonisation of materials and construction',
                                 DEF['decarbonisation']),
-                help_(DESC['decarbonisation']),
-                ui.h6('Carbon-factor multipliers (1 = the paper)'), mult_grid(), help_(DESC['factor_multipliers'])),
+                help_(T.neutral(DESC['decarbonisation'])),
+                ui.h6('Carbon-factor multipliers (1 = default)'), mult_grid(), help_(T.neutral(DESC['factor_multipliers']))),
             ui.accordion_panel(
                 'Budget',
                 ui.input_radio_buttons('budget', 'Carbon budget to compare against', M.BUDGET_CHOICES,
                                        selected=DEF['budget']),
-                help_(DESC['budget'])),
+                help_(T.neutral(DESC['budget']))),
             open=['Levers'], multiple=True),
         class_='mt-3'))
 
@@ -327,7 +327,7 @@ page_results = ui.nav_panel(
                        ui.download_button('dl_annual', 'By year (CSV)', class_='me-2 mb-1'),
                        ui.download_button('dl_bands', 'Demand bands by year (CSV)', class_='me-2 mb-1'),
                        ui.download_button('dl_record', 'Run record (JSON)', class_='me-2 mb-1')),
-                help_('The CSV files hold every field, the paper diagnostics included. The run record holds every '
+                help_('The CSV files hold every field, the diagnostics included. The run record holds every '
                       'setting, the model and data versions and the notes on this run; the run can be repeated '
                       'from it. Every chart has a camera button (top right) to download it as PNG.')),
         ui.card(ui.card_header('All results'), ui.output_ui('table')),
@@ -675,12 +675,12 @@ def server(input, output, session):
                  'carbon per m² measured in New Zealand case studies, plus the soil carbon lost and maintenance; '
                  '(5) it compares the total with the sector’s share of the global budget. Ten levers act at '
                  'these stages.'),
-            ui.p(f'The paper finds that the Reference emits {mr["carbon_kt"]:,.0f} kt CO2e, {mr["LoE_AR"]:.1f} '
+            ui.p(f'In the Reference, new housing emits {mr["carbon_kt"]:,.0f} kt CO2e, {mr["LoE_AR"]:.1f} '
                  f'times the acquired-rights budget. Even the Theoretical Limit, every lever at its most extreme '
                  f'value, only just fits that budget ({mt["carbon_kt"]:,.0f} kt, {100 * mt["LoE_AR"]:.0f} % of it'
                  + (f'; within it in {100 * p_tl:.0f} % of the uncertainty draws' if p_tl is not None else '')
                  + f'), and it is still {mt["LoE_AtP"]:.1f} times the ability-to-pay budget.'),
-            ui.p(ui.em('Paper: ' + T.PAPER_CITATION), class_='small text-muted'))
+            ui.p(ui.em('Based on: ' + T.BASED_ON), class_='small text-muted'))
 
     @render.ui
     def verdict_ui():
@@ -706,7 +706,7 @@ def server(input, output, session):
                          f'{a["B_AR_kt_2026_2050"]:,.0f} kt CO2e (2026–2050), because '
                          f'{", ".join(a["reasons"])} changed the history it is built from.')
         for o in f['outside_paper_range']:
-            items.append(f'{o["option"]} = {o["value"]} is outside the range the paper tested ({o["tested"]}).')
+            items.append(f'{o["option"]} = {o["value"]} is outside the tested range ({o["tested"]}).')
         _, _, src = band_of(res)
         if src == 'none':
             ok, why = MC.method_allows(res['cfg'])
@@ -714,7 +714,7 @@ def server(input, output, session):
                          f'{MC.estimated_seconds() / 60:.0f} min).' if ok else
                          f'Uncertainty band not available for this run: {why}.')
         if f['miletus_option_used']:
-            items.append('Miletus option used (not in the paper): ' + '; '.join(f['miletus_options']) + '.')
+            items.append('Miletus option used: ' + '; '.join(f['miletus_options']) + '.')
         if r.setting == 'validated':
             head = ui.div(ui.strong(T.SETTING_LABEL['validated']), class_='setting-flag')
             return ui.div(head, ui.tags.ul(*[ui.tags.li(x, class_='flag') for x in items]) if items else None,
@@ -807,13 +807,13 @@ def server(input, output, session):
         ok, why = MC.method_allows(res['cfg'])
         if not ok:
             return ui.div(ui.p(ui.strong('Uncertainty band not available for this run. ')),
-                          help_(f'The paper’s Monte Carlo varies population, dwelling size, the completion rate, '
+                          help_(f'The Monte Carlo varies population, dwelling size, the completion rate, '
                                 f'the carbon factors and the replacement path together; it cannot be run with the '
-                                f'paper’s method when {why}.'))
+                                f'same method when {why}.'))
         secs = MC.estimated_seconds()
         return ui.div(
-            ui.p('No precomputed band for this run. The full Monte Carlo runs the paper’s 5,000 draws with the '
-                 'paper’s method; the app stays usable meanwhile.'),
+            ui.p('No precomputed band for this run. The full Monte Carlo runs the 5,000 published draws with the '
+                 'published method; the app stays usable meanwhile.'),
             ui.input_task_button('mc_go', f'Run full uncertainty (≈ {max(1, round(secs / 60))} min)',
                                  label_busy='Running the 5,000 draws…', class_='btn-sm'),
             ui.output_ui('mc_progress'))
@@ -898,8 +898,8 @@ def server(input, output, session):
         if res is None or res['single'] is None:
             return ''
         if res['shap_pre'] is not None:
-            src = ('identical to the paper’s shapley.csv' if res['shap_src'] == 'paper'
-                   else 'computed by Miletus with the paper’s method')
+            src = ('identical to the published shapley.csv' if res['shap_src'] == 'paper'
+                   else 'computed by Miletus with the published method')
             return (f'Exact Shapley split, precomputed for this run ({src}). '
                     'Order-free; the step-by-step chart depends on order.')
         n = C.shapley_run_count(res['cfg'])
@@ -944,7 +944,7 @@ def server(input, output, session):
                 rows.append(ui.tags.tr(ui.tags.td(S.label(k), title=S.help_text(k)), ui.tags.td(fmt(k, v)),
                                        ui.tags.td('' if S.unit(k) == 'text' else S.unit(k))))
         return ui.div(ui.tags.table(*rows, class_='table table-sm table-hover w-auto'),
-                      help_('Hover a result for its meaning. The paper diagnostics and the re-occupation mechanics '
+                      help_('Hover a result for its meaning. The diagnostics and the re-occupation mechanics '
                             'are in the CSV download.'))
 
     # ---- share and save ----

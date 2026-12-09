@@ -12,8 +12,8 @@ LEVEL_CHOICES = {'reference': 'Reference', 'moderate': 'Moderate', 'ambitious': 
                  'custom': 'Custom'}
 REPLACEMENT_CHOICES = {'LOW': 'Low', 'REF': 'Reference', 'HIGH': 'High',
                        'VHIGH': 'Very high (sensitivity, not adopted)',
-                       'CONST': 'Constant rate (Miletus option, not in the paper)'}
-RAMP_CHOICES = {'by2030': 'By 2030', 'by2035': 'By 2035 (paper default)', 'by2045': 'By 2045',
+                       'CONST': 'Constant rate (Miletus option)'}
+RAMP_CHOICES = {'by2030': 'By 2030', 'by2035': 'By 2035 (default)', 'by2045': 'By 2045',
                 'year': 'Another year'}
 BUDGET_CHOICES = {'AR': 'Acquired rights (AR)', 'AtP': 'Ability to pay (AtP)'}
 

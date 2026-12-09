@@ -13,6 +13,8 @@ import charts as CH
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLE = os.path.join(REPO, 'packs', 'nz', 'data', 'reports', 'LEVERS_TABLE_MAIN')
 DOI = '[DOI placeholder]'
+BASED_ON = ('the analysis in Christoforatos & Pickering (2027), “Keeping housing within a 2 °C carbon budget is '
+            'challenging, even at the theoretical limit” (working title), currently under review.')
 PAPER_CITATION = ('Christoforatos, G. (2026). New Zealand new residential floor area and embodied carbon, 2026–2050: '
                   'projection, planetary-boundary layer (AESA) and pathways. Model version 5.0.0. ' + DOI)
 
@@ -53,6 +55,38 @@ def footnotes_for(L):
     return [(m, notes[m]) for m in dict.fromkeys(marks) if m in notes]
 
 
+# ---------------------------------------------------------------- neutral wording ----
+# Help texts written for the documentation (docs/RESULTS_SCHEMA.md, the RunConfig field descriptions) say "the paper";
+# on the pages they read neutrally. Exact phrases, applied in this order; the documentation, the run record and the
+# CSV keep their wording (provenance). tests/test_app_text.py checks that no page text says "paper".
+NEUTRAL = (
+    ("The paper's name for the run where it is one of the paper's runs", "The run's name where it is one of the "
+                                                                          "published reference runs"),
+    ("Defaults are the paper's Reference", "Defaults are the Reference"),
+    ("the paper's \"Unconsented additions\"", "\"Unconsented additions\""),
+    ("(the paper scales all stages together)", "(all stages scaled together)"),
+    ("the paper's Low, Reference, High and Very High paths", "the Low, Reference, High and Very High paths"),
+    ("An option the paper does not have is on", "A Miletus option is on"),
+    ("Outside the paper's tested range", "Outside the tested range"),
+    ("the range the paper tested", "the tested range"),
+    ("the paper's tested range", "the tested range"),
+    ("the paper's default", "the default"),
+    ("the paper's pathways/", "the published pathways/"),
+    ("a Miletus option, not in the paper", "a Miletus option"),
+    ("For scale: the paper's Low is", "For scale: Low is"),
+    ("(paper: ", "(default: "),
+    ("is the paper default", "is the default"),
+    ("(the paper's lambda)", "(λ)"),
+)
+
+
+def neutral(text):
+    """The page wording of a documentation text (NEUTRAL)."""
+    for a, b in NEUTRAL:
+        text = text.replace(a, b)
+    return text
+
+
 # ---------------------------------------------------------------- material chart ----
 # The lever layer carries no material split (views.material_annual), so the chart exists only for runs without levers
 # and without carbon-factor changes.
@@ -73,7 +107,7 @@ GLOSSARY = [
      'and build (A4–A5), by the soil disturbed on the site, and by maintenance and replacement of parts (B2, B4) up '
      'to 2050. In kt CO2e (thousand tonnes of CO2 equivalent).'),
     ('Carbon budget', 'The share of the global 2 °C carbon budget allotted to new housing in New Zealand, 2026–2050, '
-     'by the absolute environmental sustainability assessment (AESA) of the paper.'),
+     'by an absolute environmental sustainability assessment (AESA).'),
     ('AR, acquired rights', 'A way of sharing the global budget: each sector keeps the share of emissions it had in '
      'the past (grandfathering).'),
     ('AtP, ability to pay', 'A way of sharing the global budget by wealth: richer countries get a smaller share. It '
@@ -81,15 +115,17 @@ GLOSSARY = [
     ('LoE, level of exceedance', 'Carbon divided by the budget. 1 means the budget is used exactly; 2.6 means 2.6 '
      'times the budget. Below 1 is within the budget.'),
     ('Further cut needed', 'How much more carbon must fall to meet the budget: 1 − 1/LoE.'),
-    ('Reference', 'Current practice held: the paper’s projection with no lever applied.'),
+    ('Reference', 'Current practice held: the projection with no lever applied.'),
     ('Moderate / Ambitious', 'Ambitious is a documented frontier (a value achieved somewhere, an official projection '
      'or a published scenario); Moderate is half-way between the Reference and Ambitious.'),
     ('TL, Theoretical Limit', 'The most extreme value of each lever that is physically possible while the housing '
      'system still works. A thought experiment, not a target.'),
-    ('λ (lambda)', 'A lever setting between the Reference (0) and Ambitious (1).'),
+    ('λ (lambda)', 'A lever setting between the Reference (0) and Ambitious (1); used by the Custom setting of L2.'),
+    ('Custom (Reference → TL)', 'A lever setting a share of the way from the Reference (0 %) to the Theoretical '
+     'Limit (100 %), year by year; every lever except L2. Settings between the named levels are exploratory.'),
     ('Avoid / Switch / Improve', 'The PAS 2080 strategies: Avoid building floor area (L1–L5), Switch to lower-carbon '
      'land and materials (L6–L8), Improve construction and production (L9, L10).'),
-    ('Adoption ramp', 'How fast the levers reach full strength: by 2030, by 2035 (the paper) or by 2045, or a year you '
+    ('Adoption ramp', 'How fast the levers reach full strength: by 2030, by 2035 (the default) or by 2045, or a year you '
      'choose. Before that year a lever acts only in part.'),
     ('Demand bands', 'Why new floor area is built: population growth, household-size change, extra space beyond what '
      'occupants need, vacancy, net replacement of existing dwellings and market balance. Maintenance is carbon only.'),
@@ -154,7 +190,7 @@ def model_svg():
            f'xmlns="http://www.w3.org/2000/svg" style="max-width:{W}px;font-family:Arial,Helvetica,sans-serif">',
            '<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
            f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{muted}"/></marker></defs>',
-           f'<text x="{xi}" y="30" font-size="14" font-weight="700" fill="{muted}">INPUTS (the paper’s data)</text>',
+           f'<text x="{xi}" y="30" font-size="14" font-weight="700" fill="{muted}">INPUTS (published data)</text>',
            f'<text x="{xs}" y="30" font-size="14" font-weight="700" fill="{muted}">THE MODEL, YEAR BY YEAR 2026–2050</text>',
            f'<text x="{xl}" y="30" font-size="14" font-weight="700" fill="{muted}">LEVERS (where each acts)</text>']
     for i, (t, ls) in enumerate(inputs):

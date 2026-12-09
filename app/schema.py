@@ -55,13 +55,17 @@ def fields() -> dict:
 
 
 def label(name):
+    """The page label (neutral wording, content.neutral)."""
+    from content import neutral
     f = fields().get(name)
-    return name if f is None else f.label
+    return name if f is None else neutral(f.label)
 
 
 def help_text(name):
+    """The page help text (neutral wording, content.neutral); the schema document keeps its own wording."""
+    from content import neutral
     f = fields().get(name)
-    return '' if f is None else f.meaning
+    return '' if f is None else neutral(f.meaning)
 
 
 def unit(name):
