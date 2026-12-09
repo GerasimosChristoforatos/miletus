@@ -72,4 +72,6 @@ menu runners, exactly on AVX-512 and to 1e-12 relative otherwise, D18), and a me
 its stored band (exactly on the same CPU level, else to 1e-12). Menu runs are labelled "computed by Miletus with the
 paper's method", with the CPU of the job that computed them (`miletus_mc_menu.json`). The menu also holds the exact
 Shapley split of every multi-lever menu run (deterministic, `contributions.shapley`); the Pathways and TL by 2035 are
-the paper's (D19). `RunResult.mc_band` and `flags.mc_band_run` keep their meaning: the paper's band only.
+the paper's (D19). `RunResult.mc_band` and `flags.mc_band_run` keep their meaning: the paper's band only. The first menu build (workflow run 48274436660) holds 123 Monte Carlo runs and 33 Shapley splits in 0.54 MB, from
+28.9 job-minutes in four parallel jobs; the three ramp parts ran on AVX-512 (paper check identical) and the Shapley
+part did not (paper check within 1.6e-15 relative, as D18 expects).
