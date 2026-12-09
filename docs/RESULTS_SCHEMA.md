@@ -16,8 +16,9 @@ published names (`pathways/runs.csv`, `pathways/annual.csv`; `naming.columns`).
 * **Scope:** new residential buildings in New Zealand within the model scope (detached, townhouses, apartments).
   Retirement villages are outside the scope, except in `dwellings_built_all_categories`.
 * **Shares:** fractions 0–1, not percentages.
-* **Paper diagnostic:** marks a check the paper reports to show its accounting holds. The app need not show these
-  to most users.
+* **Paper diagnostic:** marks a check the paper reports to show its accounting holds.
+* **What the app shows:** every field except those marked *Paper diagnostic* and those in sections marked
+  *(CSV only)*. All fields are in the CSV download.
 
 ## 1. Top-level fields
 
@@ -52,7 +53,7 @@ published names (`pathways/runs.csv`, `pathways/annual.csv`; `naming.columns`).
 | `floor_area_Mm2` | Mm2 | New floor area built 2026–2050. |
 | `floor_area_2027_2050_Mm2` | Mm2 | The same, 2027–2050 only. |
 | `dwellings_built` | dwellings | New dwellings built 2026–2050, in scope (floor area ÷ dwelling size, by year). |
-| `dwellings_built_all_categories` | dwellings | New dwellings built 2026–2050, all categories including retirement villages. This is the model's dwelling requirement: new households, vacancy allowance, change in vacancy, demolitions and residual. |
+| `dwellings_built_all_categories` | dwellings | New dwellings built 2026–2050, all categories including retirement villages. It adds up: dwellings for new households; the vacancy allowance on them; the change in vacancy; net replacement of existing dwellings, which is demolitions, minus dwellings added without a building consent (the paper's "Unconsented additions", a negative amount calibrated on 1991–2023), plus any recent replacement surge above the long-run rate (the Reference path's surge fades with a 10-year half-life) and a fading gap between modelled and observed 2025 building; and, from 2026, building already in the pipeline beyond that requirement (see `overbuild_excess_dwellings`). |
 | `dwellings_built_min_year` | dwellings/yr | The lowest yearly number of dwellings built, over both counts above. *Paper diagnostic* (checks that no year is negative). |
 | `mean_dwelling_size_m2` | m2/dwelling | Floor area ÷ dwellings built, 2026–2050. |
 | `mean_household_size_2050` | persons/household | Population ÷ households in 2050. |
@@ -95,7 +96,15 @@ comparison and is not part of `carbon_kt`.
 | `LoE_AR`, `LoE_AtP` | ratio | **Level of exceedance:** total carbon 2026–2050 ÷ total budget 2026–2050 (a ratio of sums). 1 means the budget is used exactly. 2 means twice the budget. |
 | `remaining_reduction_AR`, `remaining_reduction_AtP` | share | The further cut in carbon needed to meet the budget: 1 − 1/LoE. Negative when the run is already within the budget. |
 
-### Vacancy, households and re-occupation (lever mechanics)
+### Households and vacancy
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `stock_vacancy_2050` | share | The vacancy rate assumed for the stock in 2050 (the lever L2 setting). |
+| `vacancy_change_dwellings` | dwellings | Change in dwellings needed because the vacancy rate changes, 2026–2050. Negative means fewer dwellings built. |
+| `households_released` | households | Fewer households formed because household size rises: the sum of the yearly falls in households, 2026–2050. |
+
+### Re-occupation and overbuilding (lever mechanics) *(CSV only)*
 
 These fields show how the demand levers (household size, vacancy, extra space) work through the dwelling stock.
 Most are *paper diagnostics*.
@@ -103,10 +112,7 @@ Most are *paper diagnostics*.
 | Field | Unit | Meaning |
 |---|---|---|
 | `implied_vacancy_min`, `implied_vacancy_2035`, `implied_vacancy_2050`, `implied_vacancy_max` | share | Vacancy implied by the physical stock: 1 − households ÷ dwellings standing (including surplus and released dwellings not yet re-occupied). Minimum, in 2035, in 2050, and maximum over 2026–2050. |
-| `stock_vacancy_2050` | share | The vacancy rate assumed for the stock in 2050 (the lever L2 setting). |
-| `vacancy_change_dwellings` | dwellings | Dwellings built or not built because the vacancy rate changed, 2026–2050. |
 | `vacancy_released_dwellings` | dwellings | Vacant dwellings brought back into use by a lower vacancy rate, 2026–2050, including any left over at the end. |
-| `households_released` | households | Households that disappear when household size rises (the sum of the yearly household declines). |
 | `households_min_change` | households/yr | The smallest yearly change in households. Negative means households fall in some year. |
 | `households_fall_years` | list of years | Years in which households fall. |
 | `released_tl1`, `released_tl2` | dwellings | Dwellings released for re-occupation in the theoretical-limit runs: from falling households (TL1) and from lower vacancy (TL2). |
@@ -117,7 +123,7 @@ Most are *paper diagnostics*.
 | `reoccupation_share` | share | Share of that need met by re-occupation: min(released, need) ÷ need. |
 | `reoccupation_binding_years` | list of years | Years in which the released dwellings run out before the planned share is met. |
 | `surplus_vacant_2050` | dwellings | Released or surplus dwellings still vacant in 2050. |
-| `overbuild_excess_dwellings` | dwellings | Dwellings built beyond what households need (overbuilding), 2026–2050. |
+| `overbuild_excess_dwellings` | dwellings | Dwellings built beyond what households need (overbuilding), 2026–2050. It arises in the pipeline years 2026–2027, where completions come from consents already issued (observed building minus the requirement). After 2027 the gap of the last pipeline year fades geometrically and is negligible after about 2038. In the Reference, 2026–2027 hold about three quarters of the total. |
 | `overbuild_absorbed_dwellings` | dwellings | Overbuilt dwellings later absorbed, reducing new building. |
 | `overbuild_payback_carried_2050` | dwellings | Overbuilt dwellings not yet absorbed at the end of 2050. |
 | `overbuild_cap_binding_years` | list of years | Years in which the cap on absorbing overbuilt dwellings binds. |
