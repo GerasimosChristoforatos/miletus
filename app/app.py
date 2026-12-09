@@ -870,9 +870,7 @@ def server(input, output, session):
             return None
         df = V.material_annual(res['r'])
         if df is None:
-            return help_('By material: shown for runs without levers and without carbon-factor multipliers. The paper '
-                         'splits carbon by material in its projection only; its lever layer carries no material '
-                         'split.')
+            return help_(T.MATERIAL_UNAVAILABLE)
         return fig_html(CH.stacked_annual(df, CH.material_colours(), 'Carbon by material and year'))
 
     # ---- lever contributions ----

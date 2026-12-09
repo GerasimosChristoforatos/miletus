@@ -53,6 +53,13 @@ def footnotes_for(L):
     return [(m, notes[m]) for m in dict.fromkeys(marks) if m in notes]
 
 
+# ---------------------------------------------------------------- material chart ----
+# The lever layer carries no material split (views.material_annual), so the chart exists only for runs without levers
+# and without carbon-factor changes.
+MATERIAL_UNAVAILABLE = ('Material breakdown is available for runs without levers or carbon-factor changes. For other '
+                        'runs, see carbon by life-cycle stage.')
+
+
 # ---------------------------------------------------------------- setting flag ----
 SETTING_LABEL = {
     'validated': 'Validated setting (matches the published reference analysis)',
