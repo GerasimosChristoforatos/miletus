@@ -37,6 +37,7 @@ import Building_factors as BF
 # Paths are anchored on this file's folder (the repository root), so every
 # script and test works from any working directory (e.g. Spyder).
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+import _pack  # noqa: E402  # MILETUS: country-pack settings
 import _paths  # noqa: E402
 DATA_DIR = _paths.DATA_DIR          # inputs only  # MILETUS: data root moved to the country pack (miletus/core/_paths.py)
 FACTORS_DIR = layout.FACTORS     # written by Building_factors.py
@@ -57,8 +58,8 @@ FILE_HOUSEHOLDS_HIST = os.path.join(DATA_DIR, 'oldhouseholddata.xlsx')
 # knots 2023-2048.
 FILE_HOUSEHOLDS_PROJ_2023 = os.path.join(DATA_DIR, 'derived', 'households_proj_2023base.csv')
 
-POP_SHEET_PROJ = 'Table 1'
-POP_SHEET_HIST = 'Table 1'
+POP_SHEET_PROJ = _pack.get('projection.POP_SHEET_PROJ')  # MILETUS: value in packs/<pack>/settings.toml [projection]
+POP_SHEET_HIST = _pack.get('projection.POP_SHEET_HIST')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 
 # ---------------------------------------------------------------------------
 # POPULATION PERCENTILES
@@ -79,7 +80,7 @@ POP_SHEET_HIST = 'Table 1'
 #     every year. It is a band of marginal quantiles, not a simulated path, and
 #     removing the 2025 spread only approximates conditioning on observed 2025.
 
-HOUSEHOLD_SHEET_HIST = 'Table 2'
+HOUSEHOLD_SHEET_HIST = _pack.get('projection.HOUSEHOLD_SHEET_HIST')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 
 # ---------------------------------------------------------------------------
 # HOUSEHOLD SIZE -- how future households are obtained
@@ -96,18 +97,18 @@ HOUSEHOLD_SHEET_HIST = 'Table 2'
 #     Households_p(t) = Pop_2024base_p(t) / S(t)
 # Rebasing a people-in-households ratio on a total-population ratio holds the share of the population outside private
 # dwellings at its 2023 level.
-HH_SIZE_VARIANT = 'Medium'   # 'Low' | 'Medium' | 'High': the Stats NZ projection of the median population path
-HH_PROPENSITY = 'A'          # ADOPTED 'A' (propensities held at 2023); 'B' (propensities change) is a sensitivity
+HH_SIZE_VARIANT = _pack.get('projection.HH_SIZE_VARIANT')  # MILETUS: value in packs/<pack>/settings.toml [projection]; paper: 'Low' | 'Medium' | 'High': the Stats NZ projection of the median population path
+HH_PROPENSITY = _pack.get('projection.HH_PROPENSITY')  # MILETUS: value in packs/<pack>/settings.toml [projection]; paper: ADOPTED 'A' (propensities held at 2023); 'B' (propensities change) is a sensitivity
 # Population percentiles and household size (N4, resolved): within one propensity the Low / Medium / High projections
 # differ only through their population projections (the 5th / 50th / 95th percentiles of the Stats NZ stochastic
 # population projection). The 5th / 95th population paths therefore take the Low / High household size of the same
 # propensity (HH_SIZE_PAIRED): comonotone through one standard-normal score, as the Monte Carlo (MonteCarlo.VARIANT_Z).
-HH_SIZE_PAIRED = {'5th': 'Low', '50th': None, '95th': 'High'}    # None: HH_SIZE_VARIANT
+HH_SIZE_PAIRED = _pack.get('projection.HH_SIZE_PAIRED')  # MILETUS: value in packs/<pack>/settings.toml [projection]; paper: None: HH_SIZE_VARIANT
 # HH_SIZE_PATH: 'statsnz_2023' (ADOPTED, above) or 'census_pace' (sensitivity: household size continues LINEARLY from
 #   the 2023 anchor at the 2018-2023 census-interval pace, (S_2023 - S_2018) / 5 per year, census-benchmarked
 #   households; HH_SIZE_PACE_WINDOW).
-HH_SIZE_PATH = 'statsnz_2023'
-HH_SIZE_PACE_WINDOW = (2018, 2023)
+HH_SIZE_PATH = _pack.get('projection.HH_SIZE_PATH')  # MILETUS: value in packs/<pack>/settings.toml [projection]
+HH_SIZE_PACE_WINDOW = _pack.get('projection.HH_SIZE_PACE_WINDOW')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 # Households after the 2023 census (2024-2025) = observed ERP at 31 December / S(t), S(t) the model's household-size
 # path anchored on the 2023 census (the Stats NZ DHE series is not used after the 2023 census).
 
@@ -135,7 +136,7 @@ S_TAIL_MODES = ('pchip_secant', 'pchip_endslope', 'hermite_clamped')
 # When Stats NZ rebases DHE households on the 2023 census (planned after the
 # 2023-base family and household projections, late 2026; F3), this and the
 # k-rebase are to be replaced through one input switch.
-S_ANCHOR_YEAR = 2023
+S_ANCHOR_YEAR = _pack.get('projection.S_ANCHOR_YEAR')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 
 # ---------------------------------------------------------------------------
 # HOUSEHOLD ESTIMATES: HOW STATS NZ BUILDS THEM, AND WHAT THAT ALLOWS
@@ -193,12 +194,8 @@ HH_REBASE_BASE, HH_REBASE_CENSUS = '2018-06-30', '2023-06-30'
 
 ANCHOR_SMOOTHING_YEARS = 3
 
-COL_GFA = 'GFA - GFA'
-COL_TYPOLOGIES = {
-    'Detached': 'GFA - GFA/Detached',
-    'Townhouses': 'GFA - GFA/Townhouses',
-    'Apartments': 'GFA - GFA/Apartments',
-}
+COL_GFA = _pack.get('projection.COL_GFA')  # MILETUS: value in packs/<pack>/settings.toml [projection]
+COL_TYPOLOGIES = _pack.get('projection.COL_TYPOLOGIES')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 # dwelling COUNTS, needed to measure realised dwelling size / utilisation
 # ---------------------------------------------------------------------------
 # DWELLING COUNTS -- which column supplies the denominator for dwelling size
@@ -218,13 +215,9 @@ COL_TYPOLOGIES = {
 # dwelling-size denominator (an all-category count divided into three-typology
 # floor area would understate dwelling size by roughly the retirement-village
 # share); all-category minus the three typologies = retirement-village units.
-COL_DWELLINGS_TOTAL = 'Dwellings'
+COL_DWELLINGS_TOTAL = _pack.get('projection.COL_DWELLINGS_TOTAL')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 
-COL_CONSENT_COUNTS = {
-    'Detached': 'Consents - Consents/Detached',
-    'Townhouses': 'Consents - Consents/Townhouses',
-    'Apartments': 'Consents - Consents/Apartments',
-}
+COL_CONSENT_COUNTS = _pack.get('projection.COL_CONSENT_COUNTS')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 # Reader-facing labels: naming.py; the figures are drawn by the figures/ package from the
 # figure source written by export_figure_sources(), never from here.
 
@@ -233,14 +226,14 @@ COL_CONSENT_COUNTS = {
 #   consents: at L = 17 the window's 2026 is consents August 2024 - July 2025, all observed; at L = 0 it is
 #   the observed 2026 months) in every variant. The typology mix is internal to the model
 #   (it weights the case-study factors) and is not reported.
-MIX_HELD_WINDOW = (2022, 2026)
+MIX_HELD_WINDOW = _pack.get('projection.MIX_HELD_WINDOW')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 # 2026 in-scope floor area (market-excess rule): the observed consented GFA by
 #   typology, c x [(1 - W) GFA_2026 + W GFA_2025], with the observed 2026 mix;
 #   dwelling counts (the stock) follow the dwelling consents.
 
 # First year with a defined household-formation flow (1991 has no prior year
 # in the window); start of the household-size diagnostic regression.
-CALIB_START_YEAR = 1992
+CALIB_START_YEAR = _pack.get('projection.CALIB_START_YEAR')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 
 # ---------------------------------------------------------------------------
 # CONSUMPTION: THE STOCK BASIS
@@ -286,7 +279,7 @@ CALIB_START_YEAR = 1992
 # differ in level (census undercount), exactly as for household size.
 FILE_CENSUS_2013 = os.path.join(DATA_DIR, 'occ-unocc-2013.xlsx')
 FILE_CENSUS_DERIVED = os.path.join(DATA_DIR, 'derived', 'census_dwellings.csv')
-DEMOLITION_CALIB_START = 1992      # calibration window for the unconsented-additions rate
+DEMOLITION_CALIB_START = _pack.get('projection.DEMOLITION_CALIB_START')  # MILETUS: value in packs/<pack>/settings.toml [projection]; paper: calibration window for the unconsented-additions rate
 
 # NET REPLACEMENT RATE (demolition + residual, share of last year's stock):
 #   the census DWELLING-count identity, per intercensal interval: [completions -
@@ -298,7 +291,7 @@ DEMOLITION_CALIB_START = 1992      # calibration window for the unconsented-addi
 #   telescope, so only the 1991 and 2023 counts enter the numerator (2018 only
 #   weights the denominator). The household identity (stock_cal) is still
 #   calibrated and printed for comparison.
-NET_REPLACEMENT_WINDOW = (1991, 2023)
+NET_REPLACEMENT_WINDOW = _pack.get('projection.NET_REPLACEMENT_WINDOW')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 # CENSUS_UC_CORRECTION (default True): in the dwelling-count identity,
 #   dwellings completed over a census interval = 0.95 x consents - the change in
 #   census private dwellings UNDER CONSTRUCTION (census stock excludes them; with
@@ -307,7 +300,7 @@ NET_REPLACEMENT_WINDOW = (1991, 2023)
 #   removes the pipeline; correcting twice would double count). UC counts:
 #   1986-2013 census Table 1 (occ-unocc-2013.xlsx), 2018/2023 CEN23_HOU_018
 #   (private). False = no correction (sensitivity).
-CENSUS_UC_CORRECTION = True    # census years; (2013, 2023) is a sensitivity
+CENSUS_UC_CORRECTION = _pack.get('projection.CENSUS_UC_CORRECTION')  # MILETUS: value in packs/<pack>/settings.toml [projection]; paper: census years; (2013, 2023) is a sensitivity
 
 # REPLACEMENT_VARIANT (net replacement path, on the census dwelling-count rates):
 #   'REF':  the Reference: the 2018-2023 rate fades to the long-run rate with
@@ -322,7 +315,7 @@ CENSUS_UC_CORRECTION = True    # census years; (2013, 2023) is a sensitivity
 # 2013-2018 and the unbounded extrapolation of a policy-driven wave.
 REPLACEMENT_VARIANT = 'REF'
 REPLACEMENT_HALF_LIFE = 10.0
-RECENT_INTERVAL = (2018, 2023)
+RECENT_INTERVAL = _pack.get('projection.RECENT_INTERVAL')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 # NET_REPLACEMENT_HELD (diagnostic only; None in every reported run): the census-interval net replacement rates
 #   (another run's B['census_rates']) on which the FORWARD net replacement is calibrated (the long-run and recent rates
 #   and the Very High trend); the history keeps the run's own rates. Used by tools/demand_balance.py for the
@@ -365,17 +358,17 @@ NET_REPLACEMENT_HELD = None
 #   by 2030; by 2045). OVERBUILD_ABSORPTION_END None = never absorbed, with
 #   OVERBUILD_ABSORPTION the constant share (the 'never absorbed' sensitivity row of Sensitivity.py).
 OVERBUILD_RULE = 'market_excess'
-OVERBUILD_GAP_REF = '2027'
+OVERBUILD_GAP_REF = _pack.get('projection.OVERBUILD_GAP_REF')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 OVERBUILD_BOOKING = 'surplus'
 OVERBUILD_ABSORPTION = 0.0
 # VACANCY_PARAMETER: 'census_2023' (adopted; the published 2023 census value, 5.39%) or 'consistent_mean'
 #   (sensitivity: the mean of the 1986-2023 censuses on one definition)
-VACANCY_PARAMETER = 'census_2023'
+VACANCY_PARAMETER = _pack.get('projection.VACANCY_PARAMETER')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 # OVERBUILD_ABSORPTION_START: None = the last OBSERVED year, w = 0 up to and including it: the last
 #   pipeline year with the completion lag (2027 at L = 17, so the observed 2026-2027 building is never paid back
 #   within the observed years), 2026 without it. A year fixes it explicitly.
 OVERBUILD_ABSORPTION_START = None
-OVERBUILD_ABSORPTION_END = 2035
+OVERBUILD_ABSORPTION_END = _pack.get('projection.OVERBUILD_ABSORPTION_END')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 # STARTING_SURPLUS (F1; rule fixed in advance of the 2023-base household data, applied, not tuned): the stock-identity
 #   residual ('unexplained building', engine.identity_residuals: dwellings built beyond household formation, vacancy
 #   on one definition and census-measured net replacement) of the years after the last census (2024-2025), r, against
@@ -393,7 +386,7 @@ F1_SD_MULTIPLE = 2.0
 #   September 2026), no seasonal estimation. It is not calendar 2026: replace it
 #   with calendar 2026 when published. Used only at a zero completion lag.
 NOWCAST_METHOD = 'last_12_months'
-NOWCAST_SEASONAL_YEARS = (2010, 2025)
+NOWCAST_SEASONAL_YEARS = _pack.get('projection.NOWCAST_SEASONAL_YEARS')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 # NOWCAST_POPULATION: 2026 population growth is OBSERVED: the latest
 #   four-quarter change of the Stats NZ mean-quarter ERP (Infoshare DPE059AA),
 #   June quarter 2026 minus June quarter 2025, in place of the projection
@@ -469,7 +462,7 @@ SOIL_ON_REPLACEMENT = False
 # faster than the total in the Stats NZ projection, so a constant share may
 # understate future RV building; this is disclosed, not modelled (there is no
 # historical age series in the inputs to calibrate against).
-RV_SHARE_REF = (2016, 2025)
+RV_SHARE_REF = _pack.get('projection.RV_SHARE_REF')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 # RV floor area (A4). Stats NZ publishes retirement-village floor area
 # consented (building type 'Retirement village units'), extracted by
 # data/build_consents.py. It is reported as its own series: history (built
@@ -477,10 +470,10 @@ RV_SHARE_REF = (2016, 2025)
 # RV floor area per unit over DWELLING_SIZE_REF. It stays OUT of the in-scope
 # floor area and carbon: bringing it in needs a carbon factor for RV buildings,
 # for which no case study exists (any factor would be judgement).
-COL_RV_GFA = 'GFA - GFA/RetirementVillage'
+COL_RV_GFA = _pack.get('projection.COL_RV_GFA')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 
-COMPLETION_RATE = 0.945
-COMPLETION_RATE_BAND = (0.93, 0.96)
+COMPLETION_RATE = _pack.get('projection.COMPLETION_RATE')  # MILETUS: value in packs/<pack>/settings.toml [projection]
+COMPLETION_RATE_BAND = _pack.get('projection.COMPLETION_RATE_BAND')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 
 # COMPLETION_LAG_MONTHS (adopted 17): consent-to-completion lag in months. Completions(month m) =
 #   COMPLETION_RATE x consents(month m - L), aggregated to calendar years; the SAME lag everywhere consents become
@@ -494,11 +487,11 @@ COMPLETION_RATE_BAND = (0.93, 0.96)
 #   PIPELINE years (L = 17, consents to September 2026: 2026 and 2027): their building is observed, not modelled (the
 #   market excess over the requirement, engine.market_excess with n observed years; their floor area fixed in every
 #   run). 0: same-calendar-year consents, 2026 from the last-12-months nowcast.
-COMPLETION_LAG_MONTHS = 17
+COMPLETION_LAG_MONTHS = _pack.get('projection.COMPLETION_LAG_MONTHS')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 # CONSENT_DATA_END: None = every observed month; 'YYYY-MM-01' truncates the monthly consents (the
 #   'No 2026 data' check, validation.NO_2026_DATA, adapted to the lag).
 CONSENT_DATA_END = None
-DEMOLITION_RATE = 0.00135
+DEMOLITION_RATE = _pack.get('projection.DEMOLITION_RATE')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 
 
 # ---------------------------------------------------------------------------
@@ -513,7 +506,7 @@ DEMOLITION_RATE = 0.00135
 
 # Reference window for realised new-dwelling floor area, held constant
 # over the projection (parallel to holding OLF constant).
-DWELLING_SIZE_REF = (2023, 2025)
+DWELLING_SIZE_REF = _pack.get('projection.DWELLING_SIZE_REF')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 
 # ---------------------------------------------------------------------------
 # CASE-STUDY FACTORS -- produced by building_factors.py, never hard-coded here
@@ -552,12 +545,12 @@ FILE_FACTORS_DECARB_BLD = os.path.join(FACTORS_DIR, 'factors_building_a13_reduct
 # held, by data/material_item_map.csv. Mapping and values: Building_factors.py and
 # outputs/data/factors/factors_a13_decarb.csv. The history (and so the acquired-rights
 # base of boundaries.py) always uses 2025 factors.
-DECARB_MODE = 'horup_item'   # see Building_factors.DECARB_MODES
-DECARB_ITEM_CASE = 'central'        # 'horup_item' only: 'central' or a sensitivity in Building_factors.ITEM_CASES
+DECARB_MODE = _pack.get('projection.DECARB_MODE')  # MILETUS: value in packs/<pack>/settings.toml [projection]; paper: see Building_factors.DECARB_MODES
+DECARB_ITEM_CASE = _pack.get('projection.DECARB_ITEM_CASE')  # MILETUS: value in packs/<pack>/settings.toml [projection]; paper: 'horup_item' only: 'central' or a sensitivity in Building_factors.ITEM_CASES
 # A4-A5 (not separable by material process): 'resch' (adopted) = generic technological
 # progress e^(-0.01 (t - 2025)), Resch et al. (2021) Table 1 (Building_factors.generic_path);
 # sensitivities 'held' (2025 factors) and 'item' (each item's own S4 path).
-DECARB_A45 = 'resch'
+DECARB_A45 = _pack.get('projection.DECARB_A45')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 # ACCOUNTING (author decision):
 #   'time_resolved' (adopted): each year's construction is booked with its upfront
 #       carbon (A1-A5 + soil); replacements and repaints (B2, B4) are booked in the
@@ -573,7 +566,7 @@ EVENT_TIMING = 'n+1'       # event k at k L / (n + 1); 'n': k L / n (sensitivity
 #   wider scope, which adds the events of every cohort built since B_SCOPE_START
 #   (upkeep of the post-1992 stock) in base and projection alike, is a PB
 #   sensitivity row (boundaries.window_events, boundaries.window_base(scope='since_1992')).
-B_SCOPE_START = 1992
+B_SCOPE_START = _pack.get('projection.B_SCOPE_START')  # MILETUS: value in packs/<pack>/settings.toml [projection]
 
 
 def load_decarb_a45(mode, a45, typ_names, materials, years):

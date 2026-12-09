@@ -1,0 +1,75 @@
+# New Zealand country pack: model settings.
+# Moved unchanged from the paper modules (Pathway-Paper v5.0.0, commit f8d21fb); each entry names its
+# paper file and line number (in the paper repository) and keeps the paper's comment.
+# Arrays are read as Python tuples; the string "<none>" is read as Python None (miletus/core/_pack.py).
+# Model-method switches (e.g. ACCOUNTING, EVENT_TIMING, the overbuild rule) stay in the core.
+
+[projection]
+# paper projection.py:56
+POP_SHEET_PROJ = "Table 1"
+# paper projection.py:57
+POP_SHEET_HIST = "Table 1"
+# paper projection.py:78
+HOUSEHOLD_SHEET_HIST = "Table 2"
+# paper projection.py:192
+COL_GFA = "GFA - GFA"
+# paper projection.py:193
+COL_TYPOLOGIES = { "Detached" = "GFA - GFA/Detached", "Townhouses" = "GFA - GFA/Townhouses", "Apartments" = "GFA - GFA/Apartments" }
+# paper projection.py:217
+COL_DWELLINGS_TOTAL = "Dwellings"
+# paper projection.py:219
+COL_CONSENT_COUNTS = { "Detached" = "Consents - Consents/Detached", "Townhouses" = "Consents - Consents/Townhouses", "Apartments" = "Consents - Consents/Apartments" }
+# paper projection.py:476
+COL_RV_GFA = "GFA - GFA/RetirementVillage"
+# paper projection.py:95  ('Low' | 'Medium' | 'High': the Stats NZ projection of the median population path)
+HH_SIZE_VARIANT = "Medium"
+# paper projection.py:96  (ADOPTED 'A' (propensities held at 2023); 'B' (propensities change) is a sensitivity)
+HH_PROPENSITY = "A"
+# paper projection.py:101  (None: HH_SIZE_VARIANT)
+HH_SIZE_PAIRED = { "5th" = "Low", "50th" = "<none>", "95th" = "High" }
+# paper projection.py:105
+HH_SIZE_PATH = "statsnz_2023"
+# paper projection.py:106
+HH_SIZE_PACE_WINDOW = [2018, 2023]
+# paper projection.py:134
+S_ANCHOR_YEAR = 2023
+# paper projection.py:232
+MIX_HELD_WINDOW = [2022, 2026]
+# paper projection.py:239
+CALIB_START_YEAR = 1992
+# paper projection.py:285  (calibration window for the unconsented-additions rate)
+DEMOLITION_CALIB_START = 1992
+# paper projection.py:297
+NET_REPLACEMENT_WINDOW = [1991, 2023]
+# paper projection.py:306  (census years; (2013, 2023) is a sensitivity)
+CENSUS_UC_CORRECTION = true
+# paper projection.py:321
+RECENT_INTERVAL = [2018, 2023]
+# paper projection.py:369
+VACANCY_PARAMETER = "census_2023"
+# paper projection.py:364
+OVERBUILD_GAP_REF = "2027"
+# paper projection.py:374
+OVERBUILD_ABSORPTION_END = 2035
+# paper projection.py:392
+NOWCAST_SEASONAL_YEARS = [2010, 2025]
+# paper projection.py:468
+RV_SHARE_REF = [2016, 2025]
+# paper projection.py:478
+COMPLETION_RATE = 0.945
+# paper projection.py:479
+COMPLETION_RATE_BAND = [0.93, 0.96]
+# paper projection.py:493
+COMPLETION_LAG_MONTHS = 17
+# paper projection.py:497
+DEMOLITION_RATE = 0.00135
+# paper projection.py:512
+DWELLING_SIZE_REF = [2023, 2025]
+# paper projection.py:551  (see Building_factors.DECARB_MODES)
+DECARB_MODE = "horup_item"
+# paper projection.py:552  ('horup_item' only: 'central' or a sensitivity in Building_factors.ITEM_CASES)
+DECARB_ITEM_CASE = "central"
+# paper projection.py:556
+DECARB_A45 = "resch"
+# paper projection.py:572
+B_SCOPE_START = 1992
