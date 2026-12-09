@@ -1,0 +1,139 @@
+game,metric,player,name,reduction,share_of_total
+strategies_moderate,carbon_kt,S1,Avoid Strategies,5633.8358313561375,0.67930683540243
+strategies_moderate,carbon_kt,S2,Switch Strategies,1895.6253017912088,0.2285674029941681
+strategies_moderate,carbon_kt,S3,Improve Strategies,764.0456266051618,0.0921257616034019
+strategies_moderate,LoE_AR,S1,Avoid Strategies,1.2727134644925375,0.6793068354024301
+strategies_moderate,LoE_AR,S2,Switch Strategies,0.4282318330602933,0.22856740299416803
+strategies_moderate,LoE_AR,S3,Improve Strategies,0.17260196881401754,0.09212576160340187
+strategies_moderate,LoE_AtP,S1,Avoid Strategies,5.062006954766567,0.6793068354024302
+strategies_moderate,LoE_AtP,S2,Switch Strategies,1.7032211708925076,0.228567402994168
+strategies_moderate,LoE_AtP,S3,Improve Strategies,0.6864957360149629,0.09212576160340177
+strategies_ambitious,carbon_kt,S1,Avoid Strategies,9526.80160029652,0.6789200903633055
+strategies_ambitious,carbon_kt,S2,Switch Strategies,3188.8402721876914,0.22725021645044347
+strategies_ambitious,carbon_kt,S3,Improve Strategies,1316.6451897509226,0.09382969318625105
+strategies_ambitious,LoE_AR,S1,Avoid Strategies,2.1521551271982684,0.6789200903633056
+strategies_ambitious,LoE_AR,S2,Switch Strategies,0.7203759697684325,0.2272502164504434
+strategies_ambitious,LoE_AR,S3,Improve Strategies,0.29743714781833913,0.09382969318625108
+strategies_ambitious,LoE_AtP,S1,Avoid Strategies,8.559840471207679,0.6789200903633055
+strategies_ambitious,LoE_AtP,S2,Switch Strategies,2.865176075172965,0.22725021645044338
+strategies_ambitious,LoE_AtP,S3,Improve Strategies,1.1830069790789064,0.09382969318625116
+levers_moderate,carbon_kt,L1,Household size,2113.421543027755,0.2548284584856144
+levers_moderate,carbon_kt,L2,Vacancy rate,656.0517402977124,0.07910426304605678
+levers_moderate,carbon_kt,L3,Building lifetime,451.12324453591185,0.05439475213611258
+levers_moderate,carbon_kt,L4,Extra space,960.9172948017166,0.1158638104046583
+levers_moderate,carbon_kt,L5,Occupancy density,1462.3389529960177,0.1763233569776045
+levers_moderate,carbon_kt,L6,Brownfield-first development,755.03467811675,0.0910392551653604
+levers_moderate,carbon_kt,L7,Soil-aware planning,174.34989672666273,0.021022457903183238
+levers_moderate,carbon_kt,L8,Material carbon efficiency,960.1180223180028,0.11576743712048945
+levers_moderate,carbon_kt,L9,Construction-stage carbon,361.8679491138053,0.043632682723538777
+levers_moderate,carbon_kt,L10,Production decarbonisation,398.2834378181743,0.04802352603738153
+levers_moderate,LoE_AR,L1,Household size,0.4774331617882009,0.2548284584856144
+levers_moderate,LoE_AR,L2,Vacancy rate,0.1482055757879038,0.07910426304605678
+levers_moderate,LoE_AR,L3,Building lifetime,0.10191113916931593,0.054394752136112536
+levers_moderate,LoE_AR,L4,Extra space,0.2170763252544944,0.11586381040465832
+levers_moderate,LoE_AR,L5,Occupancy density,0.3303501434620169,0.1763233569776045
+levers_moderate,LoE_AR,L6,Brownfield-first development,0.17056634764713502,0.09103925516536043
+levers_moderate,LoE_AR,L7,Soil-aware planning,0.039386568536820994,0.02102245790318318
+levers_moderate,LoE_AR,L8,Material carbon efficiency,0.21689576535138905,0.11576743712048947
+levers_moderate,LoE_AR,L9,Construction-stage carbon,0.08174789344093814,0.0436326827235388
+levers_moderate,LoE_AR,L10,Production decarbonisation,0.08997434592863332,0.048023526037381525
+levers_moderate,LoE_AtP,L1,Household size,1.898911304730865,0.2548284584856144
+levers_moderate,LoE_AtP,L2,Vacancy rate,0.5894631245004415,0.07910426304605682
+levers_moderate,LoE_AtP,L3,Building lifetime,0.4053346724425149,0.05439475213611258
+levers_moderate,LoE_AtP,L4,Extra space,0.8633851206968691,0.11586381040465832
+levers_moderate,LoE_AtP,L5,Occupancy density,1.313912966560485,0.17632335697760448
+levers_moderate,LoE_AtP,L6,Brownfield-first development,0.678399390064748,0.09103925516536047
+levers_moderate,LoE_AtP,L7,Soil-aware planning,0.15665355118818813,0.021022457903183186
+levers_moderate,LoE_AtP,L8,Material carbon efficiency,0.8626669735956001,0.11576743712048945
+levers_moderate,LoE_AtP,L9,Construction-stage carbon,0.32513870299984643,0.04363268272353877
+levers_moderate,LoE_AtP,L10,Production decarbonisation,0.3578580548944803,0.04802352603738152
+levers_ambitious,carbon_kt,L1,Household size,3594.856878410334,0.2561846734225609
+levers_ambitious,carbon_kt,L2,Vacancy rate,1172.131166400385,0.08353101395387802
+levers_ambitious,carbon_kt,L3,Building lifetime,766.5539639560928,0.05462787074953072
+levers_ambitious,carbon_kt,L4,Extra space,1633.498118818638,0.11640997020470348
+levers_ambitious,carbon_kt,L5,Occupancy density,2436.6063714279185,0.1736428538428007
+levers_ambitious,carbon_kt,L6,Brownfield-first development,1251.3365887308746,0.08917552663945827
+levers_ambitious,carbon_kt,L7,Soil-aware planning,263.82363891243995,0.018801185989307776
+levers_ambitious,carbon_kt,L8,Material carbon efficiency,1625.5647179015368,0.1158446025720492
+levers_ambitious,carbon_kt,L9,Construction-stage carbon,621.2710020233375,0.044274393708446436
+levers_ambitious,carbon_kt,L10,Production decarbonisation,666.644615653576,0.047507908917264516
+levers_ambitious,LoE_AR,L1,Household size,0.8120972795501441,0.2561846734225609
+levers_ambitious,LoE_AR,L2,Vacancy rate,0.26479066168848936,0.083531013953878
+levers_ambitious,LoE_AR,L3,Building lifetime,0.17316861555623395,0.054627870749530724
+levers_ambitious,LoE_AR,L4,Extra space,0.36901590892528274,0.11640997020470349
+levers_ambitious,LoE_AR,L5,Occupancy density,0.5504423326155282,0.1736428538428007
+levers_ambitious,LoE_AR,L6,Brownfield-first development,0.2826835876590651,0.08917552663945826
+levers_ambitious,LoE_AR,L7,Soil-aware planning,0.059599162550403,0.01880118598930776
+levers_ambitious,LoE_AR,L8,Material carbon efficiency,0.36722371148313937,0.1158446025720492
+levers_ambitious,LoE_AR,L9,Construction-stage carbon,0.14034842211288573,0.04427439370844642
+levers_ambitious,LoE_AR,L10,Production decarbonisation,0.1505985626438686,0.04750790891726453
+levers_ambitious,LoE_AtP,L1,Household size,3.2299823893738195,0.25618467342256085
+levers_ambitious,LoE_AtP,L2,Vacancy rate,1.053160989035984,0.08353101395387802
+levers_ambitious,LoE_AtP,L3,Building lifetime,0.6887494795558469,0.05462787074953071
+levers_ambitious,LoE_AtP,L4,Extra space,1.467699642938947,0.11640997020470349
+levers_ambitious,LoE_AtP,L5,Occupancy density,2.189293186277965,0.17364285384280068
+levers_ambitious,LoE_AtP,L6,Brownfield-first development,1.124327137765535,0.0891755266394583
+levers_ambitious,LoE_AtP,L7,Soil-aware planning,0.23704579525973296,0.018801185989307776
+levers_ambitious,LoE_AtP,L8,Material carbon efficiency,1.4605714745259084,0.1158446025720492
+levers_ambitious,LoE_AtP,L9,Construction-stage carbon,0.558212597451551,0.044274393708446436
+levers_ambitious,LoE_AtP,L10,Production decarbonisation,0.5989808332742607,0.04750790891726452
+levers_tl,carbon_kt,L1,Household size,6579.021619632579,0.3085004548829559
+levers_tl,carbon_kt,L2,Vacancy rate,1901.1452491338473,0.08914762833521697
+levers_tl,carbon_kt,L3,Building lifetime,1423.5112191227497,0.0667506331518766
+levers_tl,carbon_kt,L4,Extra space,3353.1602032024166,0.15723484551205072
+levers_tl,carbon_kt,L5,Occupancy density,1912.4577710389165,0.08967808990767523
+levers_tl,carbon_kt,L6,Brownfield-first development,1001.4052140731699,0.046957432567456714
+levers_tl,carbon_kt,L7,Soil-aware planning,623.807386347079,0.029251288956574247
+levers_tl,carbon_kt,L8,Material carbon efficiency,2015.9871267261876,0.09453274082232692
+levers_tl,carbon_kt,L9,Construction-stage carbon,826.2383014986143,0.03874358629456496
+levers_tl,carbon_kt,L10,Production decarbonisation,1689.074398319342,0.07920329956930175
+levers_tl,LoE_AR,L1,Household size,1.4862359587922789,0.3085004548829559
+levers_tl,LoE_AR,L2,Vacancy rate,0.4294788185097389,0.08914762833521697
+levers_tl,LoE_AR,L3,Building lifetime,0.3215787519668647,0.06675063315187661
+levers_tl,LoE_AR,L4,Extra space,0.7574967157303514,0.15723484551205072
+levers_tl,LoE_AR,L5,Occupancy density,0.432034377346902,0.08967808990767523
+levers_tl,LoE_AR,L6,Brownfield-first development,0.22622276145685374,0.046957432567456714
+levers_tl,LoE_AR,L7,Soil-aware planning,0.14092140481536122,0.029251288956574237
+levers_tl,LoE_AR,L8,Material carbon efficiency,0.45542220917190385,0.0945327408223269
+levers_tl,LoE_AR,L9,Construction-stage carbon,0.18665162469663332,0.03874358629456496
+levers_tl,LoE_AR,L10,Production decarbonisation,0.38157088591507554,0.07920329956930175
+levers_tl,LoE_AtP,L1,Household size,5.911257301603556,0.30850045488295585
+levers_tl,LoE_AtP,L2,Vacancy rate,1.7081808489297818,0.08914762833521697
+levers_tl,LoE_AtP,L3,Building lifetime,1.2790262100436565,0.06675063315187661
+levers_tl,LoE_AtP,L4,Extra space,3.0128176924479724,0.15723484551205072
+levers_tl,LoE_AtP,L5,Occupancy density,1.718345160825541,0.08967808990767522
+levers_tl,LoE_AtP,L6,Brownfield-first development,0.8997635554030129,0.046957432567456714
+levers_tl,LoE_AtP,L7,Soil-aware planning,0.5604915412246873,0.029251288956574254
+levers_tl,LoE_AtP,L8,Material carbon efficiency,1.8113663872508272,0.09453274082232692
+levers_tl,LoE_AtP,L9,Construction-stage carbon,0.7423759146836441,0.038743586294564966
+levers_tl,LoE_AtP,L10,Production decarbonisation,1.5176349839346561,0.07920329956930176
+tl_from_moderate_pathway,carbon_kt,TL1,Historical maximum household size,4447.979621443541,0.34130422344572164
+tl_from_moderate_pathway,carbon_kt,TL2,Lowest vacancy (Switzerland),1102.3469392732513,0.08458574411236222
+tl_from_moderate_pathway,carbon_kt,TL3,No demolition,974.3421398841039,0.074763626573375
+tl_from_moderate_pathway,carbon_kt,TL4,No extra space,2015.1793584276738,0.1546295811959657
+tl_from_moderate_pathway,carbon_kt,TL5,Densest design,894.6586866530706,0.06864932267787624
+tl_from_moderate_pathway,carbon_kt,TL6,England's peak brownfield share,471.24697720396335,0.036159919175516385
+tl_from_moderate_pathway,carbon_kt,TL7,Lowest-carbon soils,321.693057832763,0.024684285593884536
+tl_from_moderate_pathway,carbon_kt,TL8,Best-practice materials,1136.1698137427773,0.08718105499235615
+tl_from_moderate_pathway,carbon_kt,TL9,Zero-emission sites and transport,492.12362588364323,0.0377618348703223
+tl_from_moderate_pathway,carbon_kt,TL10,Near-zero cement and steel,1176.5615089976063,0.09028040736261984
+tl_from_moderate_pathway,LoE_AR,TL1,Historical maximum household size,1.0048222425105588,0.34130422344572164
+tl_from_moderate_pathway,LoE_AR,TL2,Lowest vacancy (Switzerland),0.24902603379862612,0.08458574411236224
+tl_from_moderate_pathway,LoE_AR,TL3,No demolition,0.2201090691267928,0.074763626573375
+tl_from_moderate_pathway,LoE_AR,TL4,No extra space,0.4552397300190704,0.1546295811959657
+tl_from_moderate_pathway,LoE_AR,TL5,Densest design,0.2021081534345111,0.06864932267787624
+tl_from_moderate_pathway,LoE_AR,TL6,England's peak brownfield share,0.10645719735935598,0.03615991917551637
+tl_from_moderate_pathway,LoE_AR,TL7,Lowest-carbon soils,0.07267217192570916,0.024684285593884532
+tl_from_moderate_pathway,LoE_AR,TL8,Best-practice materials,0.2566668009480026,0.08718105499235614
+tl_from_moderate_pathway,LoE_AR,TL9,Zero-emission sites and transport,0.11117334327902031,0.037761834870322294
+tl_from_moderate_pathway,LoE_AR,TL10,Near-zero cement and steel,0.26579149963346754,0.09028040736261984
+tl_from_moderate_pathway,LoE_AtP,TL1,Historical maximum household size,3.9965140008325974,0.34130422344572164
+tl_from_moderate_pathway,LoE_AtP,TL2,Lowest vacancy (Switzerland),0.990459793327637,0.08458574411236224
+tl_from_moderate_pathway,LoE_AtP,TL3,No demolition,0.8754473570147048,0.074763626573375
+tl_from_moderate_pathway,LoE_AtP,TL4,No extra space,1.8106406066517264,0.1546295811959657
+tl_from_moderate_pathway,LoE_AtP,TL5,Densest design,0.8038516970577099,0.06864932267787625
+tl_from_moderate_pathway,LoE_AtP,TL6,England's peak brownfield share,0.4234158657486072,0.03615991917551637
+tl_from_moderate_pathway,LoE_AtP,TL7,Lowest-carbon soils,0.2890415242464723,0.02468428559388454
+tl_from_moderate_pathway,LoE_AtP,TL8,Best-practice materials,1.020849678819512,0.08718105499235614
+tl_from_moderate_pathway,LoE_AtP,TL9,Zero-emission sites and transport,0.44217355482087123,0.0377618348703223
+tl_from_moderate_pathway,LoE_AtP,TL10,Near-zero cement and steel,1.0571416561534592,0.09028040736261984

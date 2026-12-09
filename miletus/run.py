@@ -48,6 +48,8 @@ class RunResult:
     loe: float                         # the LoE in that view
     flags: dict = field(default_factory=dict)     # everything the app must tell the user (miletus/flags.py)
     mc_band: dict | None = None        # the precomputed Monte Carlo band of this run (None: none exists)
+    bands: pd.DataFrame | None = None  # floor area and carbon 2026-2050 by in-scope demand band (pathways/bands.csv)
+    bands_annual: pd.DataFrame | None = None   # the same by year (pathways/bands_annual.csv)
     seconds: float = 0.0
 
 
@@ -290,13 +292,18 @@ def run(config: RunConfig | dict | None = None) -> RunResult:
         R = PW.run(ctx, _params(), levels, cfg.ramp_name())
         m = PW.metrics(ctx, R, label, setting)
         annual = pd.DataFrame(PW.annual_rows(ctx, R, label))
+        bands = pd.DataFrame([b for b in PW.band_rows(ctx, R, label) if b['definition'] == 'in_scope'])
+        bands_annual = pd.DataFrame(PW.band_annual_rows(ctx, R, label))
     # the paper's published column names (pathways._csv writes every table through naming.columns)
     m = N.columns(pd.DataFrame([m])).iloc[0].to_dict()
     annual = N.columns(annual)
+    bands = N.columns(bands.drop(columns='definition'))
+    bands_annual = N.columns(bands_annual)
     ar = dict(default_I_sec_base_kg=default_i, I_sec_base_kg=i_new,
               default_B_AR_kt_2026_2050=float(b_ar_default.sum() / M6),
               B_AR_kt_2026_2050=float(np.asarray(ctx['b_ar'], float).sum() / M6))
     fl = FL.flags(cfg, label, ar, reasons)
     return RunResult(config=cfg, run_label=label, metrics=m, annual=annual, budget=cfg.budget,
                      loe=float(m['LoE_AR' if cfg.budget == 'AR' else 'LoE_AtP']), flags=fl,
-                     mc_band=mc_band(fl['mc_band_run']), seconds=time.perf_counter() - t)
+                     mc_band=mc_band(fl['mc_band_run']), bands=bands, bands_annual=bands_annual,
+                     seconds=time.perf_counter() - t)

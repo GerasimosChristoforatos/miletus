@@ -32,6 +32,8 @@ published names (`pathways/runs.csv`, `pathways/annual.csv`; `naming.columns`).
 | `loe` | ratio | The level of exceedance against the chosen budget: `metrics['LoE_AR']` or `metrics['LoE_AtP']`. |
 | `flags` | dict | Everything the app must tell the user about this run (section 4). |
 | `mc_band` | dict or `None` | The precomputed Monte Carlo uncertainty band of this run (section 5). `None` when no band exists for this exact run. |
+| `bands` | table, one row per demand band | New floor area (Mm2) and carbon (kt CO2e) 2026–2050 split by why it is built: population growth, smaller households, extra space, vacancy, the 2026 overbuild, demolition replacement, the recent replacement surge, and the negative bands (overbuild absorbed, unconsented additions, vacancy released, released dwellings), plus maintenance (B2, B4). The bands add up to the run's floor area and carbon. Same as the paper's `pathways/bands.csv` (in scope). |
+| `bands_annual` | table, one row per year and band | The same split by year (the paper's `pathways/bands_annual.csv`). |
 | `seconds` | s | Time this call took. |
 
 ## 2. `metrics`: totals 2026–2050
