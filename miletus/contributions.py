@@ -5,21 +5,26 @@ Three views, as in the paper (pathways.py):
 * the sequential waterfall: no levers -> + L1 -> ... -> + L10 in PAS 2080 order (pathways.waterfall), every active
   lever at its level, each step credited with what remains after the levers before it (order-dependent);
 * the exact Shapley split (pathways.shapley, exact rational arithmetic): order-free; 2^n runs for n active levers,
-  so the app runs it on request (D7).
+  so the app runs it on request (D7), except for the Moderate and Ambitious Pathways and TL, precomputed offline
+  (scripts/build_shapley_nz.py, byte-identical to the paper's shapley.csv) and read by precomputed_shapley().
 With the Moderate, Ambitious or TL configuration the waterfall equals the paper's waterfall.csv /
 waterfall_tl_from_reference.csv and the Shapley values equal shapley.csv (tests/test_contributions.py).
 """
 from __future__ import annotations
 
+import functools
+
 import pandas as pd
 
 import miletus.core  # noqa: F401
+import layout
 import levers as LV
 import naming as N
 import pathways as PW
 
 from miletus.config import RunConfig
-from miletus.run import run
+from miletus.flags import mc_band_run
+from miletus.run import run, run_label
 
 METRICS = ('carbon_kt', 'LoE_AR', 'LoE_AtP', 'floor_area_Mm2')
 SHAPLEY_METRICS = PW.SHAPLEY_METRICS          # ('carbon_kt', 'LoE_AR', 'LoE_AtP'), as the paper
@@ -90,3 +95,28 @@ def shapley(cfg: RunConfig, metrics=SHAPLEY_METRICS) -> pd.DataFrame:
 
 def shapley_run_count(cfg: RunConfig) -> int:
     return 2 ** len(active_levers(cfg))
+
+
+# ---------------------------------------------------------------- precomputed Shapley split (offline) ----
+SHAPLEY_PRESETS = 'pathways/shapley_presets.csv'     # scripts/build_shapley_nz.py
+SHAPLEY_PRESET_GAMES = {'pathway-moderate': 'levers_moderate', 'pathway-ambitious': 'levers_ambitious',
+                        'TL': 'levers_tl'}
+
+
+@functools.lru_cache(maxsize=1)
+def _shapley_presets():
+    return pd.read_csv(layout.data(SHAPLEY_PRESETS), float_precision='round_trip')
+
+
+def precomputed_shapley(cfg: RunConfig):
+    """The precomputed exact Shapley split of cfg (columns as shapley()), or None if there is none: cfg must be the
+    Moderate or Ambitious Pathway or TL with every other option at its default, the same rule as the precomputed
+    Monte Carlo band (flags.mc_band_run). The budget view does not enter: the split covers carbon, LoE AR and AtP."""
+    game = SHAPLEY_PRESET_GAMES.get(mc_band_run(cfg, run_label(cfg)[0]))
+    if game is None:
+        return None
+    df = _shapley_presets()
+    df = df[df['game'] == game].reset_index(drop=True)
+    if df.empty:
+        raise RuntimeError(f'precomputed_shapley: no rows for {game!r} in {SHAPLEY_PRESETS}.')
+    return df

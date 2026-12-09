@@ -1,5 +1,7 @@
 """Demand bands (RunResult.bands) and lever contributions (miletus/contributions.py) reproduce the paper's published
 tables exactly: pathways/bands.csv, bands_annual.csv, waterfall.csv, waterfall_tl_from_reference.csv, shapley.csv."""
+import os
+
 import pandas as pd
 import pytest
 
@@ -15,6 +17,8 @@ BANDS_ANNUAL = paper.read('pathways/bands_annual.csv')
 WF = paper.read('pathways/waterfall.csv')
 WF_TL = paper.read('pathways/waterfall_tl_from_reference.csv')
 SHAP = paper.read('pathways/shapley.csv')
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PAPER_SHAP = os.path.join(REPO, 'tests', 'fixtures', 'paper_v5.0.0', 'pathways', 'shapley.csv')
 
 
 def exact(df, cols):
@@ -93,3 +97,45 @@ def test_shapley_equals_paper(setting):
 def test_shapley_run_count():
     assert C.shapley_run_count(RunConfig(levers={'L1': 'tl', 'L4': 0.5})) == 4
     assert C.shapley_run_count(RunConfig()) == 1
+
+
+# ---- the precomputed Shapley split (scripts/build_shapley_nz.py) ----
+
+def test_precomputed_shapley_file_equals_paper_and_manifest():
+    import csv
+    import hashlib
+    path = os.path.join(REPO, 'precomputed', 'nz', 'data', 'pathways', 'shapley_presets.csv')
+    text = open(path, newline='').read()
+    want_lines = [x for x in open(PAPER_SHAP, newline='').read().replace('\r\n', '\n').split('\n')
+                  if x.split(',', 1)[0] in ('game', 'levers_moderate', 'levers_ambitious', 'levers_tl')]
+    assert text.rstrip('\n').split('\n') == want_lines           # byte for byte, line by line
+    rows = {r['file']: r['sha256'] for r in csv.DictReader(open(os.path.join(REPO, 'precomputed', 'nz',
+                                                                              'MANIFEST.csv')))}
+    assert rows['data/pathways/shapley_presets.csv'] == hashlib.sha256(text.encode()).hexdigest()
+
+
+@pytest.mark.parametrize('setting', ['moderate', 'ambitious', 'tl'])
+@pytest.mark.parametrize('extra', [{}, {'budget': 'AtP'}])
+def test_precomputed_shapley_served_for_the_presets(setting, extra):
+    for cfg in (RunConfig(preset='pathway', preset_level=setting, **extra),
+                RunConfig(levers={L: setting for L in C.LV.LEVERS}, **extra)):
+        got = C.precomputed_shapley(cfg)
+        want = SHAP[SHAP['game'] == f'levers_{setting}'].reset_index(drop=True)
+        pd.testing.assert_frame_equal(got[list(want.columns)], want, check_exact=True)
+
+
+@pytest.mark.parametrize('cfg', [
+    RunConfig(),
+    RunConfig(levers={'L1': 'ambitious'}),
+    RunConfig(preset='S1', preset_level='ambitious'),
+    RunConfig(levers={**{L: 'ambitious' for L in C.LV.LEVERS}, 'L4': 0.9}),
+    RunConfig(preset='pathway', preset_level='ambitious', ramp='by2045'),
+    RunConfig(preset='pathway', preset_level='ambitious', replacement='LOW'),
+    RunConfig(preset='pathway', preset_level='moderate', completion_rate=0.9),
+    RunConfig(preset='pathway', preset_level='tl', completion_lag_months=12),
+    RunConfig(preset='pathway', preset_level='tl', decarbonisation=False),
+    RunConfig(preset='pathway', preset_level='moderate',
+              factor_multipliers={'Detached': {'A1-A3': 1.1, 'A4-A5': 1.0, 'B2,B4': 1.0}}),
+])
+def test_precomputed_shapley_only_for_the_presets_with_defaults(cfg):
+    assert C.precomputed_shapley(cfg) is None

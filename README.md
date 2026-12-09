@@ -141,6 +141,13 @@ are rebuilt offline, and checked byte for byte against the paper's published fil
 .venv/bin/python scripts/build_precomputed_nz.py
 ```
 
+The exact Shapley split of the Moderate and Ambitious Pathways and TL, which the app shows at once, is precomputed
+with Miletus and checked line by line against the paper's `shapley.csv` (about 75 s):
+
+```bash
+.venv/bin/python scripts/build_shapley_nz.py
+```
+
 ## How to cite
 
 Cite the paper model: Christoforatos, G. (2026). *New Zealand new residential floor area and embodied carbon,

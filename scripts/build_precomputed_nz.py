@@ -11,7 +11,8 @@ then checks every kept file against the paper:
   * the paper lock (tests/fixtures/paper_v5.0.0/regression_lock.json: deterministic and full-profile MC files,
     the paper's digest rule), and
   * the SHA-256 of the files the paper published (tests/fixtures/paper_v5.0.0/published_sha256.csv, byte for byte),
-and only if both pass copies them into precomputed/nz/data and writes precomputed/nz/MANIFEST.csv.
+and only if both pass copies them into precomputed/nz/data and writes precomputed/nz/MANIFEST.csv (keeping the rows
+of other builds, e.g. scripts/build_shapley_nz.py).
 
 Usage: python scripts/build_precomputed_nz.py [--check-only]
   --check-only  rebuild and compare with the committed precomputed/nz files byte for byte; change nothing.
@@ -99,10 +100,16 @@ def main(argv=None):
             for f in os.listdir(os.path.join(data, sub)):
                 if f.startswith(prefix):
                     shutil.copy2(os.path.join(data, sub, f), os.path.join(d, f))
-        with open(os.path.join(DEST, 'MANIFEST.csv'), 'w', newline='') as fh:
+        mpath = os.path.join(DEST, 'MANIFEST.csv')
+        # rows written by other builds (scripts/build_shapley_nz.py) are kept as they are
+        others = []
+        if os.path.exists(mpath):
+            with open(mpath, newline='') as fh:
+                others = [r for r in csv.DictReader(fh) if r['written_by'] not in STEPS]
+        with open(mpath, 'w', newline='') as fh:
             w = csv.DictWriter(fh, fieldnames=['file', 'sha256', 'written_by'])
             w.writeheader()
-            w.writerows(rows)
+            w.writerows(rows + others)
         print(f'precomputed/nz rebuilt: {len(rows)} files')
         return 0
     finally:
