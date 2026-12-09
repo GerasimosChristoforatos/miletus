@@ -5,22 +5,18 @@ name: Monte Carlo menu
 # with the levers at full strength by 2030, 2035 and 2045, and the exact Shapley split of every multi-lever run.
 # Started by hand (Actions > Monte Carlo menu > Run workflow). Four parallel jobs (one per ramp, one for Shapley), each
 # well under the 6-hour job limit; a last job merges the parts, commits the summaries (no draws) to precomputed/nz on a
-# new branch and opens a pull request into the chosen base branch.
+# new branch and opens a pull request into the chosen base branch (if the repository does not allow Actions to open
+# pull requests, the branch is pushed and the run log says so; open the pull request from it by hand).
 # The paper's own runs are recomputed only to check the method: identical to the paper's files on an AVX-512 runner,
 # within 1e-12 relative on any other (D18). Each part records its CPU in miletus_mc_menu.json.
 
 on:
-  # TEMPORARY (Step 4): GitHub starts a workflow by hand only once it is on the default branch. Until then this
-  # trigger runs it once from step-4-ux when this file changes there; it is removed after the menu is merged.
-  push:
-    branches: [step-4-ux]
-    paths: ['.github/workflows/mc-menu.yml']
   workflow_dispatch:
     inputs:
       base:
         description: Branch the pull request goes into
         required: true
-        default: step-4-ux
+        default: main
 
 permissions:
   contents: write
