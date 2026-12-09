@@ -30,8 +30,8 @@ FONT = dict(family='Inter, system-ui, Arial, sans-serif', size=13, color=INK)
 pio.templates['miletus'] = go.layout.Template(layout=dict(
     font=FONT, title=dict(x=0, font=dict(size=15, color=INK, weight=600)),
     plot_bgcolor='white', paper_bgcolor='white', colorway=[INK, MUTED],
-    xaxis=dict(gridcolor=GRID, linecolor=GRID, zerolinecolor=MUTED, tickfont=dict(color=INK), title=dict(standoff=8)),
-    yaxis=dict(gridcolor=GRID, linecolor=GRID, zerolinecolor=MUTED, tickfont=dict(color=INK), title=dict(standoff=8)),
+    xaxis=dict(gridcolor=GRID, linecolor=GRID, zerolinecolor=MUTED, tickfont=dict(color=INK), automargin=True, title=dict(standoff=12)),
+    yaxis=dict(gridcolor=GRID, linecolor=GRID, zerolinecolor=MUTED, tickfont=dict(color=INK), automargin=True, title=dict(standoff=12)),
     legend=dict(orientation='h', y=-0.18, x=0, font=dict(size=12)),
     hoverlabel=dict(font=dict(family=FONT['family'], size=13), bgcolor='white', bordercolor=GRID),
     margin=dict(l=72, r=24, t=56, b=48)))
