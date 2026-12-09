@@ -1,0 +1,197 @@
+# New Zealand country pack: model settings.
+# Moved unchanged from the paper modules (Pathway-Paper v5.0.0, commit f8d21fb); each entry names its
+# paper file and line number (in the paper repository) and keeps the paper's comment.
+# Arrays are read as Python tuples; the string "<none>" is read as Python None (miletus/core/_pack.py).
+# Model-method switches (e.g. ACCOUNTING, EVENT_TIMING, the overbuild rule) stay in the core.
+
+[projection]
+# paper projection.py:56
+POP_SHEET_PROJ = "Table 1"
+# paper projection.py:57
+POP_SHEET_HIST = "Table 1"
+# paper projection.py:78
+HOUSEHOLD_SHEET_HIST = "Table 2"
+# paper projection.py:192
+COL_GFA = "GFA - GFA"
+# paper projection.py:193
+COL_TYPOLOGIES = { "Detached" = "GFA - GFA/Detached", "Townhouses" = "GFA - GFA/Townhouses", "Apartments" = "GFA - GFA/Apartments" }
+# paper projection.py:217
+COL_DWELLINGS_TOTAL = "Dwellings"
+# paper projection.py:219
+COL_CONSENT_COUNTS = { "Detached" = "Consents - Consents/Detached", "Townhouses" = "Consents - Consents/Townhouses", "Apartments" = "Consents - Consents/Apartments" }
+# paper projection.py:476
+COL_RV_GFA = "GFA - GFA/RetirementVillage"
+# paper projection.py:95  ('Low' | 'Medium' | 'High': the Stats NZ projection of the median population path)
+HH_SIZE_VARIANT = "Medium"
+# paper projection.py:96  (ADOPTED 'A' (propensities held at 2023); 'B' (propensities change) is a sensitivity)
+HH_PROPENSITY = "A"
+# paper projection.py:101  (None: HH_SIZE_VARIANT)
+HH_SIZE_PAIRED = { "5th" = "Low", "50th" = "<none>", "95th" = "High" }
+# paper projection.py:105
+HH_SIZE_PATH = "statsnz_2023"
+# paper projection.py:106
+HH_SIZE_PACE_WINDOW = [2018, 2023]
+# paper projection.py:134
+S_ANCHOR_YEAR = 2023
+# paper projection.py:232
+MIX_HELD_WINDOW = [2022, 2026]
+# paper projection.py:239
+CALIB_START_YEAR = 1992
+# paper projection.py:285  (calibration window for the unconsented-additions rate)
+DEMOLITION_CALIB_START = 1992
+# paper projection.py:297
+NET_REPLACEMENT_WINDOW = [1991, 2023]
+# paper projection.py:306  (census years; (2013, 2023) is a sensitivity)
+CENSUS_UC_CORRECTION = true
+# paper projection.py:321
+RECENT_INTERVAL = [2018, 2023]
+# paper projection.py:369
+VACANCY_PARAMETER = "census_2023"
+# paper projection.py:364
+OVERBUILD_GAP_REF = "2027"
+# paper projection.py:374
+OVERBUILD_ABSORPTION_END = 2035
+# paper projection.py:392
+NOWCAST_SEASONAL_YEARS = [2010, 2025]
+# paper projection.py:468
+RV_SHARE_REF = [2016, 2025]
+# paper projection.py:478
+COMPLETION_RATE = 0.945
+# paper projection.py:479
+COMPLETION_RATE_BAND = [0.93, 0.96]
+# paper projection.py:493
+COMPLETION_LAG_MONTHS = 17
+# paper projection.py:497
+DEMOLITION_RATE = 0.00135
+# paper projection.py:512
+DWELLING_SIZE_REF = [2023, 2025]
+# paper projection.py:551  (see Building_factors.DECARB_MODES)
+DECARB_MODE = "horup_item"
+# paper projection.py:552  ('horup_item' only: 'central' or a sensitivity in Building_factors.ITEM_CASES)
+DECARB_ITEM_CASE = "central"
+# paper projection.py:556
+DECARB_A45 = "resch"
+# paper projection.py:572
+B_SCOPE_START = 1992
+
+[levers]
+# paper levers.py:104  (last observed year: w = 0 up to and including it)
+OBSERVED_YEAR = 2026
+# paper levers.py:134
+L4_CONSENT_YEARS = [1990, 2025]
+# paper levers.py:135  (occ_ref = S_ref(2035) x OLF_t: the size at full strength equals size_min)
+L4_FULL_STRENGTH_YEAR = 2035
+# paper levers.py:136
+L5_N_CASES = 16
+# paper levers.py:137
+L5_TYPOLOGIES = ["Detached", "Townhouses", "Apartments"]
+# paper levers.py:143  (HH_PROPENSITY of the Reference and of the Ambitious path (Medium variant))
+L1_VARIANTS = ["A", "B"]
+# paper levers.py:144
+L1_REFERENCE_VARIANT = "A"
+# paper levers.py:145
+L1_AMBITIOUS_VARIANT = "B"
+# paper levers.py:146
+L1_PROPENSITY_SOURCE = "Stats NZ, National family and household projections: 2023(base)-2048, propensity B (living-arrangement type propensities change, based on modelling of 2001-2023 Census data); DataInfo+ POPPR_FHH"
+# paper levers.py:153
+TL1_SPEED_CENSUS_WINDOW = [1991, 2023]
+# paper levers.py:155  (the population variant of the deterministic by-age (sensitivity) ratio path)
+L1_TL_VARIANT = "Medium"
+# paper levers.py:156  (implied vacancy must never fall below this in a non-TL run (check))
+L2_VACANCY_FLOOR = 0.04
+# paper levers.py:157  (Pellan et al. 2024: demolition 150,000 -> 90,000 a year)
+L3_D_AMBITIOUS = 0.4
+# paper levers.py:175
+L8_SAMPLE_TYPOLOGIES = ["Detached", "Townhouses"]
+# paper levers.py:176
+L8_MIN_CASES = 10
+# paper levers.py:187
+L9_MEDIANS = { "transport (A4)" = ["transport", 0.28], "site electricity" = ["site_energy", 0.19], "site heat" = ["site_energy", 0.12], "site fuel" = ["site_energy", 0.08], "site waste" = ["waste", 0.49] }
+# paper levers.py:192
+L9_SITE_ENERGY_CUT_AMBITIOUS = 0.85
+# paper levers.py:202
+FILE_OECD_VACANCY = "data/derived/oecd_hm112_vacancy.csv"
+# paper levers.py:203
+L2_TL_COUNTRY = "Switzerland"
+# paper levers.py:216
+L6_S_TL = 0.8
+# paper levers.py:227
+FILE_L10 = "data/derived/horup2025_table_s3_archetypes.csv"
+# paper levers.py:228
+L10_ARCHETYPE = { "Detached" = "Single family houses", "Townhouses" = "Single family houses", "Apartments" = "Multi dwellings" }
+# paper levers.py:232  (Christoforatos, Pickering & Schipper 2026 (SOC-aware allocation))
+L7_X_AMBITIOUS = 0.146
+# paper levers.py:233  (DLUHC 2022: England, three-year average 2018-21)
+L6_S_AMBITIOUS = 0.59
+
+[pathways]
+# paper pathways.py:84
+WINDOW = [2026, 2050]
+# paper pathways.py:95  ((default start, end): the default start applies only when no projection year is)
+REOCCUPATION_YEARS = [2027, 2050]
+# paper pathways.py:97  (no vacancy-rate fall before it (2026 observed; levers.OBSERVED_YEAR + 1))
+FIRST_LEVER_YEAR = 2027
+
+[engine]
+# paper engine.py:135  (census nights fell on 4-7 March, 1986-2023; 5 March used)
+CENSUS_DAY_OF_YEAR = 64
+
+[boundaries]
+# paper boundaries.py:95  (base year of the population modifier (Horup Eq. 1))
+T0 = 2025
+# paper boundaries.py:96
+PB_YEARS = [2026, 2050]
+# paper boundaries.py:97  (mean annual sector impact, 10 years (manuscript))
+AR_BASE_WINDOW = [2016, 2025]
+# paper boundaries.py:98  (5 years, as Horup et al. (2025) (2017-2021))
+AR_BASE_WINDOW_SENS = [2021, 2025]
+# paper boundaries.py:105
+HIST_START = 1992
+# paper boundaries.py:106  (20 years)
+AR_BASE_WINDOW_20 = [2006, 2025]
+# paper boundaries.py:200  (WDI, PPP constant 2021 international $ (primary))
+GDP_MEASURE = "NY.GDP.PCAP.PP.KD"
+# paper boundaries.py:201  (WDI, current US$ (sensitivity; the only USD per-capita)
+GDP_MEASURE_SENS = "NY.GDP.PCAP.CD"
+# paper boundaries.py:206  (Hjalsted et al. (2021) SI p. S-1: alpha = 0.243 for 2017)
+ALPHA_CHECK_YEAR = 2017
+# paper boundaries.py:207
+ALPHA_HJALSTED_2017 = 0.243
+# paper boundaries.py:208  (10-year annual averages (manuscript, sheet 2.Equalitarian F2:F4))
+SSEC_WINDOW = [2016, 2025]
+# paper boundaries.py:211  (retirement villages excluded (model scope))
+SSEC_VALUE_COLUMNS = ["Value - Value/Detached", "Value - Value/Townhouses", "Value - Value/Apartments"]
+# paper boundaries.py:220  (sensitivities: 'statsnz_median' (raw Stats NZ 2024-base)
+POP_NZ_SOURCE = "model"
+
+[building_factors]
+# paper Building_factors.py:74  (materials x stages, absolute kg CO2e)
+SHEET_LCA = "1"
+# paper Building_factors.py:76  (GFA, occupancy load factor, footprint)
+SHEET_CHARS = "2"
+# paper Building_factors.py:77  (soil carbon by soil order)
+SHEET_SOILS = "3"
+# paper Building_factors.py:99
+ELEVATOR_ITEM_PREFIX = "Elevator (12 floors) - OTIS"
+# paper Building_factors.py:323
+DWELLINGS_PER_CASE = { "A_1" = 63, "A_2" = 63, "T_4" = 6 }
+# paper Building_factors.py:325
+TYPOLOGY_OF = { "A" = "Apartments", "T" = "Townhouses", "DD" = "Detached", "SD" = "Detached" }
+# paper Building_factors.py:326
+SUBTYPE_OF = { "A" = "Apartment", "T" = "Townhouse", "DD" = "2-storey Detached", "SD" = "1-storey Detached" }
+# paper Building_factors.py:332
+PUBLISHED_SOIL_LW = 58.406
+
+[household_headship]
+# paper household_headship.py:60
+AGES = ["0-14 years", "15-39 years", "40-64 years", "65 years and over"]
+# paper household_headship.py:61  (the same four groups (census / ERP files))
+GROUPS = ["0-14", "15-39", "40-64", "65+"]
+# paper household_headship.py:62
+LAT = { "one" = "Person in one-person household", "cpl" = "Partner in couple-without-children family", "two" = "Partner/parent in two-parent family", "opp" = "Parent in one-parent family", "oth" = "Other living arrangement types", "tot" = "Total people" }
+# paper household_headship.py:65
+KNOTS = [2023, 2028, 2033, 2038, 2043, 2048]
+# paper household_headship.py:66
+CENSUSES = [2013, 2018, 2023]
+# paper household_headship.py:71
+BACKCHECK_YEARS = [1991, 1996, 2001, 2006]

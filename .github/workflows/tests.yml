@@ -1,0 +1,25 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install the pinned environment
+        run: pip install -r requirements.txt
+      - name: Tests (incl. the byte-level lock against the paper)
+        env:
+          MPLBACKEND: Agg
+        run: python -m pytest tests -q -p no:cacheprovider
+      - name: Run time of one full run (printed)
+        run: python -m pytest tests/test_timing.py -q -s -p no:cacheprovider
