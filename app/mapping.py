@@ -5,6 +5,7 @@ INPUTS lists every input id of the Model and levers page with the RunConfig fiel
 """
 from __future__ import annotations
 
+from miletus import levers_native as LN
 from miletus.config import LEVERS, STAGES, TYPOLOGIES, RunConfig
 
 LEVEL_CHOICES = {'reference': 'Reference', 'moderate': 'Moderate', 'ambitious': 'Ambitious', 'tl': 'TL',
@@ -42,6 +43,16 @@ INPUTS = {
 # RunConfig fields the app sets through the levers (a preset button sets the lever controls; the run then carries
 # the levers explicitly, and run_label recognises the paper's presets from their levels)
 VIA_LEVERS = ('preset', 'preset_level')
+# the page's other inputs: buttons and helpers that set no RunConfig field themselves
+CONTROLS = {
+    'run': 'starts a run', 'run2': 'starts a run', 'shapley_go': 'computes the Shapley split of the last run',
+    'p_ref': 'preset: sets the lever controls', 'p_mod': 'preset: sets the lever controls',
+    'p_amb': 'preset: sets the lever controls', 'p_tl': 'preset: sets the lever controls',
+    'p_strategy': 'preset choice', 'p_strategy_go': 'preset: sets the lever controls',
+    'p_single': 'preset choice', 'p_single_go': 'preset: sets the lever controls',
+    **{f'nat_{L}': 'native-unit entry: converted to the lever\'s lambda (sets levers)' for L in LN.ONE_NUMBER},
+    **{f'natuse_{L}': 'applies the native-unit entry' for L in LN.ONE_NUMBER},
+}
 
 
 def config_from_inputs(inp: dict, lam_override: dict | None = None) -> dict:
