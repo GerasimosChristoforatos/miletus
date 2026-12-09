@@ -5,7 +5,6 @@ published run of that name) exactly. Ranges are checked here, so the model core 
 an invalid value is refused with a message that says what is allowed.
 
 Not implemented yet (by design, Step 1): a constant net replacement rate (beta option 1, new rate).
-Not available yet (decision S1-1 pending): decarbonisation off. The field exists and is validated; False is refused.
 """
 from __future__ import annotations
 
@@ -109,16 +108,6 @@ class RunConfig(BaseModel):
         for k, x in v.items():
             if isinstance(x, (int, float)) and not 0.0 <= float(x) <= 1.0:
                 raise ValueError(f'{k}: a number level must be between 0 (Reference) and 1 (Ambitious), got {x}')
-        return v
-
-    @field_validator('decarbonisation')
-    @classmethod
-    def _decarb(cls, v):
-        if not v:
-            raise ValueError(
-                'decarbonisation off is not available yet: the paper\'s lever and reporting code assumes the adopted '
-                'A4-A5 path (levers.a45_reference; it stops on any other path), so a frozen-technology run needs a '
-                'method decision first (Step 1 report, decision S1-1)')
         return v
 
     @model_validator(mode='after')

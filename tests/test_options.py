@@ -79,11 +79,37 @@ def test_custom_ramp_between_neighbours_and_no_effect_without_levers(ref):
 
 
 # ---------------------------------------------------------------- option 3: carbon factors ----
-def test_decarbonisation_off_refused_until_decided():
-    """Decision S1-1: the paper's lever chain supports only the adopted decarbonisation (levers.a45_reference)."""
-    import pydantic
-    with pytest.raises(pydantic.ValidationError, match='decarbonisation off is not available yet'):
-        RunConfig(decarbonisation=False)
+def test_frozen_technology_reproduces_paper(ref):
+    """S1-1: no levers, frozen factors = the paper's frozen-technology result (Sensitivity.FROZEN_CASE)."""
+    r = run(RunConfig(decarbonisation=False))
+    assert r.metrics['carbon_kt'] == pytest.approx(sens('Frozen technology: 2025 factors held (no decarbonisation)'),
+                                                   rel=RTOL)
+    assert r.metrics['carbon_kt'] > ref.metrics['carbon_kt']
+    for k in FLOOR_AREA + ('B_AR_kt', 'B_AtP_kt', 'soil_carbon_loss_kt'):
+        assert r.metrics[k] == ref.metrics[k], k                       # D3: reference base; same building
+    assert r.ar_budget_changed is False
+
+
+@pytest.mark.parametrize('lever', ['L8', 'L9', 'L10'])
+def test_frozen_technology_with_carbon_levers(lever):
+    """S1-1: the carbon levers act on the frozen path (lower carbon, same floor area); the stage-split identity of
+    pathways.metrics holds (it raises otherwise)."""
+    base = run(RunConfig(decarbonisation=False))
+    for lv in ('moderate', 'ambitious', 'tl'):
+        r = run(RunConfig(decarbonisation=False, levers={lever: lv}))
+        assert r.metrics['carbon_kt'] < base.metrics['carbon_kt']
+        assert r.metrics['floor_area_Mm2'] == base.metrics['floor_area_Mm2']
+
+
+def test_frozen_l9_target_is_paper_rule_on_held_path():
+    """With the held A4-A5 path, L9 at full strength cuts A4-A5 by sum(share x cut), as on the adopted path."""
+    import miletus.core  # noqa: F401
+    import levers as LV
+    yrs = list(range(2025, 2051))
+    for lam in (0.5, 1.0, 'tl'):
+        cut = 1.0 - sum(LV.L9_SHARES[q] * LV.l9_cut(lam)[q] for q in LV.L9_PARTS)
+        assert np.allclose(LV.a45_target(yrs, lam, 'held'), cut, rtol=0, atol=1e-15)
+        assert np.array_equal(LV.a45_target(yrs, lam, 'resch'), LV.a45_reference(yrs) * cut)
 
 
 FACTOR_ROWS = [  # (factors_typology column, Sensitivity case, AR row, side)

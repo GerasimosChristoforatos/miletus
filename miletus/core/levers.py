@@ -561,10 +561,27 @@ def design_ratios(chars, fb):
 # ============================================================
 # L9 PATHS (A4-A5 factor relative to 2025)
 # ============================================================
-def a45_reference(years):
-    """The adopted A4-A5 factor e^(-0.01 (y - 2025)) (Building_factors.generic_path, DECARB_A45 'resch')."""
+def a45_reference(years, a45_mode='resch'):
+    """The adopted A4-A5 factor e^(-0.01 (y - 2025)) (Building_factors.generic_path, DECARB_A45 'resch').
+    MILETUS (decision S1-1): a45_mode is the run's own A4-A5 setting (projection.DECARB_A45); 'held' (frozen technology,
+    Sensitivity.FROZEN_CASE) is the constant path 1. 'resch' is the paper's expression, unchanged."""
     t = np.asarray(years, float)
-    return np.exp(-L9_REF_RATE * np.clip(t - 2025.0, 0.0, None))
+    if a45_mode == 'resch':
+        return np.exp(-L9_REF_RATE * np.clip(t - 2025.0, 0.0, None))
+    if a45_mode == 'held':
+        return np.ones(len(t))
+    raise ValueError(f"levers: the lever chain supports DECARB_A45 'resch' and 'held', not {a45_mode!r}.")
+
+
+def check_a45_path(a45_2025, red45, years, a45_mode='resch'):
+    """MILETUS (decision S1-1): the paper's L9 check (resolve: the model A4-A5 path is a45_2025 x the reference
+    factor, 1e-9) on a run's own context and A4-A5 setting. STOP otherwise."""
+    ref = a45_reference(years, a45_mode)
+    chk = max(float(np.max(np.abs(float(a45_2025[t]) * (1.0 - ref) - np.asarray(red45[t], float)))) for t in a45_2025)
+    if chk > 1e-9:
+        raise SystemExit(f'L9: the model A4-A5 path is not a45_2025 x the {a45_mode!r} reference path '
+                         f'(max abs diff {chk:.2e}).')
+    return chk
 
 
 def l9_cut(lam):
@@ -575,17 +592,17 @@ def l9_cut(lam):
     return {q: float(lam) * c for q, c in L9_CUT['ambitious'].items()}
 
 
-def a45_target(years, lam):
+def a45_target(years, lam, a45_mode='resch'):
     """L9 target A4-A5 factor path at full strength (before the adoption weight), relative to 2025:
-    ref(y) x (1 - sum_part share x cut), ref = e^(-0.01 (y - 2025))."""
-    ref = a45_reference(years)
+    ref(y) x (1 - sum_part share x cut), ref = e^(-0.01 (y - 2025)) (MILETUS: the run's a45_mode)."""
+    ref = a45_reference(years, a45_mode)
     cut = l9_cut(lam)
     return ref * (1.0 - sum(L9_SHARES[q] * cut[q] for q in L9_PARTS))
 
 
-def l9_parts(a45_2025, years, lam, w):
+def l9_parts(a45_2025, years, lam, w, a45_mode='resch'):
     """{typology: {part: A4-A5 kg/m2 by year}}: a45_2025 x share x ref(y) x (1 - w(y) cut) (lam None: the Reference)."""
-    ref = a45_reference(years)
+    ref = a45_reference(years, a45_mode)
     cut = l9_cut(0.0 if lam is None else lam)
     return {t: {q: float(a45_2025[t]) * L9_SHARES[q] * ref * (1.0 - np.asarray(w, float) * cut[q]) for q in L9_PARTS}
             for t in a45_2025}
@@ -1148,15 +1165,15 @@ def a13_path(a13_2025, red13, r, w, m=None):
             * (1.0 if m is None else np.asarray(m[t], float)) for t in a13_2025}
 
 
-def l9_delta(a45_2025, years, target, w):
+def l9_delta(a45_2025, years, target, w, a45_mode='resch'):
     """L9: change of the A4-A5 intensity (kg/m2): a45_2025 x w (target - ref), ref = e^(-0.01 (y - 2025))."""
-    ref = a45_reference(years)
+    ref = a45_reference(years, a45_mode)
     return {t: float(a45_2025[t]) * w * (np.asarray(target, float) - ref) for t in a45_2025}
 
 
-def a45_path(a45_2025, years, target=None, w=None):
+def a45_path(a45_2025, years, target=None, w=None, a45_mode='resch'):
     """A4-A5 intensity (kg/m2) by typology and year (target None: the reference path)."""
-    ref = a45_reference(years)
+    ref = a45_reference(years, a45_mode)
     f = ref if target is None else ref + w * (np.asarray(target, float) - ref)
     return {t: float(a45_2025[t]) * f for t in a45_2025}
 
@@ -1255,9 +1272,12 @@ def inputs(base, p, levels, ramp_name=None):
     # L9 construction-stage carbon
     target45 = None
     w9 = w
+    a45_mode = base.get('a45_mode', 'resch')          # MILETUS (S1-1): the run's own A4-A5 path
     if 'L9' in lv:
-        target45 = native(p, 'L9', lv['L9'], years)
-        d45 = l9_delta(base['a45_2025'], years, target45, w9)   # the common adoption window
+        # MILETUS (S1-1): on a path other than the adopted one the held parameters (resolved on the Reference) do not
+        # apply; the target is the paper's own rule (a45_target) on the run's path
+        target45 = native(p, 'L9', lv['L9'], years) if a45_mode == 'resch' else a45_target(years, lv['L9'], a45_mode)
+        d45 = l9_delta(base['a45_2025'], years, target45, w9, a45_mode)   # the common adoption window
         for k in ('intensity', 'intensity_upfront'):
             fi[k] = _add(fi[k], d45)
     # L7 soil-aware planning: soil factor by year
@@ -1277,8 +1297,8 @@ def inputs(base, p, levels, ramp_name=None):
         fi['clip_soil_share'] = True                  # zero-building years possible in runs that release dwellings
     info.update(hh=hh, S=S, r6=r6, m10=m10, q10=q10, prod2050=prod2050,
                 a13=a13_path(base['a13_2025'], base['red13'], r6, w, q10),
-                a45=a45_path(base['a45_2025'], years, target45, w9), soil_path=soil_path,
-                a45_parts=l9_parts(base['a45_2025'], years, lv.get('L9'), w9))
+                a45=a45_path(base['a45_2025'], years, target45, w9, a45_mode), soil_path=soil_path,
+                a45_parts=l9_parts(base['a45_2025'], years, lv.get('L9'), w9, a45_mode))
     return fi, info
 
 
