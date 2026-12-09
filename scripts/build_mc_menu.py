@@ -185,10 +185,12 @@ def merge(indir):
         f.write('\n')
     import csv
     with open(MANIFEST, newline='') as f:
-        rows = [r for r in csv.DictReader(f) if r['file'] not in {f'data/pathways/{x}' for x in FILES}]
+        text = f.read()
+    eol = '\r\n' if '\r\n' in text else '\n'                       # keep the manifest's own line endings
+    rows = [r for r in csv.DictReader(text.splitlines()) if r['file'] not in {f'data/pathways/{x}' for x in FILES}]
     rows += [dict(file=f'data/pathways/{x}', sha256=sha(os.path.join(DEST, x)), written_by=WRITTEN_BY) for x in FILES]
     with open(MANIFEST, 'w', newline='') as f:
-        w = csv.DictWriter(f, fieldnames=['file', 'sha256', 'written_by'], lineterminator='\n')
+        w = csv.DictWriter(f, fieldnames=['file', 'sha256', 'written_by'], lineterminator=eol)
         w.writeheader()
         w.writerows(rows)
     total = sum(os.path.getsize(os.path.join(DEST, x)) for x in FILES)
