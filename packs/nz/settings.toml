@@ -195,3 +195,8 @@ KNOTS = [2023, 2028, 2033, 2038, 2043, 2048]
 CENSUSES = [2013, 2018, 2023]
 # paper household_headship.py:71
 BACKCHECK_YEARS = [1991, 1996, 2001, 2006]
+
+[edition]
+# Miletus addition (not a paper setting): the edition this pack makes, as the app names it ("Miletus NZ").
+code = "NZ"
+name = "New Zealand"

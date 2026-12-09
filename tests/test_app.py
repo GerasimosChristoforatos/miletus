@@ -149,7 +149,7 @@ def test_app_starts_and_serves_the_page():
             except OSError:
                 time.sleep(0.25)
         assert page is not None, 'the app did not start'
-        assert 'Miletus (beta)' in page and 'Model and levers' in page
+        assert 'Miletus NZ (beta)' in page and 'Model and levers' in page      # Step 4b: edition name
         with urllib.request.urlopen(f'http://127.0.0.1:{port}/plotly/plotly.min.js', timeout=5) as js:
             assert js.status == 200 and len(js.read()) > 1_000_000
     finally:

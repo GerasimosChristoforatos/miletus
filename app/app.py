@@ -331,7 +331,8 @@ page_glossary = ui.nav_panel(
 page_about = ui.nav_panel(
     'About',
     ui.div(
-        ui.h3('Miletus', class_='mt-3'),
+        ui.h3(T.edition_title(), class_='mt-3'),
+        ui.p(ui.strong(T.edition_line())),
         ui.p(T.ABOUT_WHAT),
         ui.h5('Based on'),
         ui.p(T.BASED_ON[0].upper() + T.BASED_ON[1:]),
@@ -339,7 +340,7 @@ page_about = ui.nav_panel(
         ui.tags.ul(*[ui.tags.li(ui.a(lab, href=url, target='_blank', rel='noopener') if url else lab)
                      for lab, url in T.ABOUT_LINKS]),
         ui.h5('References'),
-        ui.tags.ol(*[ui.tags.li(x) for x in T.references()], class_='references'),
+        ui.tags.ol(*[ui.tags.li(ui.markdown(e)) for _, e in T.reference_entries()], class_='references'),
         help_(T.REFERENCES_NOTE),
         ui.h5('Licence'),
         ui.p(T.LICENCE),
@@ -368,8 +369,9 @@ Shiny.addCustomMessageHandler('set_url', function(s) {
 
 app_ui = ui.page_navbar(
     page_start, page_model, page_results, page_compare, page_glossary, page_about,
-    id='nav', title=ui.tags.span(ui.img(src=LOGO, alt='Miletus'), ui.span('beta', class_='badge-beta')), selected='Start',
-    window_title='Miletus (beta)', theme=THEME,
+    id='nav', title=ui.tags.span(ui.img(src=LOGO, alt='Miletus'), ui.span(T.edition()[0], class_='edition-code'),
+                       ui.span('beta', class_='badge-beta')), selected='Start',
+    window_title=f'{T.edition_title()} (beta)', theme=THEME,
     header=ui.TagList(ui.head_content(ui.tags.link(rel='icon', type='image/svg+xml', href=FAVICON),
                                       ui.tags.script(src='plotly/plotly.min.js'), ui.tags.script(JS)), run_bar),
     fillable=False)

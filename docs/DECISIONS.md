@@ -97,3 +97,17 @@ Reference–TL (Reference–Ambitious for L2) are refused, never replaced. Runs 
 "Exploratory setting"; s = 0 and s = 1 are the Reference and the TL run and keep their validated label. The
 on-demand uncertainty band is allowed for a blend (the draws leave lever levels free, D20); checked for L3 at 0.25
 and for L1 with L10 at 0.5. Share links carry s (`{"tl_share": s}`).
+
+## D22. Edition and references from the country pack
+
+The app names its edition from the pack (`[edition]` in `packs/<pack>/settings.toml`: code "NZ", name "New Zealand"),
+so a later pack plugs in the same way; there is no country selector while there is one pack. The references are the
+model's own list, `docs/REFERENCES.md` at tag `model_v5.0.0` (commit f8d21fb, the commit Miletus copies; identical on
+branch `release/model-v5.0.0`), kept unchanged as `packs/nz/REFERENCES_model_v5.0.0.md` (outside `data/`, so the data
+SHA-256 of the run record does not change). `packs/nz/references.md` selects the 17 entries the lever table cites,
+word for word (tested), and states which level each source supports, quoting its basis (Table 1, a footnote or the
+reference list); a value gets its own [n] only where that basis exists. Three points are recorded, not resolved:
+Table 1's "IEA 2022" names two entries of the list (both cited for L10 at TL; both are listed); footnote 12 cites
+"City of Oslo 2025" while its content (85 % of municipal site work) and Table 1's Sources column are the City of Oslo
+Climate Agency (2025) report, which is used; the census entry of the list names L2 only, and is also used for the
+census basis of L1 at TL ("censuses 2013–2023").

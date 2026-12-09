@@ -42,18 +42,50 @@ def level_meaning(L, level):
     """The Table 1 text of a level, its footnote marks given as numbered references."""
     rows, _ = lever_table()
     r = rows[L]
-    return value_with_refs({'reference': r['reference'], 'moderate': 'Midpoint of the Reference and Ambitious',
-                            'ambitious': r['ambitious'], 'tl': r['tl']}.get(level, ''))
+    return value_with_refs(L, level, {'reference': r['reference'], 'moderate': 'Midpoint of the Reference and Ambitious',
+                                      'ambitious': r['ambitious'], 'tl': r['tl']}.get(level, ''))
 
 
 # ---------------------------------------------------------------- numbered references ----
-# The sources of Table 1, numbered once in order of first appearance (L1 ... L10): the Sources column of each lever and
-# the sources its footnotes cite. Same source, same number everywhere. The footnote -> source mapping is the footnote
-# text's own citation, written out here so it can be checked against the table (tests/test_app_text.py).
+# The full entries and which level each source supports are in the pack (packs/<pack>/references.md, copied word for
+# word from the model's reference list). Numbers: once per source, in order of first appearance (L1 ... L10, each
+# lever's Sources column, then its footnotes); the same number everywhere. FOOTNOTE_SOURCES gives each Table 1
+# footnote's source by its short form, as the footnote cites it (checked against the footnote text in the tests).
 FOOTNOTE_SOURCES = {'⁸': ('Horup et al. 2025',), '⁹': ('OECD 2024',), '¹⁰': ('DCLG 2010',),
                     '¹¹': ('Kanafani et al. 2023',), '¹²': ('City of Oslo Climate Agency 2025',),
                     '¹³': ('IEA 2022', 'IEA 2023')}
 MARK = re.compile(r'[⁰¹²³⁴⁵⁶⁷⁸⁹]+')
+LEVEL_KEY = {'Reference': 'reference', 'Ambitious': 'ambitious', 'TL': 'tl'}
+
+
+def _md_table(text, heading):
+    part = text.split(heading, 1)[1].split('\n## ', 1)[0]
+    rows = [l for l in part.splitlines() if l.startswith('|')]
+    out = []
+    for l in rows[2:]:
+        out.append([c.strip() for c in l.strip().strip('|').split(' | ')])
+    return out
+
+
+@functools.lru_cache(maxsize=1)
+def pack_references():
+    """(entries {key: (short form, entry)}, levels {(lever, level): [keys]}) from packs/<pack>/references.md."""
+    import miletus.core  # noqa: F401
+    import _paths
+    path = os.path.join(os.path.dirname(_paths.DATA_DIR), 'references.md')
+    with open(path, encoding='utf-8') as f:
+        text = f.read()
+    entries = {k: (short, entry) for k, short, entry in _md_table(text, '## Entries')}
+    levels = {(L, lv): keys.split() for L, lv, keys, _ in _md_table(text, '## Sources of each level')}
+    return entries, levels
+
+
+def _keys_of(short):
+    """The entry keys of a short form (one short form can name two entries, e.g. 'IEA 2022')."""
+    keys = [k for k, (s, _) in pack_references()[0].items() if s == short]
+    if not keys:
+        raise KeyError(f'no reference entry for "{short}" in the pack (packs/<pack>/references.md)')
+    return keys
 
 
 def _lever_sources(L):
@@ -63,28 +95,47 @@ def _lever_sources(L):
 
 @functools.lru_cache(maxsize=1)
 def references():
-    """[source] in reference-number order (number = index + 1)."""
+    """[entry key] in reference-number order (number = index + 1)."""
     rows, _ = lever_table()
     out = []
     for L in rows:
         marks = MARK.findall(' '.join(rows[L][k] for k in ('reference', 'ambitious', 'tl')))
-        for src in _lever_sources(L) + [x for m in marks for x in FOOTNOTE_SOURCES.get(m, ())]:
-            if src not in out:
-                out.append(src)
+        shorts = _lever_sources(L) + [x for m in marks for x in FOOTNOTE_SOURCES.get(m, ())]
+        for k in [k for x in shorts for k in _keys_of(x)] + [k for (L2, _), ks in pack_references()[1].items()
+                                                              if L2 == L for k in ks]:
+            if k not in out:
+                out.append(k)
     return out
 
 
-def ref_no(source):
-    return references().index(source) + 1
+def reference_entries():
+    """[(number, full entry)] for the About page."""
+    e = pack_references()[0]
+    return [(i, e[k][1]) for i, k in enumerate(references(), 1)]
 
 
-def cite(sources):
-    return ' '.join(f'[{ref_no(x)}]' for x in dict.fromkeys(sources))
+def ref_no(key):
+    return references().index(key) + 1
 
 
-def value_with_refs(text):
-    """A Table 1 value with its footnote mark replaced by the numbered reference(s) of the footnote's source."""
-    return MARK.sub(lambda m: ' ' + cite(FOOTNOTE_SOURCES.get(m.group(0), ())), text).strip()
+def cite_keys(keys):
+    return ' '.join(f'[{n}]' for n in sorted({ref_no(k) for k in keys}))
+
+
+def cite(shorts):
+    return cite_keys([k for x in shorts for k in _keys_of(x)])
+
+
+def level_refs(L, level):
+    """'[n]' for the sources the pack names for this level (empty if none)."""
+    return cite_keys(pack_references()[1].get((L, level), []))
+
+
+def value_with_refs(L, level, text):
+    """A Table 1 value without its footnote mark, followed by the numbered references of its level."""
+    text = MARK.sub('', text).strip()
+    refs = level_refs(L, level)
+    return f'{text} {refs}' if refs else text
 
 
 def lever_refs(L):
@@ -93,8 +144,7 @@ def lever_refs(L):
 
 
 def lever_notes(L):
-    """[(levels, footnote text, refs)] for the footnoted values of a lever; a footnote shared by levels is given once
-    (levels 'Reference, Ambitious')."""
+    """[(levels, footnote text, refs)] for the footnoted values of a lever; a footnote shared by levels is given once."""
     rows, notes = lever_table()
     by = {}
     for k, name in (('reference', 'Reference'), ('ambitious', 'Ambitious'), ('tl', 'TL')):
@@ -136,6 +186,24 @@ def neutral(text):
     return text
 
 
+# ---------------------------------------------------------------- edition ----
+@functools.lru_cache(maxsize=1)
+def edition():
+    """(code, name) of the edition, from the active pack's settings ([edition] in packs/<pack>/settings.toml)."""
+    import miletus.core  # noqa: F401
+    import _pack
+    return _pack.get('edition.code'), _pack.get('edition.name')
+
+
+def edition_title():
+    return f'Miletus {edition()[0]}'
+
+
+def edition_line():
+    code, name = edition()
+    return f'Miletus {code} — the {name} edition of Miletus.'
+
+
 # ---------------------------------------------------------------- About ----
 ABOUT_WHAT = ('Miletus is an open platform to explore how much embodied carbon new housing in New Zealand will cause '
               'from 2026 to 2050, and how policy levers can bring it within a fair-share carbon budget. It runs the '
@@ -148,8 +216,8 @@ ABOUT_LINKS = (
      'https://github.com/GerasimosChristoforatos/Pathway-Paper'),
     ('Zenodo DOI: [placeholder]', None),
 )
-REFERENCES_NOTE = ('Sources of the lever levels, as cited in the lever table of the analysis, numbered in order of first '
-                   'appearance (L1 to L10). The same number marks the same source on every page.')
+REFERENCES_NOTE = ('The sources of the lever levels, numbered in order of first appearance (L1 to L10); the same number '
+                   'marks the same source on every page. Entries as in the model’s reference list (version 5.0.0).')
 LICENCE = 'Code: MIT licence. Data and outputs: CC BY 4.0.'
 ACKNOWLEDGEMENTS = ('The authors acknowledge funding from two sources: the New Zealand Ministry of Business, Innovation '
                     'and Employment, under the Āmiomio Aotearoa project – Circular Economy for the Wellbeing of New '
