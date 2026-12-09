@@ -183,9 +183,8 @@ page_results = ui.nav_panel(
                       col_widths=(6, 6)),
     ui.card(ui.card_header('Lever contributions'),
             ui.output_ui('contrib'),
-            ui.div(ui.input_action_button('shapley_go', 'Compute the exact Shapley split',
-                                          class_='btn-outline-dark btn-sm me-2'),
-                   ui.output_text('shapley_note', inline=True), class_='my-2'),
+            ui.div(ui.output_ui('shapley_btn', inline=True), ui.output_text('shapley_note', inline=True),
+                   class_='my-2'),
             ui.output_ui('shapley_out')),
     ui.card(ui.card_header('Downloads'),
             ui.div(ui.download_button('dl_results', 'Results (all fields, CSV)', class_='me-2 mb-1'),
@@ -332,7 +331,8 @@ def server(input, output, session):
         r = run(cfg)
         single = C.single_lever(cfg) if C.active_levers(cfg) else None
         wf = C.waterfall(cfg) if C.active_levers(cfg) else None
-        return dict(r=r, cfg=cfg, single=single, wf=wf, seconds=time.perf_counter() - t)
+        pre = C.precomputed_shapley(cfg)            # the Pathways and TL: precomputed, shown at once
+        return dict(r=r, cfg=cfg, single=single, wf=wf, shap_pre=pre, seconds=time.perf_counter() - t)
 
     @reactive.effect
     @reactive.event(input.run)
@@ -443,11 +443,22 @@ def server(input, output, session):
         return ui.layout_columns(ui.div(fig_html(CH.single_lever(res['single']))),
                                  ui.div(fig_html(CH.waterfall(res['wf']))), col_widths=(5, 7))
 
+    @render.ui
+    def shapley_btn():
+        res = need()
+        if res is None or res['single'] is None or res['shap_pre'] is not None:
+            return None
+        return ui.input_action_button('shapley_go', 'Compute the exact Shapley split',
+                                      class_='btn-outline-dark btn-sm me-2')
+
     @render.text
     def shapley_note():
         res = need()
         if res is None or res['single'] is None:
             return ''
+        if res['shap_pre'] is not None:
+            return ('Exact Shapley split, precomputed for this run (identical to the paper\'s shapley.csv). '
+                    'Order-free; the step-by-step chart depends on order.')
         n = C.shapley_run_count(res['cfg'])
         return f'{n:,} runs, about {max(1, round(n * 0.022))} s. Order-free; the step-by-step chart depends on order.'
 
@@ -465,6 +476,9 @@ def server(input, output, session):
     @render.ui
     def shapley_out():
         s = shap()
+        res = need()
+        if s is None and res is not None and res.get('shap_pre') is not None:
+            s = (res['shap_pre'], None)
         if s is None:
             return None
         df, secs = s
@@ -473,7 +487,7 @@ def server(input, output, session):
         rows += [ui.tags.tr(ui.tags.td(f'{x.player} {x.name}'), ui.tags.td(f'{x.reduction:,.0f}'),
                             ui.tags.td(f'{100 * x.share_of_total:.1f} %')) for x in d.itertuples()]
         return ui.div(fig_html(CH.shapley(df)), ui.tags.table(*rows, class_='table table-sm w-auto'),
-                      help_(f'Computed in {secs:.1f} s.'))
+                      help_('Precomputed offline.' if secs is None else f'Computed in {secs:.1f} s.'))
 
     @render.ui
     def table():
