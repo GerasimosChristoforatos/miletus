@@ -73,12 +73,13 @@ import layout
 # ============================================================
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))     # repository root: works from any directory
 import _paths  # noqa: E402
+import _pack  # noqa: E402  # MILETUS: country-pack settings
 DATA_DIR = _paths.DATA_DIR  # MILETUS: data root moved to the country pack (miletus/core/_paths.py)
 FILE_LCA = os.path.join(DATA_DIR, 'building_data.xlsx')   # one workbook, three sheets
-SHEET_LCA = '1'                          # materials x stages, absolute kg CO2e
+SHEET_LCA = _pack.get('building_factors.SHEET_LCA')  # MILETUS: value in packs/<pack>/settings.toml [building_factors]; paper: materials x stages, absolute kg CO2e
 FILE_CHARS = FILE_LCA
-SHEET_CHARS = '2'                        # GFA, occupancy load factor, footprint
-SHEET_SOILS = '3'                        # soil carbon by soil order
+SHEET_CHARS = _pack.get('building_factors.SHEET_CHARS')  # MILETUS: value in packs/<pack>/settings.toml [building_factors]; paper: GFA, occupancy load factor, footprint
+SHEET_SOILS = _pack.get('building_factors.SHEET_SOILS')  # MILETUS: value in packs/<pack>/settings.toml [building_factors]; paper: soil carbon by soil order
 
 OUT_DIR = layout.FACTORS     # outputs/data/factors/ (derived files; data/ holds inputs only)
 OUT_MATERIAL = os.path.join(OUT_DIR, 'factors_material.csv')
@@ -100,7 +101,7 @@ OUT_EVENTS_CLASS_BLD = os.path.join(OUT_DIR, 'factors_building_events_a13_class.
 # production class of an item in the chain files (author decision): the item class, except the imported
 # OTIS elevator (class OTHERS, apartments A_1 / A_2), an assembled product dominated by steel, kept apart so that L10
 # at TL can treat the whole item as steel (an upper bound of the reduction). Every other OTHERS item stays OTHERS.
-ELEVATOR_ITEM_PREFIX = 'Elevator (12 floors) - OTIS'
+ELEVATOR_ITEM_PREFIX = _pack.get('building_factors.ELEVATOR_ITEM_PREFIX')  # MILETUS: value in packs/<pack>/settings.toml [building_factors]
 ELEVATOR_CLASS = 'ELEVATOR (assembled, steel-dominated)'
 
 
@@ -324,16 +325,15 @@ OTHERS_LABEL = 'OTHERS'
 # Dwellings per case study, where a case is a block rather than one dwelling.
 # Used only to express design occupants per dwelling; everything else is an
 # intensity and therefore scale-invariant.
-DWELLINGS_PER_CASE = {'A_1': 63, 'A_2': 63, 'T_4': 6}
+DWELLINGS_PER_CASE = _pack.get('building_factors.DWELLINGS_PER_CASE')  # MILETUS: value in packs/<pack>/settings.toml [building_factors]
 
-TYPOLOGY_OF = {'A': 'Apartments', 'T': 'Townhouses', 'DD': 'Detached', 'SD': 'Detached'}
-SUBTYPE_OF = {'A': 'Apartment', 'T': 'Townhouse',
-              'DD': '2-storey Detached', 'SD': '1-storey Detached'}
+TYPOLOGY_OF = _pack.get('building_factors.TYPOLOGY_OF')  # MILETUS: value in packs/<pack>/settings.toml [building_factors]
+SUBTYPE_OF = _pack.get('building_factors.SUBTYPE_OF')  # MILETUS: value in packs/<pack>/settings.toml [building_factors]
 TYP_ORDER = ['Detached', 'Townhouses', 'Apartments']
 
 # L_w implied by the soil figures published with the case studies, kept only to
 # report the discrepancy with the soils sheet (which is the value used).
-PUBLISHED_SOIL_LW = 58.406
+PUBLISHED_SOIL_LW = _pack.get('building_factors.PUBLISHED_SOIL_LW')  # MILETUS: value in packs/<pack>/settings.toml [building_factors]
 
 
 # ============================================================

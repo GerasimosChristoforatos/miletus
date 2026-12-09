@@ -59,20 +59,19 @@ import pandas as pd
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 import _paths  # noqa: E402
+import _pack  # noqa: E402  # MILETUS: country-pack settings
 RAW = os.path.join(_paths.DATA_DIR, 'raw')  # MILETUS: data root moved to the country pack (miletus/core/_paths.py)
 DERIVED = os.path.join(_paths.DATA_DIR, 'derived')  # MILETUS: data root moved to the country pack (miletus/core/_paths.py)
-AGES = ('0-14 years', '15-39 years', '40-64 years', '65 years and over')
-GROUPS = ('0-14', '15-39', '40-64', '65+')                # the same four groups (census / ERP files)
-LAT = {'one': 'Person in one-person household', 'cpl': 'Partner in couple-without-children family',
-       'two': 'Partner/parent in two-parent family', 'opp': 'Parent in one-parent family',
-       'oth': 'Other living arrangement types', 'tot': 'Total people'}
-KNOTS = (2023, 2028, 2033, 2038, 2043, 2048)
-CENSUSES = (2013, 2018, 2023)
+AGES = _pack.get('household_headship.AGES')  # MILETUS: value in packs/<pack>/settings.toml [household_headship]
+GROUPS = _pack.get('household_headship.GROUPS')  # MILETUS: value in packs/<pack>/settings.toml [household_headship]; paper: the same four groups (census / ERP files)
+LAT = _pack.get('household_headship.LAT')  # MILETUS: value in packs/<pack>/settings.toml [household_headship]
+KNOTS = _pack.get('household_headship.KNOTS')  # MILETUS: value in packs/<pack>/settings.toml [household_headship]
+CENSUSES = _pack.get('household_headship.CENSUSES')  # MILETUS: value in packs/<pack>/settings.toml [household_headship]
 CHECK_TOL = 0.025         # POPPR 2023 rates against the Stats NZ household size of the same variant (A), every knot
 F_BAND = 0.05             # f_c within +/-5% of f_2013
 COMMON_BASIS_TOL = 0.02   # normalised 2023 rates, census vs projection base, 15-39 / 40-64 / 65+
 ONE_PERSON_TOL = 1e-3     # one-person people / one-person households - 1 (two tables, random rounding)
-BACKCHECK_YEARS = (1991, 1996, 2001, 2006)
+BACKCHECK_YEARS = _pack.get('household_headship.BACKCHECK_YEARS')  # MILETUS: value in packs/<pack>/settings.toml [household_headship]
 
 
 # ---------------------------------------------------------------- projection base (POPPR_FHH_008 / 010) ----

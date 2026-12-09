@@ -31,6 +31,7 @@ Notation (all per year, 2025..2050 forward; index 0 is 2025):
 """
 import numpy as np
 import pandas as pd
+import _pack  # noqa: E402  # MILETUS: country-pack settings
 
 
 # ============================================================
@@ -135,7 +136,7 @@ def window_rate(cal, start, end):
     return float(cal['net'].loc[start:end].sum() / cal['prev'].loc[start:end].sum())
 
 
-CENSUS_DAY_OF_YEAR = 64          # census nights fell on 4-7 March, 1986-2023; 5 March used
+CENSUS_DAY_OF_YEAR = _pack.get('engine.CENSUS_DAY_OF_YEAR')  # MILETUS: value in packs/<pack>/settings.toml [engine]; paper: census nights fell on 4-7 March, 1986-2023; 5 March used
 
 
 def census_interval_rates(stock, consents, completion, lag, day_of_year=CENSUS_DAY_OF_YEAR, uc=None):

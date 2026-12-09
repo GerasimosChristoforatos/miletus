@@ -74,6 +74,7 @@ import levers as LV  # noqa: E402
 import naming as N  # noqa: E402
 import runprofile  # noqa: E402
 import validation  # noqa: E402
+import _pack  # noqa: E402  # MILETUS: country-pack settings
 
 RAMP_ADOPTED = LV.ADOPTION_ADOPTED
 releases_dwellings = LV.releases_dwellings      # the one predicate of the re-occupation pool accounting
@@ -84,7 +85,7 @@ FILE_PB_RESULTS = layout.data('aesa/results.json')
 FILE_BOSS_RESULTS = layout.data('baseline/projection.json')
 RUN_MODE = runprofile.name()
 
-WINDOW = (2026, 2050)
+WINDOW = _pack.get('pathways.WINDOW')  # MILETUS: value in packs/<pack>/settings.toml [pathways]
 REFERENCE = 'REF'
 SCENARIOS = {'LOW': (N.SCENARIOS['LOW'], dict(REPLACEMENT_VARIANT='LOW')),
              'REF': (N.SCENARIOS['REF'], dict(REPLACEMENT_VARIANT='REF', REPLACEMENT_HALF_LIFE=10.0)),
@@ -95,9 +96,9 @@ GRID = np.round(np.arange(0.0, 1.0 + 1e-9, 0.05), 2)     # solution space: 0-100
 LAMBDA_GRID = np.round(np.arange(0.0, 1.0 + 1e-9, 0.1), 1)
 BRENTQ_XTOL = 1e-15
 M6 = 1e6
-REOCCUPATION_YEARS = (2027, 2050)   # (default start, end): the default start applies only when no projection year is
+REOCCUPATION_YEARS = _pack.get('pathways.REOCCUPATION_YEARS')  # MILETUS: value in packs/<pack>/settings.toml [pathways]; paper: (default start, end): the default start applies only when no projection year is
                                     # observed; run() passes start = observed_end + 1 (2028 with the 17-month lag)
-FIRST_LEVER_YEAR = 2027             # no vacancy-rate fall before it (2026 observed; levers.OBSERVED_YEAR + 1)
+FIRST_LEVER_YEAR = _pack.get('pathways.FIRST_LEVER_YEAR')  # MILETUS: value in packs/<pack>/settings.toml [pathways]; paper: no vacancy-rate fall before it (2026 observed; levers.OBSERVED_YEAR + 1)
 # TL surplus pooling: in a run that releases dwellings (releases_dwellings) the Reference's overbuild surplus (the positive
 #   market excess: the pipeline years and the fading gap) enters the re-occupation pool with the TL1 / TL2 releases
 #   (constant share of each year's positive need, availability constraint, carry-forward) instead of the logistic

@@ -51,6 +51,7 @@ import naming as N  # noqa: E402
 import validation  # noqa: E402
 
 import _paths  # noqa: E402
+import _pack  # noqa: E402  # MILETUS: country-pack settings
 DATA_DIR = _paths.DATA_DIR  # MILETUS: data root moved to the country pack (miletus/core/_paths.py)
 FILE_WPP = os.path.join(DATA_DIR, 'derived', 'wpp2024_population_median.csv')      # data/build_wpp.py
 FILE_WDI = os.path.join(DATA_DIR, 'derived', 'wdi_economies.csv')                  # data/build_wdi.py
@@ -96,18 +97,18 @@ SOURCE_PAIR = 'A'                  # primary (author decision); 'C' is the sensi
 # ---------------------------------------------------------------------------
 # 2. PERIOD, BASE YEAR, BASE WINDOW
 # ---------------------------------------------------------------------------
-T0 = 2025                          # base year of the population modifier (Horup Eq. 1)
-PB_YEARS = (2026, 2050)
-AR_BASE_WINDOW = (2016, 2025)      # mean annual sector impact, 10 years (manuscript)
-AR_BASE_WINDOW_SENS = (2021, 2025)  # 5 years, as Horup et al. (2025) (2017-2021)
+T0 = _pack.get('boundaries.T0')  # MILETUS: value in packs/<pack>/settings.toml [boundaries]; paper: base year of the population modifier (Horup Eq. 1)
+PB_YEARS = _pack.get('boundaries.PB_YEARS')  # MILETUS: value in packs/<pack>/settings.toml [boundaries]
+AR_BASE_WINDOW = _pack.get('boundaries.AR_BASE_WINDOW')  # MILETUS: value in packs/<pack>/settings.toml [boundaries]; paper: mean annual sector impact, 10 years (manuscript)
+AR_BASE_WINDOW_SENS = _pack.get('boundaries.AR_BASE_WINDOW_SENS')  # MILETUS: value in packs/<pack>/settings.toml [boundaries]; paper: 5 years, as Horup et al. (2025) (2017-2021)
 # Longer AR base windows (sensitivity rows; the 20-year one also as a non-adopted MC band).
 # The history is consistent with the projection scope from 1992: consents by typology,
 # retirement-village units and census-interval net replacement rates start in 1991, and
 # the soil convention needs the previous year's stock (from 1991). Limitations: in
 # 1996-2000 the census-interval net rate is negative, so soil applies to all floor area;
 # pre-2013 vacancy rests on the estimated empty share; 2006-2025 includes the 2008-12 trough.
-HIST_START = 1992
-AR_BASE_WINDOW_20 = (2006, 2025)    # 20 years
+HIST_START = _pack.get('boundaries.HIST_START')  # MILETUS: value in packs/<pack>/settings.toml [boundaries]
+AR_BASE_WINDOW_20 = _pack.get('boundaries.AR_BASE_WINDOW_20')  # MILETUS: value in packs/<pack>/settings.toml [boundaries]; paper: 20 years
 AR_BASE_WINDOW_FULL = (HIST_START, 2025)   # the full consistent history (34 years)
 # Historical soil convention = the projection's (engine.forward, soil_on_replacement
 # False): soil only on floor area that is not net replacement. Net replacement in
@@ -201,19 +202,18 @@ def ar_base_rule(key):
 # ---------------------------------------------------------------------------
 # 3. ABILITY TO PAY: GDP PER CAPITA AND SECTOR SHARE
 # ---------------------------------------------------------------------------
-GDP_MEASURE = 'NY.GDP.PCAP.PP.KD'  # WDI, PPP constant 2021 international $ (primary)
-GDP_MEASURE_SENS = 'NY.GDP.PCAP.CD'  # WDI, current US$ (sensitivity; the only USD per-capita
+GDP_MEASURE = _pack.get('boundaries.GDP_MEASURE')  # MILETUS: value in packs/<pack>/settings.toml [boundaries]; paper: WDI, PPP constant 2021 international $ (primary)
+GDP_MEASURE_SENS = _pack.get('boundaries.GDP_MEASURE_SENS')  # MILETUS: value in packs/<pack>/settings.toml [boundaries]; paper: WDI, current US$ (sensitivity; the only USD per-capita
 #                                      measure in hand; Hjalsted et al. state 'USD/cap', World Bank 2019)
 WDI_COVERAGE_MIN = 0.98            # base year b = latest year in which the economies reporting
 #                                    GDP_MEASURE hold >= this share of the population of all WDI
 #                                    economies (author decision; 0.99 is never reached)
-ALPHA_CHECK_YEAR = 2017            # Hjalsted et al. (2021) SI p. S-1: alpha = 0.243 for 2017
-ALPHA_HJALSTED_2017 = 0.243
-SSEC_WINDOW = (2016, 2025)         # 10-year annual averages (manuscript, sheet 2.Equalitarian F2:F4)
+ALPHA_CHECK_YEAR = _pack.get('boundaries.ALPHA_CHECK_YEAR')  # MILETUS: value in packs/<pack>/settings.toml [boundaries]; paper: Hjalsted et al. (2021) SI p. S-1: alpha = 0.243 for 2017
+ALPHA_HJALSTED_2017 = _pack.get('boundaries.ALPHA_HJALSTED_2017')  # MILETUS: value in packs/<pack>/settings.toml [boundaries]
+SSEC_WINDOW = _pack.get('boundaries.SSEC_WINDOW')  # MILETUS: value in packs/<pack>/settings.toml [boundaries]; paper: 10-year annual averages (manuscript, sheet 2.Equalitarian F2:F4)
 SSEC_FCE_SHARE = 'mean_of_ratios'  # FCE/GDP: mean of the 40 quarterly ratios (manuscript);
 #                                    'ratio_of_sums' is the sensitivity
-SSEC_VALUE_COLUMNS = ('Value - Value/Detached', 'Value - Value/Townhouses',
-                      'Value - Value/Apartments')   # retirement villages excluded (model scope)
+SSEC_VALUE_COLUMNS = _pack.get('boundaries.SSEC_VALUE_COLUMNS')  # MILETUS: value in packs/<pack>/settings.toml [boundaries]; paper: retirement villages excluded (model scope)
 
 # ---------------------------------------------------------------------------
 # 4. POPULATION
@@ -221,7 +221,7 @@ SSEC_VALUE_COLUMNS = ('Value - Value/Detached', 'Value - Value/Townhouses',
 # World: WPP 2024 probabilistic median (1 July). NZ: the model's own paths
 # (central and per Monte Carlo draw). Dating: model year t is 31 December, so a
 # mid-year series is dated at t as the mean of mid-year t and mid-year t+1.
-POP_NZ_SOURCE = 'model'            # sensitivities: 'statsnz_median' (raw Stats NZ 2024-base
+POP_NZ_SOURCE = _pack.get('boundaries.POP_NZ_SOURCE')  # MILETUS: value in packs/<pack>/settings.toml [boundaries]; paper: sensitivities: 'statsnz_median' (raw Stats NZ 2024-base
 #                                    median at 30 June, PCHIP on level as MonteCarlo.py does for
 #                                    the published percentiles), 'wpp_median' (WPP 2024, NZ row)
 
