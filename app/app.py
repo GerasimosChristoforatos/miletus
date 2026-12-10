@@ -366,6 +366,7 @@ page_model = ui.nav_panel(
 page_results = ui.nav_panel(
     'Results',
     ui.div(
+        ui.output_ui('stale_note'),
         ui.div(ui.div(ui.output_ui('verdict_ui'), class_='flex-grow-1'),
                ui.div(ui.input_action_button('share_btn', 'Share link', class_='btn-sm btn-outline-secondary me-1'),
                       ui.input_action_button('save_btn', 'Save this run', class_='btn-sm btn-outline-secondary'),
@@ -587,6 +588,34 @@ def server(input, output, session):
                 return M.validation_message(e)
             return str(e)
 
+    @reactive.calc
+    def settings_now():
+        """The settings the Model page shows now, as a RunConfig (a text: they cannot be run as they are)."""
+        up = upload()
+        try:
+            return RunConfig(**M.config_from_inputs(inputs(), lam_override(),
+                                                    None if up is None or 'error' in up else up['values']))
+        except ValueError:
+            return 'invalid'
+
+    def same_settings(a, b):
+        """Every model setting and the reporting window equal (content.settings_key: the levers by level)."""
+        return (isinstance(a, RunConfig) and isinstance(b, RunConfig) and a.window_end == b.window_end
+                and T.settings_key(a) == T.settings_key(b))
+
+    @reactive.calc
+    def stale():
+        """The Model page settings differ from those of the run shown."""
+        res = need()
+        return res is not None and not same_settings(settings_now(), res['cfg'])
+
+    @render.ui
+    def stale_note():
+        if not stale():
+            return None
+        return ui.div('Settings have changed since this run. Press Run on the Model page to update.',
+                      class_='alert alert-warning py-2 small mb-2', role='status')
+
     def scenario_config(key):
         """A published scenario with every setting reset to it; the reporting window (a reporting choice, not a
         setting of the scenario) is kept."""
@@ -780,6 +809,8 @@ def server(input, output, session):
             return ui.span('Running…', class_='run-summary text-muted')
         if 'error' in res:
             return ui.span('Not run: ' + res['error'], class_='run-summary text-danger')
+        if stale():                                   # a setting changed since: the message no longer holds
+            return None
         return ui.span('Run complete — ', ui.input_action_link('goto_results', 'see Results'),
                        ui.span(f'  ({res["seconds"]:.2f} s)', class_='text-muted small'), class_='run-summary')
 

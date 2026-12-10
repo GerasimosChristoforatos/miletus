@@ -56,3 +56,16 @@ def test_settings_rows():
 def test_page_has_the_settings_card_and_name():
     html = str(A.app_ui)
     assert 'id="settings_all"' in html and 'Settings of this run' in html
+
+
+def test_settings_loaded_on_the_model_page_read_back_as_the_same_run():
+    """The Results note 'Settings have changed since this run' compares the Model page's settings with the run's:
+    a published scenario (or a custom run, or a link) loaded onto the page must read back as the same settings."""
+    import mapping as M
+    cfgs = [T.scenario_config(k, w) for k in ('reference', 'moderate', 'ambitious', 'tl') for w in (2035, 2050)]
+    cfgs += [RunConfig(levers={'L3': {'tl_share': 0.4}, 'L2': 0.3}, ramp=2040, overbuild_absorption='never',
+                       completion_rate=0.9, budget='AtP', window_end=2040)]
+    for cfg in cfgs:
+        vals, lam = M.inputs_from_config(cfg)
+        back = RunConfig(**M.config_from_inputs({i: vals.get(i) for i in M.INPUTS}, lam, None))
+        assert back.window_end == cfg.window_end and T.settings_key(back) == T.settings_key(cfg), cfg
