@@ -80,6 +80,8 @@ ALL_LEVERS = {'all_reference': 'reference', 'all_moderate': 'moderate', 'all_amb
 ANALYTICS = os.environ.get('MILETUS_ANALYTICS', 'on').strip().lower() not in ('off', '0', 'false', 'no')
 GC_ENDPOINT = 'https://gerasimos.goatcounter.com/count'
 GC_SCRIPT = '//gc.zgo.at/count.js'
+# Pause after this many minutes without input (closes the session, so an idle page keeps no server awake); 0: never.
+IDLE_MINUTES = float(os.environ.get('MILETUS_IDLE_MINUTES', '3'))
 ONDEMAND_MC = os.environ.get('MILETUS_ONDEMAND_MC', 'on').strip().lower() not in ('off', '0', 'false', 'no')
 # Hosted (MILETUS_ONDEMAND_MC=off): no button and no queue; where no precomputed band exists, this note.
 ONDEMAND_OFF_TEXT = ('Uncertainty band not available for this combination. Published scenarios and single-lever '
@@ -600,6 +602,35 @@ $(document).on('click', 'a.shiny-download-link', function() {
   mToast((/csv/i.test(name) ? 'CSV download started: ' : 'Download started: ') + name);
   if (/csv/i.test(name)) mTrack('csv-downloaded-' + (this.id || 'file').replace(/^dl_/, ''), 'CSV downloaded: ' + name, true);
 });
+// pause: after IDLE minutes without input the session closes (nothing keeps the server awake); the same light
+// overlay replaces Shiny's grey screen when the server closes the connection (timeout, redeploy). A click reloads:
+// the page address holds the settings. Saved runs live in the closed session: the overlay says so.
+(function() {
+  const IDLE_MS = __IDLE_MINUTES__ * 60000;
+  let last = Date.now(), paused = false, saved = 0;
+  ['mousemove', 'mousedown', 'keydown', 'wheel', 'scroll', 'touchstart', 'input'].forEach(function(ev) {
+    document.addEventListener(ev, function() { last = Date.now(); }, {passive: true, capture: true});
+  });
+  Shiny.addCustomMessageHandler('saved_count', function(n) { saved = n; });
+  function pause() {
+    if (paused) return; paused = true;
+    const o = document.createElement('div'); o.id = 'pause-overlay';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pause-card';
+    b.textContent = 'Paused to save resources — click to continue';
+    o.appendChild(b);
+    if (saved > 0) { const n = document.createElement('p'); n.className = 'pause-note';
+      n.textContent = 'Your ' + (saved === 1 ? 'saved run' : saved + ' saved runs') +
+                      ' for Compare cannot be restored; the current settings will be.'; o.appendChild(n); }
+    o.addEventListener('click', function() { location.reload(); });
+    document.body.appendChild(o); b.focus();
+  }
+  $(document).on('shiny:disconnected', pause);
+  if (IDLE_MS > 0) setInterval(function() {
+    if (paused) return;
+    if (document.getElementById('mc_cancel')) { last = Date.now(); return; }     // an uncertainty run goes on
+    if (Date.now() - last >= IDLE_MS) { pause(); try { Shiny.shinyapp.$socket.close(); } catch (e) {} }
+  }, 5000);
+})();
 Shiny.addCustomMessageHandler('set_url', function(s) {
   const url = s ? (location.pathname + '?s=' + s) : location.pathname;
   history.replaceState(null, '', url);
@@ -618,7 +649,7 @@ app_ui = ui.page_navbar(
                                       ui.tags.link(rel='icon', type='image/png', sizes='32x32', href=asset('www/favicon-32.png')),
                                       ui.tags.link(rel='apple-touch-icon', sizes='180x180',
                                                    href=asset('www/apple-touch-icon.png')),
-                                      ui.tags.script(src=f'plotly/plotly.min.js?v={plotly.__version__}'), ui.tags.script(JS),
+                                      ui.tags.script(src=f'plotly/plotly.min.js?v={plotly.__version__}'), ui.tags.script(JS.replace('__IDLE_MINUTES__', repr(IDLE_MINUTES))),
                                       ui.tags.script(src=GC_SCRIPT, async_=True, **{'data-goatcounter': GC_ENDPOINT})
                                       if ANALYTICS else None)),
     footer=ui.TagList(FOOTER, ui.div(ui.img(src=asset(LOGO), alt='', class_='loading-logo'),
@@ -963,9 +994,20 @@ def server(input, output, session):
 
     @reactive.effect
     async def _url():
-        res = need()
-        if res is not None:
-            await session.send_custom_message('set_url', SH.encode(res['cfg']))
+        """The page address always holds the Model page settings (the share-link encoding), so that a reload after a
+        pause or a lost connection restores them. Settings that cannot be run as they are leave it unchanged."""
+        cfg = settings_now()
+        if not isinstance(cfg, RunConfig):
+            res = need()
+            if res is None:
+                return
+            cfg = res['cfg']
+        await session.send_custom_message('set_url', SH.encode(cfg))
+
+    @reactive.effect
+    async def _saved_count():
+        """The page is told how many runs are saved: they live in this session and cannot come back after a pause."""
+        await session.send_custom_message('saved_count', len(saved()))
 
     def band_of(res):
         return select_band(res['r'], res['cfg'], ondemand().get(MC.draws_key(res['cfg'])))

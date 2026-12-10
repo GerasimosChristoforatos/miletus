@@ -134,6 +134,7 @@ Settings to choose in the content settings:
 - **Max worker processes:** each worker process needs about 0.25 GiB. On the 1 GB plan, 2 workers fit (about 0.5 GiB together); they keep pages responsive while one session computes, but share the one CPU. With 4 GB, keep it at 4 or fewer, so that the one uncertainty run (about 2.3 GB) always fits beside them. The default is 10.
 - The queue keeps its files in the system temporary folder. To use another folder, set `MILETUS_QUEUE_DIR`.
 - **Visit counts:** the app counts anonymous visits and feature use with GoatCounter (site `gerasimos`; no cookies, no personal data; see About, Privacy). To turn this off, for example on a fork or a test server, set `MILETUS_ANALYTICS=off`. Visits from localhost are never counted.
+- **Pause when idle:** after 3 minutes without input the page closes its session and shows "Paused to save resources — click to continue". With no session open, Posit stops the app after its idle timeout (5 s), so an open but unused tab costs no awake time. The same overlay replaces the grey screen when the server closes the connection (timeout, redeploy). A click reloads the page: the page address always holds the current settings, in the share-link encoding. Saved runs for Compare live in the session and are not restored; the overlay says so. Set `MILETUS_IDLE_MINUTES` to change the 3 minutes; 0 turns the pause off.
 
 The app shows no Python error text to users. Errors go to the server log.
 

@@ -165,6 +165,10 @@ defaults:
         .used-up { font-size: 1.5rem; font-weight: 600; line-height: 1.25; }
         .used-up-key { font-size: 0.85rem; font-weight: 500; color: #595959; display: inline-block; min-width: 2.8rem; }
         .ref-item { border-top: 1px solid #dee2e6; padding: 0.5rem 0; }
+        #shiny-disconnected-overlay { display: none !important; }
+        #pause-overlay { position: fixed; inset: 0; z-index: 3000; background: rgba(255,255,255,0.82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; cursor: pointer; }
+        #pause-overlay .pause-card { background: #FFFFFF; color: #1A1A1A; border: 1px solid #E0E0E0; border-radius: 0.6rem; padding: 1rem 1.5rem; font-size: 1.05rem; font-weight: 600; box-shadow: 0 6px 24px rgba(0,0,0,0.12); }
+        #pause-overlay .pause-note { color: #595959; font-size: 0.9rem; margin: 0; max-width: 90vw; text-align: center; }
         #toasts { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); z-index: 2000; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; pointer-events: none; max-width: 92vw; }
         .m-toast { background: #1B2A4A; color: #FFFFFF; padding: 0.55rem 1rem; border-radius: 0.5rem; font-size: 0.9rem; box-shadow: 0 4px 14px rgba(0,0,0,0.18); opacity: 1; transition: opacity 0.5s ease; }
         .m-toast.fade-out { opacity: 0; }
