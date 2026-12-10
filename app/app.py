@@ -39,6 +39,7 @@ from miletus import budget_file as BFILE                        # noqa: E402
 from miletus import share as SH                                 # noqa: E402
 from miletus import window as W                                 # noqa: E402
 from miletus import more_results as MR                          # noqa: E402
+from miletus import __version__ as MILETUS_VERSION              # noqa: E402
 from miletus import views as V                                  # noqa: E402
 from miletus.config import (ABSORPTION_END_MAX, ABSORPTION_END_MIN, BLEND_LEVERS, COMPLETION_LAG_MAX, COMPLETION_LAG_MIN, COMPLETION_RATE_MAX, COMPLETION_RATE_MIN,  # noqa: E402
                             CONST_RATE_MAX_PCT, CONST_RATE_MIN_PCT, LEVERS, MULTIPLIER_MAX, MULTIPLIER_MIN,
@@ -470,6 +471,15 @@ page_about = panel(
         ui.p(T.ABOUT_WHAT),
         ui.h5('Based on'),
         ui.p(T.BASED_ON[0].upper() + T.BASED_ON[1:]),
+        ui.h5('How Miletus works'),
+        *[ui.p(ui.strong(h + '. '), t) for h, t in T.HOW_IT_WORKS],
+        ui.p(ui.a(T.PAPER_LINK[0], href=T.PAPER_LINK[1], target='_blank', rel='noopener')),
+        ui.h5('What’s new'),
+        ui.div(ui.markdown(T.changelog()), class_='changelog'),
+        ui.h5('Feedback'),
+        ui.p(ui.a(T.FEEDBACK[0], href=T.FEEDBACK[1], target='_blank', rel='noopener')),
+        ui.h5('Privacy'),
+        ui.p(T.PRIVACY),
         ui.h5('Links'),
         ui.tags.ul(*[ui.tags.li(ui.a(lab, href=url, target='_blank', rel='noopener') if url else lab)
                      for lab, url in T.ABOUT_LINKS]),
@@ -930,7 +940,7 @@ def server(input, output, session):
         m = REC.PAPER
         return ui.tags.ul(
             ui.tags.li(f'Model: {m["repository"]} version {m["version"]}, commit {m["commit"][:7]}.'),
-            ui.tags.li(f'Miletus: commit {REC.miletus_version()[:7]}'
+            ui.tags.li(f'Miletus: version {MILETUS_VERSION}, commit {REC.miletus_version()[:7]}'
                        + (' (local changes)' if 'local changes' in REC.miletus_version() else '') + '.'),
             ui.tags.li(f'Data: pack {REC._paths.PACK}, frozen {REC.DATA_FROZEN}, SHA-256 {REC.data_sha256()[:12]}…'))
 

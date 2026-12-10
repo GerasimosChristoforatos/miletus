@@ -12,6 +12,7 @@ from decimal import Decimal
 
 import pandas as pd
 
+import miletus
 import miletus.core  # noqa: F401
 import _paths
 import runprofile
@@ -92,7 +93,7 @@ def _run_record(r: RunResult) -> dict:
         created_utc=_dt.datetime.now(_dt.timezone.utc).isoformat(timespec='seconds'),
         run_label=r.run_label,
         settings=settings(r.config),
-        model=dict(paper=PAPER, miletus=miletus_version()),
+        model=dict(paper=PAPER, miletus=miletus_version(), miletus_release=miletus.__version__),
         data=dict(pack=_paths.PACK, frozen=DATA_FROZEN,
                   sha256=data_sha256()),
         flags=r.flags,
