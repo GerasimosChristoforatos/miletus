@@ -1,0 +1,166 @@
+# Miletus look (brand.yml, read by shiny.ui.Theme.from_brand in app/app.py). Every colour, font and style rule of the
+# pages is here. Data colours: the published palette (app/palette.toml), copied below with the prefix "<section>-";
+# tests/test_brand.py checks they equal palette.toml. Charts read palette.toml itself (app/charts.py).
+meta:
+  name: Miletus
+  link:
+    github: https://github.com/GerasimosChristoforatos/miletus
+
+logo:
+  images:
+    wordmark: www/logo.svg        # placeholder; replace the file to change the logo (nothing else changes)
+    icon: www/favicon.svg         # placeholder favicon
+  small: icon
+  medium: wordmark
+
+color:
+  palette:
+    # neutrals (the fixed neutrals of the published figures) and the one accent
+    ink: "#1A1A1A"
+    muted: "#595959"              # secondary text: 7.0:1 on white (WCAG AA needs 4.5:1)
+    axis-grey: "#6E6E6E"
+    grid: "#E0E0E0"
+    surface: "#F7F7F7"
+    white: "#FFFFFF"
+    accent: "#1F4E79"             # the one accent: buttons, links, active tab (8.6:1 on white)
+    demand-bands-population-growth: "#3D2B56"
+    demand-bands-household-size-change: "#F5D25C"
+    demand-bands-extra-space: "#E8873A"
+    demand-bands-vacancy: "#C06B96"
+    demand-bands-net-replacement: "#D3ADD7"
+    demand-bands-market-balance: "#8C3363"
+    demand-bands-maintenance: "#A6A6A6"
+    materials-timber: "#82A63F"
+    materials-steel: "#2F6B66"
+    materials-concrete: "#B0CBAA"
+    materials-plastics-paint: "#45B5AA"
+    materials-plasterboard: "#E1EAB3"
+    materials-others: "#474747"
+    materials-soil-carbon-loss: "#8C6A4A"
+    life-cycle-stages-a1-a3: "#672327"
+    life-cycle-stages-a4-a5: "#EFBF9F"
+    life-cycle-stages-soil-carbon-loss: "#8C6A4A"
+    life-cycle-stages-maintenance: "#A6A6A6"
+    life-cycle-stages-committed-b2-b4: "#A6A6A6"
+    life-cycle-stages-committed-c1-c4: "#D0D0D0"
+    runs-reference: "#969696"
+    runs-moderate: "#F2D883"
+    runs-ambitious: "#ECA75A"
+    runs-theoretical-limit: "#A7BB95"
+    strategies-avoid: "#C16131"
+    strategies-switch: "#8E5B7E"
+    strategies-improve: "#8197BC"
+    boundaries-acquired-rights: "#C9483F"
+    boundaries-ability-to-pay: "#6E2323"
+    boundary-zones-within-both: "#B9D5E3"
+    boundary-zones-within-ar-only: "#DDEBF1"
+    one-at-a-time-low-end: "#9CC3E6"
+    one-at-a-time-high-end: "#1F3A68"
+    one-at-a-time-single-alternative: "#707070"
+    components-new-households: "#97AEB1"
+    components-retirement-villages: "#DCDCDC"
+    components-overbuild-absorbed: "#431E25"
+    components-released-tl: "#95C283"
+    typologies-detached: "#DFA538"
+    typologies-townhouses: "#4A6192"
+    typologies-apartments: "#AA7C9D"
+    replacement-variants-low: "#B5B5B5"
+    replacement-variants-high: "#6E6E6E"
+    replacement-variants-very-high: "#1F1F1F"
+    sensitivity-indices-total-effect: "#4D4D4D"
+    sensitivity-indices-first-order-effect: "#B3B3B3"
+    census-markers-census-empty: "#C2571A"
+    census-markers-observed-total: "#BDBDBD"
+    lag-variants-zero-lag: "#C2571A"
+    lag-variants-lag-17-months: "#1F5FA8"
+    validation-model-check: "#BDBDBD"
+    highlights-model-path-years: "#C2571A"
+    highlights-release-binds: "#D7191C"
+  foreground: ink
+  background: white
+  primary: accent
+  secondary: muted
+  light: surface
+  dark: ink
+
+typography:
+  fonts:
+    - family: Inter
+      source: file
+      files:
+        - path: www/fonts/Inter-Regular.woff2
+          weight: 400
+          style: normal
+        - path: www/fonts/Inter-Italic.woff2
+          weight: 400
+          style: italic
+        - path: www/fonts/Inter-SemiBold.woff2
+          weight: 600
+          style: normal
+        - path: www/fonts/Inter-Bold.woff2
+          weight: 700
+          style: normal
+  base:
+    family: Inter
+    size: 1rem
+    line-height: 1.5
+    weight: 400
+  headings:
+    family: Inter
+    weight: 600
+    line-height: 1.25
+    color: ink
+  link:
+    color: accent
+    decoration: underline
+
+defaults:
+  bootstrap:
+    defaults:
+      spacer: 1rem                       # 8 px grid: spacings are multiples of 0.5rem
+      border-color: "#E0E0E0"
+      border-radius: 0.375rem
+      card-border-color: "#E0E0E0"
+      card-cap-bg: "#FFFFFF"
+      card-cap-padding-y: 0.75rem
+      card-spacer-y: 1rem
+      card-spacer-x: 1rem
+      box-shadow: none
+      box-shadow-sm: none
+      enable-shadows: false
+      navbar-padding-y: 0.5rem
+      font-size-sm: 0.875rem
+      small-font-size: 0.85rem
+      text-muted: "#595959"
+      input-btn-padding-y: 0.5rem
+      input-btn-padding-x: 1rem
+  shiny:
+    theme:
+      preset: bootstrap                  # plain Bootstrap: no web-font import (the Shiny preset loads Open Sans from Google)
+      rules: |
+        body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+        body { font-feature-settings: "tnum" 1, "lnum" 1; font-variant-numeric: tabular-nums lining-nums; }
+        .js-plotly-plot text { font-variant-numeric: tabular-nums; }
+        .navbar-brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+        .edition-code { font-size: 1.125rem; font-weight: 600; color: #1A1A1A; }
+        .references p { margin-bottom: 0.25rem; }
+        .badge-beta { font-size: 0.75rem; font-weight: 600; color: #595959; border: 1px solid #E0E0E0;
+                      border-radius: 0.25rem; padding: 0 0.375rem; }
+        .navbar-brand img { height: 32px; width: auto; }
+        .card { box-shadow: none !important; border: 1px solid $card-border-color; margin-bottom: 1.5rem; }
+        .bslib-card { --bslib-card-box-shadow: none; }
+        .card-header { font-weight: 600; background: #FFFFFF; }
+        .text-muted, .help-text, .form-text { color: #595959 !important; }
+        .help-text, .form-text, .small, small { font-size: 0.85rem; }
+        .text-block { max-width: 70ch; }
+        .text-block p, .text-block li, .container p, .verdict { max-width: 70ch; }
+        .bslib-value-box .value-box-value { font-size: 2rem; font-weight: 600; line-height: 1.2; }
+        .bslib-value-box .value-box-title { font-size: 0.85rem; color: #595959; text-transform: none; }
+        .bslib-value-box { border: 1px solid #E0E0E0; box-shadow: none !important; }
+        .run-bar { position: sticky; top: 0; z-index: 1020; background: #FFFFFF; border-bottom: 1px solid #E0E0E0;
+                    padding: 0.5rem 0; }
+        .run-summary { font-size: 0.95rem; }
+        .verdict { font-size: 1.125rem; line-height: 1.5; }
+        .flag { margin-bottom: 0.5rem; }
+        .lever-levels td { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+        .alert { box-shadow: none; }

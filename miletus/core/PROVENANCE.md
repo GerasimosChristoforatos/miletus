@@ -24,5 +24,6 @@ shows every Miletus change. Each change is marked in the code with `# MILETUS:`.
 | 2026-12-09 | `projection.py` | D15: `REPLACEMENT_VARIANT = 'CONST'` with `REPLACEMENT_CONST_RATE` calls the paper's `'LOW'` branch of `engine.replacement_path` with the user's rate | none: the paper variants take the unchanged line (byte lock) |
 | 2026-12-09 | `levers.py` `ramp_named` | accepts `byYYYY` for any end year, built with the paper's `adoption_window` | none: by2030 / by2035 / by2045 unchanged |
 | 2026-12-09 | `pathways_mc.py`, `mcstats.py` | copied later (Step 2, commit "Copy pathways_mc.py and mcstats.py unchanged ..."), then the three-line provenance header; no code change | none: the offline build reproduces the paper's published `pathways/montecarlo_*` files byte for byte (D16) |
+| 2026-12-09 | `levers.py` (new `Blend`, `_mix`; `lam_of`, `active`, `native`, `l9_cut`, `inputs` L1 and L10, `label`) | D21: a custom level between the Reference and TL, Reference + s (TL − Reference) on the yearly inputs | none: only reached with a `Blend` level; s = 1 equals the TL run bit for bit (`tests/test_blend.py`), byte and λ-sweep locks |
 
 Added by Miletus (not paper code): `__init__.py`, `_paths.py`, `_pack.py`, this file.

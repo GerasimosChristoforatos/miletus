@@ -75,3 +75,39 @@ Shapley split of every multi-lever menu run (deterministic, `contributions.shapl
 the paper's (D19). `RunResult.mc_band` and `flags.mc_band_run` keep their meaning: the paper's band only. The first menu build (workflow run 48274436660) holds 123 Monte Carlo runs and 33 Shapley splits in 0.54 MB, from
 28.9 job-minutes in four parallel jobs; the three ramp parts ran on AVX-512 (paper check identical) and the Shapley
 part did not (paper check within 1.6e-15 relative, as D18 expects).
+
+## D21. Custom lever level: Reference to Theoretical Limit
+
+The named levels stay exactly as published: Reference, Moderate, Ambitious and TL, and the four named settings keep
+their share-link encoding. A custom level is now one share s of the way from the Reference (s = 0) to the
+Theoretical Limit (s = 1), instead of the paper's λ from the Reference to Ambitious. Each year's lever inputs are
+Reference + s × (TL − Reference), formed in `levers.py` (marked `# MILETUS: D21`) at the same place the paper's λ
+forms Reference + λ × (Ambitious − Reference): `levers.native` for the one-number and by-typology levers, the L9
+A4–A5 cut, the household-size target S(y) for L1, and the yearly quantities q, m and the class correction for L10
+(whose chain is bilinear, so the inputs, not the chain's outputs, are mixed). λ itself is kept in the core and the
+λ-sweep lock passes. Checks (tests/test_blend.py): for every lever that takes a blend, s = 1 reproduces that lever's
+TL single-lever run bit for bit (all numeric metrics and the annual table), s = 0 is the Reference, and a run at
+s = 0.5 lies between the two. L1 to L10 except L2 take a blend. L2 (vacancy) does not: at TL the vacant stock is
+re-occupied through its own pool (`levers.releases_dwellings`, `pathways.run`), which no intermediate value switches
+on, so s = 1 would not be the TL run (21,291 vs 21,622 kt); L2 keeps the Reference-to-Ambitious λ and says why. One
+property is inherited from the paper and stated, not changed: for L6 any level above zero already acts in years
+whose own replacement share is below the Reference share, so a very small s gives −19.9 kt, exactly as the paper's
+own very small λ does. Typed values for L3, L6 and L7 convert to s (and for L2 to λ) and back exactly; values outside
+Reference–TL (Reference–Ambitious for L2) are refused, never replaced. Runs with 0 < s < 1 are labelled
+"Exploratory setting"; s = 0 and s = 1 are the Reference and the TL run and keep their validated label. The
+on-demand uncertainty band is allowed for a blend (the draws leave lever levels free, D20); checked for L3 at 0.25
+and for L1 with L10 at 0.5. Share links carry s (`{"tl_share": s}`).
+
+## D22. Edition and references from the country pack
+
+The app names its edition from the pack (`[edition]` in `packs/<pack>/settings.toml`: code "NZ", name "New Zealand"),
+so a later pack plugs in the same way; there is no country selector while there is one pack. The references are the
+model's own list, `docs/REFERENCES.md` at tag `model_v5.0.0` (commit f8d21fb, the commit Miletus copies; identical on
+branch `release/model-v5.0.0`), kept unchanged as `packs/nz/REFERENCES_model_v5.0.0.md` (outside `data/`, so the data
+SHA-256 of the run record does not change). `packs/nz/references.md` selects the 17 entries the lever table cites,
+word for word (tested), and states which level each source supports, quoting its basis (Table 1, a footnote or the
+reference list); a value gets its own [n] only where that basis exists. Three points are recorded, not resolved:
+Table 1's "IEA 2022" names two entries of the list (both cited for L10 at TL; both are listed); footnote 12 cites
+"City of Oslo 2025" while its content (85 % of municipal site work) and Table 1's Sources column are the City of Oslo
+Climate Agency (2025) report, which is used; the census entry of the list names L2 only, and is also used for the
+census basis of L1 at TL ("censuses 2013–2023").

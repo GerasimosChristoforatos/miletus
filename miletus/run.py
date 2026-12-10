@@ -58,6 +58,10 @@ class RunResult:
     bands: pd.DataFrame | None = None  # floor area and carbon 2026-2050 by in-scope demand band (pathways/bands.csv)
     bands_annual: pd.DataFrame | None = None   # the same by year (pathways/bands_annual.csv)
     seconds: float = 0.0
+    # 'validated' (one of the published runs, every other option at its default) or 'exploratory', with the reasons
+    # (miletus/flags.py setting)
+    setting: str = 'exploratory'
+    setting_reasons: list = field(default_factory=list)
 
 
 # ---------------------------------------------------------------- projection settings and states ----
@@ -363,6 +367,7 @@ def run(config: RunConfig | dict | None = None) -> RunResult:
               default_B_AR_kt_2026_2050=float(b_ar_default.sum() / M6),
               B_AR_kt_2026_2050=float(np.asarray(ctx['b_ar'], float).sum() / M6))
     fl = FL.flags(cfg, label, ar, reasons)
+    kind, why = FL.setting(cfg, label)
     band, band_annual = mc_band(fl['mc_band_run']), mc_band_annual(fl['mc_band_run'])
     source, unc, unc_annual = ('paper', band, band_annual) if band is not None else ('none', None, None)
     if band is None:
@@ -372,4 +377,4 @@ def run(config: RunConfig | dict | None = None) -> RunResult:
                      loe=float(m['LoE_AR' if cfg.budget == 'AR' else 'LoE_AtP']), flags=fl,
                      mc_band=band, mc_band_annual=band_annual, mc_band_source=source, uncertainty=unc,
                      uncertainty_annual=unc_annual, bands=bands, bands_annual=bands_annual,
-                     seconds=time.perf_counter() - t)
+                     seconds=time.perf_counter() - t, setting=kind, setting_reasons=why)

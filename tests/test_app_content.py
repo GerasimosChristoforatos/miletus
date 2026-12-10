@@ -1,4 +1,4 @@
-"""Step 4 app content: the "Try this" and ready-made runs give the paper's runs; the stage and material splits add up
+"""Step 4 app content: the ready-made runs give the paper's runs; the stage and material splits add up
 to the run's carbon; the verdict sentence states the run's own numbers; the share link restores the controls."""
 import importlib.util
 import os
@@ -37,11 +37,12 @@ def check_paper(r, name):
     assert paper.differences(row, r.metrics, cols) == []
 
 
-@pytest.mark.parametrize('key,name', [('try_l2', 'L2-ambitious'), ('try_s3', 'S3-ambitious'),
-                                      ('try_amb', 'pathway-ambitious'), ('try_tl', 'TL')])
-def test_try_this_gives_the_paper_run(key, name):
-    _, cfg = app_module().TRY[key]
-    r = run(cfg)
+@pytest.mark.parametrize('key,name', [('p_ref', 'REF'), ('p_mod', 'pathway-moderate'),
+                                      ('p_amb', 'pathway-ambitious'), ('p_tl', 'TL')])
+def test_ready_made_buttons_give_the_paper_run(key, name):
+    """Step 4b: the four ready-made runs (they replace the Start page's "Try this", removed) give the paper's runs."""
+    _, levels = app_module().READY[key]
+    r = run(RunConfig(levers=levels))
     assert r.run_label == name
     check_paper(r, name)
     assert r.mc_band_source in ('paper', 'miletus_precomputed', 'none')

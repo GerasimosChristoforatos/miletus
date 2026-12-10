@@ -12,9 +12,8 @@ import charts as CH
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLE = os.path.join(REPO, 'packs', 'nz', 'data', 'reports', 'LEVERS_TABLE_MAIN')
-DOI = '[DOI placeholder]'
-PAPER_CITATION = ('Christoforatos, G. (2026). New Zealand new residential floor area and embodied carbon, 2026–2050: '
-                  'projection, planetary-boundary layer (AESA) and pathways. Model version 5.0.0. ' + DOI)
+BASED_ON = ('the analysis in Christoforatos & Pickering (2027), “Keeping housing within a 2 °C carbon budget is '
+            'challenging, even at the theoretical limit” (working title), currently under review.')
 
 
 # ---------------------------------------------------------------- the paper's Table 1 ----
@@ -40,17 +39,209 @@ def lever_table():
 
 
 def level_meaning(L, level):
+    """The Table 1 text of a level, its footnote marks given as numbered references."""
     rows, _ = lever_table()
     r = rows[L]
-    return {'reference': r['reference'], 'moderate': 'Midpoint of the Reference and Ambitious',
-            'ambitious': r['ambitious'], 'tl': r['tl']}.get(level, '')
+    return value_with_refs(L, level, {'reference': r['reference'], 'moderate': 'Midpoint of the Reference and Ambitious',
+                                      'ambitious': r['ambitious'], 'tl': r['tl']}.get(level, ''))
 
 
-def footnotes_for(L):
+# ---------------------------------------------------------------- numbered references ----
+# The full entries and which level each source supports are in the pack (packs/<pack>/references.md, copied word for
+# word from the model's reference list). Numbers: once per source, in order of first appearance (L1 ... L10, each
+# lever's Sources column, then its footnotes); the same number everywhere. FOOTNOTE_SOURCES gives each Table 1
+# footnote's source by its short form, as the footnote cites it (checked against the footnote text in the tests).
+FOOTNOTE_SOURCES = {'⁸': ('Horup et al. 2025',), '⁹': ('OECD 2024',), '¹⁰': ('DCLG 2010',),
+                    '¹¹': ('Kanafani et al. 2023',), '¹²': ('City of Oslo Climate Agency 2025',),
+                    '¹³': ('IEA 2022', 'IEA 2023')}
+MARK = re.compile(r'[⁰¹²³⁴⁵⁶⁷⁸⁹]+')
+LEVEL_KEY = {'Reference': 'reference', 'Ambitious': 'ambitious', 'TL': 'tl'}
+
+
+def _md_table(text, heading):
+    part = text.split(heading, 1)[1].split('\n## ', 1)[0]
+    rows = [l for l in part.splitlines() if l.startswith('|')]
+    out = []
+    for l in rows[2:]:
+        out.append([c.strip() for c in l.strip().strip('|').split(' | ')])
+    return out
+
+
+@functools.lru_cache(maxsize=1)
+def pack_references():
+    """(entries {key: (short form, entry)}, levels {(lever, level): [keys]}) from packs/<pack>/references.md."""
+    import miletus.core  # noqa: F401
+    import _paths
+    path = os.path.join(os.path.dirname(_paths.DATA_DIR), 'references.md')
+    with open(path, encoding='utf-8') as f:
+        text = f.read()
+    entries = {k: (short, entry) for k, short, entry in _md_table(text, '## Entries')}
+    levels = {(L, lv): keys.split() for L, lv, keys, _ in _md_table(text, '## Sources of each level')}
+    return entries, levels
+
+
+def _keys_of(short):
+    """The entry keys of a short form (one short form can name two entries, e.g. 'IEA 2022')."""
+    keys = [k for k, (s, _) in pack_references()[0].items() if s == short]
+    if not keys:
+        raise KeyError(f'no reference entry for "{short}" in the pack (packs/<pack>/references.md)')
+    return keys
+
+
+def _lever_sources(L):
+    rows, _ = lever_table()
+    return [x.strip() for x in rows[L]['sources'].split(';') if x.strip()]
+
+
+@functools.lru_cache(maxsize=1)
+def references():
+    """[entry key] in reference-number order (number = index + 1)."""
+    rows, _ = lever_table()
+    out = []
+    for L in rows:
+        marks = MARK.findall(' '.join(rows[L][k] for k in ('reference', 'ambitious', 'tl')))
+        shorts = _lever_sources(L) + [x for m in marks for x in FOOTNOTE_SOURCES.get(m, ())]
+        for k in [k for x in shorts for k in _keys_of(x)] + [k for (L2, _), ks in pack_references()[1].items()
+                                                              if L2 == L for k in ks]:
+            if k not in out:
+                out.append(k)
+    return out
+
+
+def reference_entries():
+    """[(number, full entry)] for the About page."""
+    e = pack_references()[0]
+    return [(i, e[k][1]) for i, k in enumerate(references(), 1)]
+
+
+def ref_no(key):
+    return references().index(key) + 1
+
+
+def cite_keys(keys):
+    return ' '.join(f'[{n}]' for n in sorted({ref_no(k) for k in keys}))
+
+
+def cite(shorts):
+    return cite_keys([k for x in shorts for k in _keys_of(x)])
+
+
+def level_refs(L, level):
+    """'[n]' for the sources the pack names for this level (empty if none)."""
+    return cite_keys(pack_references()[1].get((L, level), []))
+
+
+def value_with_refs(L, level, text):
+    """A Table 1 value without its footnote mark, followed by the numbered references of its level."""
+    text = MARK.sub('', text).strip()
+    refs = level_refs(L, level)
+    return f'{text} {refs}' if refs else text
+
+
+def lever_refs(L):
+    """'[n] [m]' for the lever's Sources column."""
+    return cite(_lever_sources(L))
+
+
+def lever_notes(L):
+    """[(levels, footnote text, refs)] for the footnoted values of a lever; a footnote shared by levels is given once."""
     rows, notes = lever_table()
-    text = ' '.join(rows[L][k] for k in ('reference', 'ambitious', 'tl'))
-    marks = re.findall(r'[⁰¹²³⁴⁵⁶⁷⁸⁹]+', text)
-    return [(m, notes[m]) for m in dict.fromkeys(marks) if m in notes]
+    by = {}
+    for k, name in (('reference', 'Reference'), ('ambitious', 'Ambitious'), ('tl', 'TL')):
+        for m in MARK.findall(rows[L][k]):
+            if m in notes:
+                by.setdefault(m, []).append(name)
+    return [(', '.join(v), notes[m], cite(FOOTNOTE_SOURCES.get(m, ()))) for m, v in by.items()]
+
+
+# ---------------------------------------------------------------- neutral wording ----
+# Help texts written for the documentation (docs/RESULTS_SCHEMA.md, the RunConfig field descriptions) say "the paper";
+# on the pages they read neutrally. Exact phrases, applied in this order; the documentation, the run record and the
+# CSV keep their wording (provenance). tests/test_app_text.py checks that no page text says "paper".
+NEUTRAL = (
+    ("The paper's name for the run where it is one of the paper's runs", "The run's name where it is one of the "
+                                                                          "published reference runs"),
+    ("Defaults are the paper's Reference", "Defaults are the Reference"),
+    ("the paper's \"Unconsented additions\"", "\"Unconsented additions\""),
+    ("(the paper scales all stages together)", "(all stages scaled together)"),
+    ("the paper's Low, Reference, High and Very High paths", "the Low, Reference, High and Very High paths"),
+    ("An option the paper does not have is on", "A Miletus option is on"),
+    ("Outside the paper's tested range", "Outside the tested range"),
+    ("the range the paper tested", "the tested range"),
+    ("the paper's tested range", "the tested range"),
+    ("the paper's default", "the default"),
+    ("the paper's pathways/", "the published pathways/"),
+    ("a Miletus option, not in the paper", "a Miletus option"),
+    ("For scale: the paper's Low is", "For scale: Low is"),
+    ("(paper: ", "(default: "),
+    ("is the paper default", "is the default"),
+    ("(the paper's lambda)", "(λ)"),
+)
+
+
+def neutral(text):
+    """The page wording of a documentation text (NEUTRAL)."""
+    for a, b in NEUTRAL:
+        text = text.replace(a, b)
+    return text
+
+
+# ---------------------------------------------------------------- edition ----
+@functools.lru_cache(maxsize=1)
+def edition():
+    """(code, name) of the edition, from the active pack's settings ([edition] in packs/<pack>/settings.toml)."""
+    import miletus.core  # noqa: F401
+    import _pack
+    return _pack.get('edition.code'), _pack.get('edition.name')
+
+
+def edition_title():
+    return f'Miletus {edition()[0]}'
+
+
+def edition_line():
+    code, name = edition()
+    return f'Miletus {code} — the {name} edition of Miletus.'
+
+
+# ---------------------------------------------------------------- About ----
+ABOUT_WHAT = ('Miletus is an open platform to explore how much embodied carbon new housing in New Zealand will cause '
+              'from 2026 to 2050, and how policy levers can bring it within a fair-share carbon budget. It runs the '
+              'published model unchanged and lets you change its options and levers; every setting outside the '
+              'published analysis is marked as exploratory. The first layer covers New Zealand now; layers for the '
+              'European Union and the world will follow.')
+ABOUT_LINKS = (
+    ('Miletus repository: GerasimosChristoforatos/miletus', 'https://github.com/GerasimosChristoforatos/miletus'),
+    ('Model repository: GerasimosChristoforatos/Pathway-Paper',
+     'https://github.com/GerasimosChristoforatos/Pathway-Paper'),
+    ('Zenodo DOI: [placeholder]', None),
+)
+REFERENCES_NOTE = ('The sources of the lever levels, numbered in order of first appearance (L1 to L10); the same number '
+                   'marks the same source on every page. Entries as in the model’s reference list (version 5.0.0).')
+LICENCE = 'Code: MIT licence. Data and outputs: CC BY 4.0.'
+ACKNOWLEDGEMENTS = ('The authors acknowledge funding from two sources: the New Zealand Ministry of Business, Innovation '
+                    'and Employment, under the Āmiomio Aotearoa project – Circular Economy for the Wellbeing of New '
+                    'Zealand hosted by The University of Waikato (UOWX 2004), and the Building Research Levy.')
+
+
+# ---------------------------------------------------------------- levers ----
+LEVERS_HELP = ('Set each lever to a named level, or to Custom: a share of the way from the Reference (0 %) to the '
+               'Theoretical Limit (100 %), year by year. L2 (vacancy) is the exception: its Custom setting runs from '
+               'the Reference to Ambitious. Custom settings between the named levels are exploratory.')
+
+
+# ---------------------------------------------------------------- material chart ----
+# The lever layer carries no material split (views.material_annual), so the chart exists only for runs without levers
+# and without carbon-factor changes.
+MATERIAL_UNAVAILABLE = ('Material breakdown is available for runs without levers or carbon-factor changes. For other '
+                        'runs, see carbon by life-cycle stage.')
+
+
+# ---------------------------------------------------------------- setting flag ----
+SETTING_LABEL = {
+    'validated': 'Validated setting (matches the published reference analysis)',
+    'exploratory': 'Exploratory setting (outside the tested range / Miletus option)',
+}
 
 
 # ---------------------------------------------------------------- glossary ----
@@ -59,7 +250,7 @@ GLOSSARY = [
      'and build (A4–A5), by the soil disturbed on the site, and by maintenance and replacement of parts (B2, B4) up '
      'to 2050. In kt CO2e (thousand tonnes of CO2 equivalent).'),
     ('Carbon budget', 'The share of the global 2 °C carbon budget allotted to new housing in New Zealand, 2026–2050, '
-     'by the absolute environmental sustainability assessment (AESA) of the paper.'),
+     'by an absolute environmental sustainability assessment (AESA).'),
     ('AR, acquired rights', 'A way of sharing the global budget: each sector keeps the share of emissions it had in '
      'the past (grandfathering).'),
     ('AtP, ability to pay', 'A way of sharing the global budget by wealth: richer countries get a smaller share. It '
@@ -67,15 +258,17 @@ GLOSSARY = [
     ('LoE, level of exceedance', 'Carbon divided by the budget. 1 means the budget is used exactly; 2.6 means 2.6 '
      'times the budget. Below 1 is within the budget.'),
     ('Further cut needed', 'How much more carbon must fall to meet the budget: 1 − 1/LoE.'),
-    ('Reference', 'Current practice held: the paper’s projection with no lever applied.'),
+    ('Reference', 'Current practice held: the projection with no lever applied.'),
     ('Moderate / Ambitious', 'Ambitious is a documented frontier (a value achieved somewhere, an official projection '
      'or a published scenario); Moderate is half-way between the Reference and Ambitious.'),
     ('TL, Theoretical Limit', 'The most extreme value of each lever that is physically possible while the housing '
      'system still works. A thought experiment, not a target.'),
-    ('λ (lambda)', 'A lever setting between the Reference (0) and Ambitious (1).'),
+    ('λ (lambda)', 'A lever setting between the Reference (0) and Ambitious (1); used by the Custom setting of L2.'),
+    ('Custom (Reference → TL)', 'A lever setting a share of the way from the Reference (0 %) to the Theoretical '
+     'Limit (100 %), year by year; every lever except L2. Settings between the named levels are exploratory.'),
     ('Avoid / Switch / Improve', 'The PAS 2080 strategies: Avoid building floor area (L1–L5), Switch to lower-carbon '
      'land and materials (L6–L8), Improve construction and production (L9, L10).'),
-    ('Adoption ramp', 'How fast the levers reach full strength: by 2030, by 2035 (the paper) or by 2045, or a year you '
+    ('Adoption ramp', 'How fast the levers reach full strength: by 2030, by 2035 (the default) or by 2045, or a year you '
      'choose. Before that year a lever acts only in part.'),
     ('Demand bands', 'Why new floor area is built: population growth, household-size change, extra space beyond what '
      'occupants need, vacancy, net replacement of existing dwellings and market balance. Maintenance is carbon only.'),
@@ -140,7 +333,7 @@ def model_svg():
            f'xmlns="http://www.w3.org/2000/svg" style="max-width:{W}px;font-family:Arial,Helvetica,sans-serif">',
            '<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
            f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{muted}"/></marker></defs>',
-           f'<text x="{xi}" y="30" font-size="14" font-weight="700" fill="{muted}">INPUTS (the paper’s data)</text>',
+           f'<text x="{xi}" y="30" font-size="14" font-weight="700" fill="{muted}">INPUTS (published data)</text>',
            f'<text x="{xs}" y="30" font-size="14" font-weight="700" fill="{muted}">THE MODEL, YEAR BY YEAR 2026–2050</text>',
            f'<text x="{xl}" y="30" font-size="14" font-weight="700" fill="{muted}">LEVERS (where each acts)</text>']
     for i, (t, ls) in enumerate(inputs):

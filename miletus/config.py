@@ -27,7 +27,29 @@ CONST_RATE_MIN_PCT, CONST_RATE_MAX_PCT = 0.0, 1.0
 # the ready-made runs of the paper (pathways/runs.csv): single levers, strategies S1-S3, the Pathway, TL
 PRESETS = ('none', 'S1', 'S2', 'S3', 'pathway')
 
-Level = Union[Literal['reference', 'moderate', 'ambitious', 'tl'], float]
+# levers that take a custom Reference-to-TL level (D21); L2 at TL switches on the re-occupation accounting of the
+# released dwellings (pathways.run), which no level below TL has, so a blend would jump at TL: L2 keeps lambda only
+BLEND_LEVERS = ('L1', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10')
+NO_BLEND_REASON = {'L2': 'L2 at TL switches on the re-occupation of released dwellings, which no level below TL '
+                         'has; a Reference-to-TL blend would jump at TL (D21). Use a number 0-1 (Reference to '
+                         'Ambitious).'}
+
+
+class TowardTL(BaseModel):
+    """A custom lever level between the Reference (tl_share 0) and the Theoretical Limit (tl_share 1): the lever's
+    yearly inputs are Reference + tl_share x (TL - Reference) (D21, a Miletus option)."""
+    model_config = ConfigDict(extra='forbid', frozen=True)
+    tl_share: float = Field(..., ge=0.0, le=1.0, description='0 = Reference, 1 = Theoretical Limit.')
+
+    @field_validator('tl_share', mode='before')
+    @classmethod
+    def _number(cls, v):
+        if isinstance(v, bool):
+            raise ValueError('tl_share is a number 0-1, not true/false')
+        return v
+
+
+Level = Union[Literal['reference', 'moderate', 'ambitious', 'tl'], float, TowardTL]
 
 
 class FactorMultipliers(BaseModel):
@@ -86,8 +108,9 @@ class RunConfig(BaseModel):
     preset_level: Literal['moderate', 'ambitious', 'tl'] = Field('moderate', description='Level of the preset levers.')
     levers: Dict[Literal['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'], Level] = Field(
         default_factory=dict,
-        description="Each lever at 'reference', 'moderate', 'ambitious', 'tl', or a number 0-1 between the "
-                    'Reference (0) and Ambitious (1), the paper\'s lambda.')
+        description="Each lever at 'reference', 'moderate', 'ambitious', 'tl', a number 0-1 between the "
+                    'Reference (0) and Ambitious (1) (the paper\'s lambda), or {"tl_share": s}: s from 0 (Reference) '
+                    'to 1 (Theoretical Limit), every lever but L2 (D21; a Miletus option).')
     # ---- option 5: budget ----------------------------------------------------------------------
     budget: Literal['AR', 'AtP'] = Field(
         'AR', description='Which carbon budget the level of exceedance (LoE) is shown against: AR (acquired rights: '
@@ -109,12 +132,16 @@ class RunConfig(BaseModel):
             for k, x in v.items():
                 if isinstance(x, bool):
                     raise ValueError(f'{k}: a level is a name or a number 0-1, not true/false')
+            # the core's own D21 level (levers.Blend, as lever_levels() returns it) is the same setting as tl_share
+            v = {k: ({'tl_share': x.s} if type(x).__name__ == 'Blend' and hasattr(x, 's') else x) for k, x in v.items()}
         return v
 
     @field_validator('levers')
     @classmethod
     def _levels(cls, v):
         for k, x in v.items():
+            if isinstance(x, TowardTL) and k not in BLEND_LEVERS:
+                raise ValueError(f'{k}: no Reference-to-TL level. {NO_BLEND_REASON.get(k, "")}')
             if isinstance(x, (int, float)) and not 0.0 <= float(x) <= 1.0:
                 raise ValueError(f'{k}: a number level must be between 0 (Reference) and 1 (Ambitious), got {x}')
         return v
@@ -140,7 +167,11 @@ class RunConfig(BaseModel):
         import levers as LV
         out = dict(LV.pathway_levers(self.preset, self.preset_level)) if self.preset != 'none' else {}
         for k, x in self.levers.items():
-            out[k] = x if isinstance(x, str) else float(x)
+            if isinstance(x, TowardTL):               # D21: the ends are the paper's own levels
+                out[k] = ('reference' if x.tl_share == 0.0 else 'tl' if x.tl_share == 1.0
+                          else LV.Blend(x.tl_share))
+            else:
+                out[k] = x if isinstance(x, str) else float(x)
         return {k: out[k] for k in LEVERS if k in out and out[k] != 'reference'}
 
     def ramp_name(self):

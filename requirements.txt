@@ -27,6 +27,10 @@ pydantic_core==2.50.5
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 # The app (Step 3): Shiny for Python and Plotly, with their dependencies
+# shiny[theme] (Step 4b look: app/_brand.yml)
+brand_yml==0.2.0
+eval_type_backport==0.4.0
+ruamel.yaml==0.19.1
 anyio==4.16.0
 asgiref==3.13.0
 click==8.5.1
