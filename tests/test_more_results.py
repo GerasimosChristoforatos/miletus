@@ -45,3 +45,9 @@ def test_reference_values_are_listed_with_their_hash_and_marked_to_verify():
     src = {r['file']: r['sha256'] for r in csv.DictReader(open(os.path.join(REPO, 'packs', 'nz', 'sources.csv')))}
     data = open(MR.REFERENCE_FILE, 'rb').read()
     assert src['reference_values.csv'] == hashlib.sha256(data).hexdigest()
+
+
+def test_reference_values_are_hidden_unless_switched_on():
+    assert MR.reference_values_shown({}) is False
+    assert MR.reference_values_shown({'MILETUS_REFERENCE_VALUES': 'off'}) is False
+    assert MR.reference_values_shown({'MILETUS_REFERENCE_VALUES': 'on'}) is True

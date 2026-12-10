@@ -121,20 +121,31 @@ Steps:
 
 Memory, measured with a clean install from `requirements.txt`:
 
-| What | Peak memory |
+| What | Memory (resident, per worker process) |
 |---|---|
-| The app with normal use (any run, contributions, Compare) | about 250 MB per worker process |
+| The app started, no session (`MILETUS_ONDEMAND_MC=off`) | 0.23 GiB |
+| Peak: five sessions at once, each with a 10-lever run, the exact Shapley split (1,024 runs) and Compare with 3 runs | 0.25 GiB |
 | The full uncertainty run on demand (5,000 draws, about 1 min) | about 2.3 GB, in a separate worker process that ends with the run |
 
 Settings to choose in the content settings:
 
-- **On a 1 GB plan**, set the environment variable `MILETUS_ONDEMAND_MC=off`. The page then says the full uncertainty run is not offered on that server. The precomputed uncertainty bands are still shown.
+- **On-demand uncertainty: on locally, off when deployed.** When you run Miletus on your own computer it is on (the default). On the hosted app (Posit Connect Cloud, 1 GB), set `MILETUS_ONDEMAND_MC=off`. The page then shows no button and no queue. The precomputed bands are still shown (published scenarios, every single lever, strategy and pathway at the named levels). For any other combination it says: "Uncertainty band not available for this combination. Published scenarios and single-lever settings have precomputed bands."
 - **With 3 GB or more**, leave it on. Only one uncertainty run goes at a time on the host, across all sessions and worker processes (`miletus/mc_queue.py`). Others wait in line, see their place and an estimate, and start by themselves.
-- **Max worker processes:** each worker process needs about 250 MB. With 4 GB, keep it at 4 or fewer, so that the one uncertainty run (about 2.3 GB) always fits beside them. The default is 10.
+- **Max worker processes:** each worker process needs about 0.25 GiB. On the 1 GB plan, 2 workers fit (about 0.5 GiB together); they keep pages responsive while one session computes, but share the one CPU. With 4 GB, keep it at 4 or fewer, so that the one uncertainty run (about 2.3 GB) always fits beside them. The default is 10.
 - The queue keeps its files in the system temporary folder. To use another folder, set `MILETUS_QUEUE_DIR`.
 - **Visit counts:** the app counts anonymous visits and feature use with GoatCounter (site `gerasimos`; no cookies, no personal data; see About, Privacy). To turn this off, for example on a fork or a test server, set `MILETUS_ANALYTICS=off`. Visits from localhost are never counted.
+- **Pause when idle:** after 3 minutes without input the page closes its session and shows "Paused to save resources — click to continue". With no session open, Posit stops the app after its idle timeout (5 s), so an open but unused tab costs no awake time. The same overlay replaces the grey screen when the server closes the connection (timeout, redeploy). A click reloads the page: the page address always holds the current settings, in the share-link encoding. Saved runs for Compare live in the session and are not restored; the overlay says so. Set `MILETUS_IDLE_MINUTES` to change the 3 minutes; 0 turns the pause off.
+- **Reference values** (More results) are hidden until their primary sources are verified (CHANGELOG backlog). `MILETUS_REFERENCE_VALUES=on` shows them, with a note that the comparison is indicative only.
 
 The app shows no Python error text to users. Errors go to the server log.
+
+### Static fallback page
+
+`docs/fallback/index.qmd` is a one-page summary for when the hosted app is paused: the four published scenarios (key numbers and two figures), what Miletus does, and how to cite it. Every number comes from the model's locked outputs: `scripts/build_fallback.py` checks their SHA-256 and refuses to write anything if one differs.
+
+1. Optional: rebuild the numbers and figures with `python scripts/build_fallback.py`.
+2. In `docs/fallback/index.qmd`, set `reset-date` to the date the host's monthly allowance resets.
+3. Render the page with Quarto: `quarto render docs/fallback/index.qmd`. The result is one self-contained HTML file (`docs/fallback/index.html`), ready to publish as a document. Quarto needs no Python for this step.
 
 ## Run the tests
 

@@ -276,3 +276,20 @@ The paper's own population uncertainty is in its Monte Carlo (boundaries.py also
 - **Never sent:** settings, results, names. Paths are set explicitly, so the page address (which holds a share link's settings) is not used as the path. count.js always adds the page's query string; Miletus sends it empty through count.js's own `get_data` hook.
 - **Frames:** `allow_frame: true`, because Posit Connect Cloud shows the app in a frame and count.js would otherwise count nothing there.
 - **Checked:** with the app in a cross-origin frame on a non-local host name, all the counts above went out with empty query strings, no cookies were set and no other host was called. Counts were intercepted in the test; none reached GoatCounter. Not checked: the live Posit Connect Cloud page (it is not deployed yet).
+
+## D33. Fitting the free host (Posit Connect Cloud, 1 CPU / 1 GB, 20 awake hours a month)
+
+- **On-demand uncertainty is off when hosted** (`MILETUS_ONDEMAND_MC=off`): no button and no queue. Where no precomputed band exists, the page says: "Uncertainty band not available for this combination. Published scenarios and single-lever settings have precomputed bands." It stays on for local use.
+- **Precomputed bands: nothing new computed.** The menu (D20) already holds 123 bands: every single lever and every strategy group (Avoid, Switch, Improve) at Moderate, Ambitious and TL with the others at the Reference, plus the pathways, each with the three ramps. The paper holds 8 more.
+  - Bands for the published scenarios with absorption by 2030, by 2045 or never cannot be made with the published method. Its setup and the saved Reference draws it is checked against were built with absorption by 2035 (mc.method_allows). Making them would change the method, so they are not made.
+  - The menu files are 0.53 MB. precomputed/ is 12 MB in total because it also holds the paper's own locked outputs (5.9 MB of pathway draws, for example), which stay unchanged.
+- **Memory:** measured in the clean pinned environment, on-demand off. Resident memory per worker process: 0.23 GiB after start-up; 0.25 GiB at peak, with five sessions at once each running a 10-lever run, the exact Shapley split (1,024 runs) and Compare with 3 runs. Two workers fit in 1 GB, so nothing was changed to reduce memory.
+- **Pause:**
+  - **The page address** always holds the Model page settings, in the share-link encoding; GoatCounter still sends fixed paths and an empty query (D32).
+  - **Idle:** after 3 minutes without input (`MILETUS_IDLE_MINUTES`), the page closes its session and shows a light overlay. The pause is skipped while an uncertainty run is going on.
+  - **Lost connection:** when the server closes the connection, the same overlay replaces Shiny's grey screen.
+  - **Resume:** a click reloads and restores the settings, and the run is redone. Saved runs are not restored; the overlay says so.
+
+## D34. Reference values hidden for this release
+
+The reference values of D30 (LETI, Danish BR18) are hidden from More results until their primary sources are verified. `MILETUS_REFERENCE_VALUES=on` shows them; the default is off. packs/nz/reference_values.csv and the display code are kept. When shown, a note says the comparison is indicative only: the scope (items counted, gross floor area against gross internal area, fittings and services) is narrower, so lower values mainly reflect that, not better performance. CHANGELOG.md lists the verification in its backlog.

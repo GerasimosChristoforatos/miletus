@@ -80,9 +80,18 @@ ALL_LEVERS = {'all_reference': 'reference', 'all_moderate': 'moderate', 'all_amb
 ANALYTICS = os.environ.get('MILETUS_ANALYTICS', 'on').strip().lower() not in ('off', '0', 'false', 'no')
 GC_ENDPOINT = 'https://gerasimos.goatcounter.com/count'
 GC_SCRIPT = '//gc.zgo.at/count.js'
+# Pause after this many minutes without input (closes the session, so an idle page keeps no server awake); 0: never.
+IDLE_MINUTES = float(os.environ.get('MILETUS_IDLE_MINUTES', '3'))
+# Reference values in More results (packs/nz/reference_values.csv): hidden until their primary sources are verified;
+# MILETUS_REFERENCE_VALUES=on shows them (CHANGELOG backlog).
+REFERENCE_VALUES = MR.reference_values_shown()
+REFERENCE_CAVEAT = ('Indicative only. Miletus counts the building items covered by its case-study LCAs and reports per '
+                    'm² of gross floor area; LETI targets use gross internal area and include fittings and services. '
+                    'Lower values here mainly reflect narrower scope, not better performance.')
 ONDEMAND_MC = os.environ.get('MILETUS_ONDEMAND_MC', 'on').strip().lower() not in ('off', '0', 'false', 'no')
-ONDEMAND_OFF_TEXT = ('The full uncertainty run is not offered on this server (it needs about 2.5 GB of memory). '
-                     'Run Miletus on your own computer for it (README: Run the app).')
+# Hosted (MILETUS_ONDEMAND_MC=off): no button and no queue; where no precomputed band exists, this note.
+ONDEMAND_OFF_TEXT = ('Uncertainty band not available for this combination. Published scenarios and single-lever '
+                     'settings have precomputed bands.')
 MC_SESSION = {}         # session id -> dict(ticket, phase 'waiting' | 'running', progress (done, total)), this process
 MC_CANCEL = set()       # session ids whose uncertainty run is to stop: Cancel pressed, or the page closed or reloaded
 
@@ -599,6 +608,35 @@ $(document).on('click', 'a.shiny-download-link', function() {
   mToast((/csv/i.test(name) ? 'CSV download started: ' : 'Download started: ') + name);
   if (/csv/i.test(name)) mTrack('csv-downloaded-' + (this.id || 'file').replace(/^dl_/, ''), 'CSV downloaded: ' + name, true);
 });
+// pause: after IDLE minutes without input the session closes (nothing keeps the server awake); the same light
+// overlay replaces Shiny's grey screen when the server closes the connection (timeout, redeploy). A click reloads:
+// the page address holds the settings. Saved runs live in the closed session: the overlay says so.
+(function() {
+  const IDLE_MS = __IDLE_MINUTES__ * 60000;
+  let last = Date.now(), paused = false, saved = 0;
+  ['mousemove', 'mousedown', 'keydown', 'wheel', 'scroll', 'touchstart', 'input'].forEach(function(ev) {
+    document.addEventListener(ev, function() { last = Date.now(); }, {passive: true, capture: true});
+  });
+  Shiny.addCustomMessageHandler('saved_count', function(n) { saved = n; });
+  function pause() {
+    if (paused) return; paused = true;
+    const o = document.createElement('div'); o.id = 'pause-overlay';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pause-card';
+    b.textContent = 'Paused to save resources — click to continue';
+    o.appendChild(b);
+    if (saved > 0) { const n = document.createElement('p'); n.className = 'pause-note';
+      n.textContent = 'Your ' + (saved === 1 ? 'saved run' : saved + ' saved runs') +
+                      ' for Compare cannot be restored; the current settings will be.'; o.appendChild(n); }
+    o.addEventListener('click', function() { location.reload(); });
+    document.body.appendChild(o); b.focus();
+  }
+  $(document).on('shiny:disconnected', pause);
+  if (IDLE_MS > 0) setInterval(function() {
+    if (paused) return;
+    if (document.getElementById('mc_cancel')) { last = Date.now(); return; }     // an uncertainty run goes on
+    if (Date.now() - last >= IDLE_MS) { pause(); try { Shiny.shinyapp.$socket.close(); } catch (e) {} }
+  }, 5000);
+})();
 Shiny.addCustomMessageHandler('set_url', function(s) {
   const url = s ? (location.pathname + '?s=' + s) : location.pathname;
   history.replaceState(null, '', url);
@@ -617,7 +655,7 @@ app_ui = ui.page_navbar(
                                       ui.tags.link(rel='icon', type='image/png', sizes='32x32', href=asset('www/favicon-32.png')),
                                       ui.tags.link(rel='apple-touch-icon', sizes='180x180',
                                                    href=asset('www/apple-touch-icon.png')),
-                                      ui.tags.script(src=f'plotly/plotly.min.js?v={plotly.__version__}'), ui.tags.script(JS),
+                                      ui.tags.script(src=f'plotly/plotly.min.js?v={plotly.__version__}'), ui.tags.script(JS.replace('__IDLE_MINUTES__', repr(IDLE_MINUTES))),
                                       ui.tags.script(src=GC_SCRIPT, async_=True, **{'data-goatcounter': GC_ENDPOINT})
                                       if ANALYTICS else None)),
     footer=ui.TagList(FOOTER, ui.div(ui.img(src=asset(LOGO), alt='', class_='loading-logo'),
@@ -962,9 +1000,20 @@ def server(input, output, session):
 
     @reactive.effect
     async def _url():
-        res = need()
-        if res is not None:
-            await session.send_custom_message('set_url', SH.encode(res['cfg']))
+        """The page address always holds the Model page settings (the share-link encoding), so that a reload after a
+        pause or a lost connection restores them. Settings that cannot be run as they are leave it unchanged."""
+        cfg = settings_now()
+        if not isinstance(cfg, RunConfig):
+            res = need()
+            if res is None:
+                return
+            cfg = res['cfg']
+        await session.send_custom_message('set_url', SH.encode(cfg))
+
+    @reactive.effect
+    async def _saved_count():
+        """The page is told how many runs are saved: they live in this session and cannot come back after a pause."""
+        await session.send_custom_message('saved_count', len(saved()))
 
     def band_of(res):
         return select_band(res['r'], res['cfg'], ondemand().get(MC.draws_key(res['cfg'])))
@@ -1048,7 +1097,8 @@ def server(input, output, session):
         if src in ('none', 'precomputed_2050_only'):
             ok, why = MC.method_allows(res['cfg'])
             if ok and not ONDEMAND_MC:
-                items.append('No uncertainty band for this run. ' + ONDEMAND_OFF_TEXT)
+                if src == 'none':
+                    items.append(ONDEMAND_OFF_TEXT)
             else:
                 items.append('No uncertainty band yet for this run: you can compute one below (about '
                              f'{MC.estimated_seconds() / 60:.0f} min).' if ok else
@@ -1189,8 +1239,9 @@ def server(input, output, session):
         cfg = res['cfg']
         v = W.view(res['r'])
         note = help_('Precomputed uncertainty bands cover 2026–2050 and the acquired-rights and ability-to-pay '
-                     'budgets only. For a shorter reporting window, or the share of draws within your own budget, '
-                     'run the full uncertainty: it gives the window total of every draw.')
+                     'budgets only.' + (' For a shorter reporting window, or the share of draws within your own '
+                                        'budget, run the full uncertainty: it gives the window total of every draw.'
+                                        if ONDEMAND_MC else ''))
         if src not in ('none', 'precomputed_2050_only'):
             q = band['carbon_kt']
             return ui.div(ui.p(BAND_SOURCE_TEXT[src]),
@@ -1205,9 +1256,9 @@ def server(input, output, session):
                                 f'the carbon factors and the replacement path together; it cannot be run with the '
                                 f'same method when {why}.'))
         if not ONDEMAND_MC:
-            head = ('No precomputed band for this run.' if src == 'none' else
-                    'The precomputed band covers 2026–2050 (drawn on the annual chart).')
-            return ui.div(ui.p(head + ' ' + ONDEMAND_OFF_TEXT), note)
+            if src == 'none':
+                return ui.div(ui.p(ONDEMAND_OFF_TEXT), note)
+            return ui.div(ui.p('The precomputed band covers 2026–2050 (drawn on the annual chart).'), note)
         busy = mc_task.status() == 'running'
         if busy and mc_key() != MC.draws_key(cfg):
             return ui.div(ui.p('No uncertainty band for this run yet.'),
@@ -1395,6 +1446,8 @@ def server(input, output, session):
                   'Upfront is A1–A5 and soil carbon; all carbon adds the maintenance and replacement (B2/B4) of the '
                   'dwellings built since 2026, so in a single year it is not one dwelling\'s footprint. The period '
                   'row sums the years of the reporting window.'))
+        if not REFERENCE_VALUES:
+            return ui.div(per)
         p = u['period']
         refs = MR.reference_values()
         ours = {'A1-A5': p['a1a5_kg_per_m2'], 'A4-A5': p['a4a5_kg_per_m2']}
@@ -1415,6 +1468,7 @@ def server(input, output, session):
         ref = ui.div(
             ui.h6('Beside reference values', class_='mt-3'),
             *items,
+            ui.p(REFERENCE_CAVEAT, class_='small fw-semibold'),
             help_('This run: the carbon of the stages named, summed over the reporting window, per m2 of floor area '
                   'built (gross floor area of the case-study dwellings). Soil carbon and B2/B4 are left out, as in '
                   'the reference values. The references differ in country, floor-area basis and items counted '

@@ -9,8 +9,9 @@ type: software
 authors:
   - family-names: Christoforatos
     given-names: Gerasimos
+    orcid: "https://orcid.org/0009-0003-9351-7497"
   - family-names: Pickering
-    given-names: K.
+    given-names: Kim
 references:
   - type: article
     title: "Keeping housing within a 2 °C carbon budget is challenging, even at the theoretical limit"
@@ -18,8 +19,9 @@ references:
     authors:
       - family-names: Christoforatos
         given-names: Gerasimos
+        orcid: "https://orcid.org/0009-0003-9351-7497"
       - family-names: Pickering
-        given-names: K.
+        given-names: Kim
     year: 2027
     status: submitted
   - type: software
@@ -29,3 +31,4 @@ references:
     authors:
       - family-names: Christoforatos
         given-names: Gerasimos
+        orcid: "https://orcid.org/0009-0003-9351-7497"

@@ -49,6 +49,13 @@ def per_unit(r, end: int) -> dict:
                 years={y: _per(_window(r, y, y)) for y in SELECTED_YEARS if y <= end})
 
 
+def reference_values_shown(env=None) -> bool:
+    """Whether More results shows the reference values: only with MILETUS_REFERENCE_VALUES=on (default off, until
+    their primary sources are verified; CHANGELOG backlog)."""
+    env = os.environ if env is None else env
+    return env.get('MILETUS_REFERENCE_VALUES', 'off').strip().lower() in ('on', '1', 'true', 'yes')
+
+
 def reference_values(path: str = REFERENCE_FILE) -> list[dict]:
     """The pack's reference values (packs/<pack>/reference_values.csv): id, label, value (float or None), unit,
     reference_period_yr, stages, basis, scope_note, source, status. Refuses a file without them rather than showing none."""
