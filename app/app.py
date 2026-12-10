@@ -560,8 +560,13 @@ def server(input, output, session):
         if SH.PARAM in params:
             try:
                 cfg = SH.decode(params[SH.PARAM])
-            except (ValueError, ValidationError) as e:
-                ui.notification_show(f'The link could not be read: {e}', type='error', duration=10)
+            except ValidationError as e:
+                ui.notification_show('The link holds settings that are not allowed: ' + M.validation_message(e)
+                                     + ' The Reference is shown instead.', type='error', duration=12)
+                ask(RunConfig())
+                return
+            except ValueError as e:
+                ui.notification_show(f'{e} The Reference is shown instead.', type='error', duration=12)
                 ask(RunConfig())
                 return
             set_controls(cfg)

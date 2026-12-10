@@ -31,8 +31,11 @@ def decode(text: str) -> RunConfig:
     if not text or text[0] != VERSION:
         raise ValueError('This link was made by another version of Miletus or is incomplete.')
     body = text[1:]
-    raw = base64.urlsafe_b64decode(body + '=' * (-len(body) % 4))
-    d = json.loads(raw.decode())
+    try:
+        raw = base64.urlsafe_b64decode(body + '=' * (-len(body) % 4))
+        d = json.loads(raw.decode())
+    except (ValueError, UnicodeDecodeError):       # binascii.Error and JSONDecodeError are ValueErrors
+        raise ValueError('This link is damaged or incomplete: it could not be read. Copy the whole link again.')
     if not isinstance(d, dict):
         raise ValueError('This link does not hold settings.')
     return RunConfig(**d)

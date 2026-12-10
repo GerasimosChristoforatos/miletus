@@ -8,6 +8,8 @@ Miletus options that are not in the paper: replacement CONST (constant net repla
 """
 from __future__ import annotations
 
+import math
+
 from decimal import Decimal
 from typing import Dict, Literal, Optional, Union
 
@@ -226,6 +228,8 @@ class RunConfig(BaseModel):
             raise ValueError(f'user_budget_kt: values must be numbers >= 0 (year {", ".join(map(str, bad))})')
         if sum(v[y] for y in want) <= 0.0:
             raise ValueError('user_budget_kt: the budget is zero in every year')
+        if not math.isfinite(math.fsum(v.values())):
+            raise ValueError('user_budget_kt: the total is too large to compute')
         return {y: v[y] for y in want}
 
     @model_validator(mode='after')

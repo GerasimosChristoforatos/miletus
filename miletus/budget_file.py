@@ -28,16 +28,20 @@ def _table(data: bytes, filename: str) -> pd.DataFrame:
         try:
             return pd.read_excel(io.BytesIO(data), sheet_name=0, dtype=object, engine='openpyxl')
         except Exception as e:                          # noqa: BLE001 (any unreadable workbook)
-            raise ValueError(f'The Excel file could not be read ({type(e).__name__}). Save it as .xlsx or CSV.')
+            raise ValueError('The Excel file could not be read. Save it as .xlsx or CSV (see the template).')
     if name.endswith(('.csv', '.txt')):
         try:
             text = data.decode('utf-8-sig')
         except UnicodeDecodeError:
             raise ValueError('The CSV file is not UTF-8 text.')
+        if not text.strip():
+            raise ValueError('The file is empty. Use the template: the columns year and budget_kt, one line per year '
+                             '2026–2050.')
         try:
             return pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False, skipinitialspace=True)
-        except Exception as e:                          # noqa: BLE001
-            raise ValueError(f'The CSV file could not be read ({type(e).__name__}).')
+        except Exception:                               # noqa: BLE001 (any unreadable text)
+            raise ValueError('The CSV file could not be read as a table. Use the template: the columns year and '
+                             'budget_kt, separated by commas.')
     raise ValueError('Upload a .csv or .xlsx file.')
 
 
@@ -96,8 +100,13 @@ def parse(data: bytes, filename: str) -> dict:
         errors.append('years missing: ' + ', '.join(map(str, absent)))
     if not errors and sum(out.values()) <= 0:
         errors.append('the budget is zero in every year')
+    if not errors and not math.isfinite(math.fsum(out.values())):
+        errors.append('the total is too large to compute')
     if errors:
-        raise ValueError('The budget file has problems: ' + '; '.join(errors) + '.')
+        shown = errors[:5] + ([f'and {len(errors) - 5} more'] if len(errors) > 5 else [])
+        hint = (' Numbers need a decimal point, not a comma, and columns are separated by commas.'
+                if any('is not a number' in x for x in errors) else '')
+        raise ValueError('The budget file has problems: ' + '; '.join(shown) + '.' + hint)
     return {y: out[y] for y in YEARS}
 
 
