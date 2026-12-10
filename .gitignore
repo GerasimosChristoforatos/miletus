@@ -3,3 +3,5 @@ __pycache__/
 .pytest_cache/
 /build/
 /tmp/
+docs/fallback/index.html
+docs/fallback/index_files/

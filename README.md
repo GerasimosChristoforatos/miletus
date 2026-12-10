@@ -139,6 +139,14 @@ Settings to choose in the content settings:
 
 The app shows no Python error text to users. Errors go to the server log.
 
+### Static fallback page
+
+`docs/fallback/index.qmd` is a one-page summary for when the hosted app is paused: the four published scenarios (key numbers and two figures), what Miletus does, and how to cite it. Every number comes from the model's locked outputs: `scripts/build_fallback.py` checks their SHA-256 and refuses to write anything if one differs.
+
+1. Optional: rebuild the numbers and figures with `python scripts/build_fallback.py`.
+2. In `docs/fallback/index.qmd`, set `reset-date` to the date the host's monthly allowance resets.
+3. Render the page with Quarto: `quarto render docs/fallback/index.qmd`. The result is one self-contained HTML file (`docs/fallback/index.html`), ready to publish as a document. Quarto needs no Python for this step.
+
 ## Run the tests
 
 Python 3.11 with the pinned versions:

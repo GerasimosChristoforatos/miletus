@@ -1,0 +1,50 @@
+---
+title: "Miletus NZ — the published results"
+subtitle: "Embodied carbon of new housing in New Zealand, 2026–2050, against a fair-share carbon budget"
+# Set this to the date the host's monthly allowance resets before you render and publish.
+reset-date: "SET THE DATE IN index.qmd"
+format:
+  html:
+    embed-resources: true
+    toc: false
+    theme: cosmo
+lang: en
+---
+
+::: {.callout-note appearance="simple"}
+The interactive tool is paused until the monthly reset on {{< meta reset-date >}}; you can also
+[run it locally](https://github.com/GerasimosChristoforatos/miletus#run-the-app).
+:::
+
+## What Miletus does
+
+Miletus is an open platform to explore how much embodied carbon new housing in New Zealand will cause from 2026 to
+2050, and how ten policy levers (Avoid, Switch, Improve) can bring it within a fair-share carbon budget. It runs the
+published model unchanged: population and household size give the households to house; vacancy, replacement and
+market balance turn them into dwellings to build; dwelling size turns dwellings into floor area; carbon factors from
+16 New Zealand case studies turn floor area into embodied carbon (materials A1–A3, transport and construction A4–A5,
+soil carbon, and maintenance B2/B4 up to 2050). The carbon is set against New Zealand new housing's share of a global
+2 °C carbon budget, shared down by acquired rights (AR) or ability to pay (AtP).
+
+This page shows the four published scenarios only. Every number and figure comes from the model's locked outputs
+(model version 5.0.0); none is computed here.
+
+## The four published scenarios
+
+{{< include _numbers.md >}}
+
+![Embodied carbon of new housing by year, the four published scenarios.](fig_annual.svg){fig-alt="Line chart of embodied carbon per year from 2026 to 2050 for the Reference, Moderate Pathway, Ambitious Pathway and Theoretical Limit."}
+
+![Embodied carbon 2026–2050 with the 90 % range of the Monte Carlo, beside the two carbon budgets.](fig_total.svg){fig-alt="Bar chart of total embodied carbon 2026–2050 for the four scenarios with uncertainty bars, and horizontal lines for the acquired-rights and ability-to-pay budgets."}
+
+## How to cite
+
+Cite the paper model: Christoforatos, G. (2026). *New Zealand new residential floor area and embodied carbon,
+2026–2050: projection, planetary-boundary layer (AESA) and pathways*, version 5.0.0.
+<https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz> (commit f8d21fb). The paper:
+Christoforatos & Pickering (2027), under review.
+
+Cite Miletus: Christoforatos, G., & Pickering, K. (2026). *Miletus: an open platform to explore the embodied carbon of new housing against a fair-share carbon budget* (version 1.0.0) [Software].
+<https://github.com/GerasimosChristoforatos/miletus> (see CITATION.cff).
+
+*Code: MIT licence. Data and outputs: CC BY 4.0.*
