@@ -30,6 +30,7 @@ import schema as S                                              # noqa: E402
 from miletus import contributions as C                         # noqa: E402
 from miletus import levers_native as LN                         # noqa: E402
 from miletus import mc as MC                                    # noqa: E402
+from miletus import mc_job as MCJOB                             # noqa: E402
 from miletus import record as REC                               # noqa: E402
 from miletus import budget_file as BFILE                        # noqa: E402
 from miletus import share as SH                                 # noqa: E402
@@ -64,13 +65,13 @@ MC_STATE_LOCK = threading.Lock()
 MC_CANCEL = set()       # session ids whose uncertainty run is to stop: Cancel pressed, or the page closed or reloaded
 
 
-class MCCancelled(Exception):
-    pass
+MCCancelled = MCJOB.Cancelled
 
 
 def _mc_job(settings, sid):
-    """One full Monte Carlo for one session. Stops at the next 50 draws once the session asks (MC_CANCEL), so a closed
-    page frees the server for the next run; a job whose session left while it waited does not start."""
+    """One full Monte Carlo for one session, in a worker process (miletus/mc_job.py: its memory, about 2.3 GB at the
+    peak, goes back to the system when it ends). Stops once the session asks (MC_CANCEL), so a closed page frees the
+    server for the next run; a job whose session left while it waited does not start."""
     cancel = lambda: sid in MC_CANCEL
     with MC_STATE_LOCK:
         MC_STATE['waiting'] += 1
@@ -85,14 +86,7 @@ def _mc_job(settings, sid):
                 def prog(j, n):
                     with MC_STATE_LOCK:
                         MC_STATE['progress'] = (j, n)
-                cfg = RunConfig(**settings)
-                try:
-                    summary, annual, secs, windows = MC.band(cfg, progress=prog, cancel=cancel, with_windows=True)
-                except RuntimeError as e:
-                    if cancel() and 'cancelled' in str(e):
-                        raise MCCancelled from e
-                    raise
-                return dict(key=MC.draws_key(cfg), summary=summary, annual=annual, windows=windows, seconds=secs)
+                return MCJOB.run(settings, progress=prog, cancelled=cancel)
             finally:
                 with MC_STATE_LOCK:
                     MC_STATE['running'] = None
@@ -962,6 +956,11 @@ def server(input, output, session):
                 mc_task.result()
             except MCCancelled:
                 ui.notification_show('The uncertainty run was cancelled.', type='message', duration=5)
+            except MCJOB.WorkerFailed as e:
+                print(f'uncertainty run failed: {e}', file=sys.stderr)
+                ui.notification_show('The uncertainty run stopped before it finished (the server may not have enough '
+                                     'memory for it: it needs about 2.5 GB). The run itself is not affected.',
+                                     type='error', duration=15)
             except Exception:
                 ui.notification_show('The uncertainty run failed; please try again.', type='error', duration=10)
 
