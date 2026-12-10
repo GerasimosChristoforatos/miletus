@@ -73,7 +73,16 @@ def test_how_to_cite_is_the_same_everywhere_and_matches_the_versions():
     assert len(T.HOW_TO_CITE) == 3
     for c in T.HOW_TO_CITE:
         assert f'* {c}' in readme and f'* {c}' in fallback, c
+    notes = (root / 'docs' / 'release-notes' / f'v{miletus.__version__}.md').read_text(encoding='utf-8')
+    for c in T.HOW_TO_CITE:
+        assert f'* {c}' in notes, c
     assert f'Miletus NZ, version {miletus.__version__}.' in T.HOW_TO_CITE[0]
+    # Miletus has one author, in the same form as the model; the paper keeps both authors
+    assert T.HOW_TO_CITE[0].startswith('Miletus NZ: Christoforatos, G. (2026). Miletus NZ')
+    assert T.HOW_TO_CITE[2].startswith('The paper: Christoforatos, G. & Pickering, K. (in preparation).')
+    cff = (root / 'CITATION.cff').read_text(encoding='utf-8')
+    top = cff[cff.index('\nauthors:'):cff.index('\nreferences:')]
+    assert top.count('family-names:') == 1 and 'Christoforatos' in top and 'Pickering' not in top
     m = REC.PAPER
     assert f'version {m["version"]} (commit {m["commit"][:7]})' in T.HOW_TO_CITE[1]
     assert not any('Cite the paper model' in x for x in (readme, fallback, *T.HOW_TO_CITE))

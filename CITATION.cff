@@ -14,7 +14,7 @@ abstract: >-
   scenarios exactly, and marks every setting outside the published analysis as exploratory.
   It is free to use; its code is open under the MIT licence, its own outputs and derived data under CC BY 4.0, and
   third-party input data keep their original licences.
-  The authors acknowledge funding from two sources: the New Zealand Ministry of Business, Innovation and Employment,
+  The work was funded from two sources: the New Zealand Ministry of Business, Innovation and Employment,
   under the Āmiomio Aotearoa project – Circular Economy for the Wellbeing of New Zealand hosted by The University of
   Waikato (UOWX 2004), and the Building Research Levy.
 keywords:
@@ -29,9 +29,6 @@ authors:
   - family-names: Christoforatos
     given-names: Gerasimos
     orcid: "https://orcid.org/0009-0003-9351-7497"
-    affiliation: "University of Waikato"
-  - family-names: Pickering
-    given-names: Kim
     affiliation: "University of Waikato"
 references:
   - type: software

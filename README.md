@@ -206,7 +206,7 @@ with Miletus and checked line by line against the paper's `shapley.csv` (about 7
 
 ## How to cite
 
-* Miletus NZ: Christoforatos, G. & Pickering, K. (2026). Miletus NZ, version 1.1.0. https://github.com/GerasimosChristoforatos/miletus (DOI to follow).
+* Miletus NZ: Christoforatos, G. (2026). Miletus NZ, version 1.1.0. https://github.com/GerasimosChristoforatos/miletus (DOI to follow).
 * The model: Christoforatos, G. (2026). housing-carbon-pathways-nz, version 5.0.0 (commit f8d21fb). https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz (Zenodo archive in preparation).
 * The paper: Christoforatos, G. & Pickering, K. (in preparation). "Keeping housing within a 2 °C carbon budget is challenging, even at the theoretical limit" (working title).
 
