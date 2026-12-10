@@ -98,3 +98,13 @@ def test_verdict_within_budget():
     assert r.metrics['LoE_AR'] <= 1
     s = T.verdict(r, 'AR')
     assert s.startswith('The Theoretical Limit emits') and 'within the budget' in s and 'to spare' in s
+
+
+@pytest.mark.parametrize('key,value', [('completion_lag_months', 2.5), ('completion_lag_months', None),
+                                       ('completion_rate', None), ('completion_rate', float('nan')),
+                                       (M.mult_id('Detached', 'A1-A3'), None)])
+def test_a_page_entry_is_refused_never_rounded_or_filled_in(key, value):
+    """Step 4d stress test: an empty, non-finite or (for months and years) fractional entry is refused with a
+    message naming the field; it is never truncated (2.5 months -> 2) or replaced."""
+    with pytest.raises(ValueError, match='enter a'):
+        M.config_from_inputs({**M.defaults(), key: value})
