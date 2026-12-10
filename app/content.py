@@ -239,6 +239,13 @@ ABSORPTION_HELP = ('The size of the surplus is fixed by the census, stock and co
                    'with the 2035 rule. By 2030, by 2045 and never were published for the Reference without levers '
                    'only; with levers or another year the run is exploratory.')
 
+# ---------------------------------------------------------------- your own budget ----
+USER_BUDGET_HELP = ('Your own budget is a Miletus option: the run is marked exploratory. A total is spread evenly over '
+                    'the 25 years on the annual chart (labelled so); a shorter reporting window takes its share of the '
+                    'years. A file needs the columns year and budget_kt with a number of at least 0 for every year '
+                    '2026–2050; it is checked, never filled in, and kept in the run record. The acquired-rights and '
+                    'ability-to-pay budgets are still shown beside it.')
+
 # ---------------------------------------------------------------- material chart ----
 # Every run is split by material (miletus/materials.py, D24) except runs with L8, which have no material composition.
 MATERIAL_UNAVAILABLE = ('Material breakdown is not shown for runs with L8 (material carbon): L8 lowers material carbon '
@@ -391,23 +398,35 @@ def model_svg():
 
 
 # ---------------------------------------------------------------- the verdict ----
-def verdict(r, budget, band=None):
-    """One or two plain sentences built from the run's numbers, for the budget view `budget` ('AR' or 'AtP'); with
-    the Monte Carlo band `band` (any source), the share of draws within the budget."""
-    m = r.metrics
-    name = {'AR': 'acquired-rights', 'AtP': 'ability-to-pay'}[budget]
-    loe, b = m[f'LoE_{budget}'], m[f'B_{budget}_kt']
-    cut = m[f'remaining_reduction_{budget}']
-    what = 'This run' if r.run_label.startswith('custom') else {
-        'REF': 'The Reference', 'TL': 'The Theoretical Limit'}.get(r.run_label, 'This run')
-    if r.run_label.startswith('pathway-'):
-        what = 'This pathway'
-    s = f'{what} emits {m["carbon_kt"]:,.0f} kt CO2e in 2026–2050, '
+BUDGET_NAME = {'AR': 'acquired-rights', 'AtP': 'ability-to-pay', 'user': 'your own'}
+
+
+def verdict(r, budget, band=None, name=None):
+    """One or two plain sentences built from the run's numbers over its reporting window (miletus/window.py), for
+    the budget view `budget` ('AR', 'AtP' or 'user'); with the Monte Carlo band `band` for that window (any source),
+    the share of draws within the budget. `name`: the run's display name."""
+    from miletus import window as WV
+    v = WV.view(r)
+    if v['B_kt'].get(budget) is None:
+        budget = r.config.budget
+    loe, b = v['LoE'][budget], v['B_kt'][budget]
+    cut = v['remaining_reduction'][budget]
+    what = name
+    if what is None:
+        what = 'This run' if r.run_label.startswith('custom') else {
+            'REF': 'The Reference', 'TL': 'The Theoretical Limit'}.get(r.run_label, 'This run')
+        if r.run_label.startswith('pathway-'):
+            what = 'This pathway'
+    s = f'{what} emits {v["carbon_kt"]:,.0f} kt CO2e in {v["years"]}, '
+    label = BUDGET_NAME[budget] + ' budget'
+    if loe is None:
+        return s + f'and {label} is zero in this window.'
     if loe > 1:
-        s += f'{loe:.1f} times the {name} budget ({b:,.0f} kt). To fit, carbon must fall a further {100 * cut:.0f} %.'
+        s += f'{loe:.1f} times {"the " if budget != "user" else ""}{label} ({b:,.0f} kt). To fit, carbon must fall a ' \
+             f'further {100 * cut:.0f} %.'
     else:
-        s += (f'{100 * loe:.0f} % of the {name} budget ({b:,.0f} kt): within the budget, with '
-              f'{b - m["carbon_kt"]:,.0f} kt to spare.')
+        s += (f'{100 * loe:.0f} % of {"the " if budget != "user" else ""}{label} ({b:,.0f} kt): within the budget, '
+              f'with {b - v["carbon_kt"]:,.0f} kt to spare.')
     band = band or {}
     q = band.get(f'LoE_{budget}')
     if q and q.get('probability_LoE_at_most_1') is not None:

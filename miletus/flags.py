@@ -106,6 +106,9 @@ def miletus_options(cfg: RunConfig):
             out.append(f'stage-specific carbon-factor multipliers for {t} (the paper scales all stages together, D8)')
     if not cfg.decarbonisation and cfg.lever_levels():
         out.append('decarbonisation off combined with levers (the paper ran frozen technology without levers, S1-1)')
+    if cfg.budget == 'user':
+        out.append('your own carbon budget' + (' (a total, spread evenly)' if cfg.user_budget_total_kt is not None
+                                               else ' (by year, from a file)'))
     an = cfg.absorption_name()
     if an is not None and an not in ('by2030', 'by2045', 'never'):
         out.append(f'overbuild absorbed {an[:2]} {an[2:]} (the model\'s logistic rule with another end year, D23)')

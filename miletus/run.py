@@ -35,6 +35,7 @@ import validation
 
 from miletus import flags as FL
 from miletus import materials as MA
+from miletus import window as W
 from miletus.config import RunConfig
 
 M6 = 1e6
@@ -382,12 +383,15 @@ def run(config: RunConfig | dict | None = None) -> RunResult:
     if band is None:
         unc, unc_annual = menu_band(cfg, label)
         source = 'none' if unc is None else 'miletus_precomputed'
-    return RunResult(config=cfg, run_label=label, metrics=m, annual=annual, budget=cfg.budget,
+    r = RunResult(config=cfg, run_label=label, metrics=m, annual=annual, budget=cfg.budget,
                      loe=float(m['LoE_AR' if cfg.budget == 'AR' else 'LoE_AtP']), flags=fl,
                      mc_band=band, mc_band_annual=band_annual, mc_band_source=source, uncertainty=unc,
                      uncertainty_annual=unc_annual, bands=bands, bands_annual=bands_annual,
                      seconds=time.perf_counter() - t, setting=kind, setting_reasons=why, materials=materials,
                      materials_note=materials_note)
+    if cfg.budget == 'user':                        # your own budget (miletus/window.py); AR and AtP: the metric
+        r.loe = W.view(r)['loe']
+    return r
 
 
 def _materials(cfg, key, ctx, R, mk, annual):

@@ -19,7 +19,9 @@ ABSORPTION_CHOICES = {'by2035': 'By 2035 (model rule, default)', 'by2030': 'By 2
                       'by2045': 'By 2045 (published sensitivity)',
                       'never': 'Never: the surplus stays vacant, new building is not reduced (published sensitivity)',
                       'year': 'Another year (Miletus option)'}
-BUDGET_CHOICES = {'AR': 'Acquired rights (AR)', 'AtP': 'Ability to pay (AtP)'}
+BUDGET_CHOICES = {'AR': 'Acquired rights (AR)', 'AtP': 'Ability to pay (AtP)',
+                  'user': 'Your own budget (Miletus option, exploratory)'}
+USER_MODE_CHOICES = {'total': 'One total for 2026–2050', 'file': 'By year, from a CSV or Excel file'}
 
 
 def stage_id(stage):
@@ -47,6 +49,9 @@ INPUTS = {
     'absorb_year': 'overbuild_absorption',
     **{mult_id(t, s): 'factor_multipliers' for t in TYPOLOGIES for s in STAGES},
     'budget': 'budget',
+    'user_mode': 'budget',
+    'user_total': 'user_budget_total_kt',
+    'user_file': 'user_budget_kt',                    # read by the server (budget_file.parse), passed as user_budget
 }
 # RunConfig fields the app sets through the levers (a preset button sets the lever controls; the run then carries
 # the levers explicitly, and run_label recognises the paper's presets from their levels)
@@ -98,12 +103,13 @@ def custom_level(L, value):
     return {'tl_share': value} if L in BLEND_LEVERS else value
 
 
-def config_from_inputs(inp: dict, lam_override: dict | None = None) -> dict:
+def config_from_inputs(inp: dict, lam_override: dict | None = None, user_budget: dict | None = None) -> dict:
     """RunConfig keyword arguments from the input values. inp: {input id: value}; lam_override: {lever: level}
     exact Custom values set from a link (a λ, or {'tl_share': s}), used while that lever is on Custom and its slider
     has not been moved. A native-unit entry, where given, sets a Custom lever; out of range it raises ValueError (the
     run is refused, never run with another value). The Custom slider is λ for L2 and the % of the way from the
-    Reference to the Theoretical Limit for every other lever (D21)."""
+    Reference to the Theoretical Limit for every other lever (D21). user_budget: {year: kt} read from the uploaded
+    file (budget_file.parse) or kept from a link; with budget 'user' and 'By year' it is required (ValueError)."""
     lam_override = lam_override or {}
     levers = {}
     for L in LEVERS:
@@ -127,6 +133,16 @@ def config_from_inputs(inp: dict, lam_override: dict | None = None) -> dict:
     cfg = dict(levers=levers, replacement=inp['replacement'], completion_rate=float(inp['completion_rate']),
                completion_lag_months=int(inp['completion_lag_months']),
                decarbonisation=bool(inp['decarbonisation']), budget=inp['budget'])
+    if inp['budget'] == 'user':
+        if inp['user_mode'] == 'total':
+            if inp.get('user_total') in (None, ''):
+                raise ValueError('Enter your own budget: the total for 2026–2050 in kt CO2e.')
+            cfg['user_budget_total_kt'] = float(inp['user_total'])
+        else:
+            if not user_budget:
+                raise ValueError('Upload your budget file (columns year and budget_kt, every year 2026–2050; '
+                                 'download the template).')
+            cfg['user_budget_kt'] = dict(user_budget)
     if inp['replacement'] == 'CONST':
         cfg['constant_rate_pct'] = str(inp['const_rate']).strip()     # as text: kept as the decimal entered (D15)
     cfg['ramp'] = int(inp['ramp_year']) if inp['ramp_choice'] == 'year' else inp['ramp_choice']
@@ -151,7 +167,8 @@ def defaults() -> dict:
     out.update({f'nat_{L}': None for L in LN.ONE_NUMBER})
     out.update(replacement=d.replacement, const_rate='0.1', completion_rate=d.completion_rate,
                completion_lag_months=d.completion_lag_months, ramp_choice=d.ramp, ramp_year=2040,
-               decarbonisation=d.decarbonisation, budget=d.budget, absorb_choice=d.overbuild_absorption,
+               decarbonisation=d.decarbonisation, budget=d.budget, user_mode='total', user_total=None,
+               user_file=None, absorb_choice=d.overbuild_absorption,
                absorb_year=2040)
     out.update({mult_id(t, s): 1.0 for t in TYPOLOGIES for s in STAGES})
     return out
@@ -181,6 +198,10 @@ def inputs_from_config(cfg: RunConfig):
     out.update(replacement=cfg.replacement, completion_rate=cfg.completion_rate,
                completion_lag_months=cfg.completion_lag_months, decarbonisation=cfg.decarbonisation,
                budget=cfg.budget)
+    if cfg.user_budget_total_kt is not None:
+        out.update(user_mode='total', user_total=cfg.user_budget_total_kt)
+    elif cfg.user_budget_kt is not None:
+        out['user_mode'] = 'file'                     # the values themselves travel in the config (server state)
     if cfg.constant_rate_pct is not None:
         out['const_rate'] = str(cfg.constant_rate_pct)
     if isinstance(cfg.ramp, int) or cfg.ramp not in RAMP_CHOICES:

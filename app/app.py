@@ -31,7 +31,9 @@ from miletus import contributions as C                         # noqa: E402
 from miletus import levers_native as LN                         # noqa: E402
 from miletus import mc as MC                                    # noqa: E402
 from miletus import record as REC                               # noqa: E402
+from miletus import budget_file as BFILE                        # noqa: E402
 from miletus import share as SH                                 # noqa: E402
+from miletus import window as W                                 # noqa: E402
 from miletus import views as V                                  # noqa: E402
 from miletus.config import (ABSORPTION_END_MAX, ABSORPTION_END_MIN, BLEND_LEVERS, COMPLETION_LAG_MAX, COMPLETION_LAG_MIN, COMPLETION_RATE_MAX, COMPLETION_RATE_MIN,  # noqa: E402
                             CONST_RATE_MAX_PCT, CONST_RATE_MIN_PCT, LEVERS, MULTIPLIER_MAX, MULTIPLIER_MIN,
@@ -287,7 +289,20 @@ page_model = ui.nav_panel(
                 'Budget',
                 ui.input_radio_buttons('budget', 'Carbon budget to compare against', M.BUDGET_CHOICES,
                                        selected=DEF['budget']),
-                help_(T.neutral(DESC['budget']))),
+                help_(T.neutral(DESC['budget'])),
+                ui.panel_conditional(
+                    "input.budget === 'user'",
+                    ui.input_radio_buttons('user_mode', None, M.USER_MODE_CHOICES, selected=DEF['user_mode'],
+                                           inline=True),
+                    ui.panel_conditional("input.user_mode === 'total'",
+                                         ui.input_numeric('user_total', 'Your budget, total 2026–2050 (kt CO2e)',
+                                                          DEF['user_total'], min=0)),
+                    ui.panel_conditional("input.user_mode === 'file'",
+                                         ui.input_file('user_file', 'Your budget by year (CSV or Excel)',
+                                                       accept=['.csv', '.xlsx'], multiple=False),
+                                         ui.download_button('dl_template', 'Template (CSV)', class_='btn-sm mb-2'),
+                                         ui.output_ui('user_file_status')),
+                    help_(T.USER_BUDGET_HELP))),
             open=['Levers'], multiple=True),
         class_='mt-3'))
 
@@ -392,6 +407,7 @@ def server(input, output, session):
     shap = reactive.value(None)
     saved = reactive.value([])                 # [(name, RunResult)], at most MAX_SAVED
     ondemand = reactive.value({})              # {share key: on-demand Monte Carlo result}, this session
+    upload = reactive.value(None)              # your budget file: dict(values, attachment) or dict(error)
     seq = [0]
 
     def inputs():
@@ -425,11 +441,47 @@ def server(input, output, session):
             for s in STAGES:
                 ui.update_numeric(M.mult_id(t, s), value=vals[M.mult_id(t, s)])
         lam_override.set(lam)
+        if cfg.user_budget_kt is not None:          # a link or a kept run: the values travel in the config
+            up = upload()
+            if up is None or up.get('values') != cfg.user_budget_kt:
+                upload.set(dict(values=dict(cfg.user_budget_kt), attachment=None))
+
+    # ---- your own budget: the uploaded file ----
+    @reactive.effect
+    @reactive.event(input.user_file)
+    def _user_file():
+        f = input.user_file()
+        if not f:
+            return
+        info = f[0]
+        try:
+            with open(info['datapath'], 'rb') as fh:
+                data = fh.read()
+            upload.set(dict(values=BFILE.parse(data, info['name']), attachment=BFILE.attachment(data, info['name'])))
+        except ValueError as e:
+            upload.set(dict(error=str(e)))
+
+    @render.ui
+    def user_file_status():
+        up = upload()
+        if up is None:
+            return help_('No file yet.')
+        if 'error' in up:
+            return ui.div(up['error'], class_='invalid-feedback d-block')
+        v = up['values']
+        src = up['attachment']['filename'] if up.get('attachment') else 'the shared link'
+        return ui.div(f'Read from {src}: {len(v)} years, {sum(v.values()):,.0f} kt in 2026–2050.', class_='form-text')
+
+    @render.download_button(filename='miletus_budget_template.csv')
+    def dl_template():
+        yield BFILE.template_csv()
 
     def config_now():
         try:
             with reactive.isolate():
-                kw = M.config_from_inputs(inputs(), lam_override())
+                up = upload()
+                kw = M.config_from_inputs(inputs(), lam_override(),
+                                          None if up is None or 'error' in up else up['values'])
             return RunConfig(**kw)
         except ValueError as e:                           # a native entry out of range: refused, never replaced
             if isinstance(e, ValidationError):
@@ -618,9 +670,11 @@ def server(input, output, session):
             return ui.span('Computing the Reference…', class_='run-summary text-muted')
         if 'error' in res:
             return ui.span('Not run: ' + res['error'], class_='run-summary text-danger')
-        r, m = res['r'], res['r'].metrics
-        return ui.span(ui.strong(r.run_label), f' · {m["carbon_kt"]:,.0f} kt CO2e 2026–2050 · LoE AR '
-                       f'{m["LoE_AR"]:.2f} · LoE AtP {m["LoE_AtP"]:.2f}',
+        r = res['r']
+        v = W.view(r)
+        own = '' if v['LoE']['user'] is None else f' · LoE yours {v["LoE"]["user"]:.2f}'
+        return ui.span(ui.strong(r.run_label), f' · {v["carbon_kt"]:,.0f} kt CO2e {v["years"]} · LoE AR '
+                       f'{v["LoE"]["AR"]:.2f} · LoE AtP {v["LoE"]["AtP"]:.2f}{own}',
                        ui.span(f'  ({res["seconds"]:.2f} s)', class_='text-muted small'), class_='run-summary')
 
     @render.ui
@@ -655,6 +709,17 @@ def server(input, output, session):
                  + (f'; within it in {100 * p_tl:.0f} % of the uncertainty draws' if p_tl is not None else '')
                  + f'), and it is still {mt["LoE_AtP"]:.1f} times the ability-to-pay budget.'),
             ui.p(ui.em('Based on: ' + T.BASED_ON), class_='small text-muted'))
+
+    @reactive.effect
+    def _budget_choices():
+        res = need()
+        if res is None:
+            return
+        cfg = res['cfg']
+        ch = {'AR': 'Budget: acquired rights (AR)', 'AtP': 'Budget: ability to pay (AtP)'}
+        if cfg.budget == 'user':
+            ch['user'] = 'Your budget' + (' (spread evenly)' if cfg.user_budget_total_kt is not None else '')
+        ui.update_radio_buttons('annual_budget', choices=ch, selected=cfg.budget, inline=True)
 
     @render.ui
     def verdict_ui():
@@ -703,12 +768,9 @@ def server(input, output, session):
         res = need()
         if res is None:
             return None
-        m = res['r'].metrics
+        v = W.view(res['r'])
         band, _, _ = band_of(res)
         band = band or {}
-
-        def box(name, extra=''):
-            return ui.value_box(S.label(name), f'{fmt(name, m[name])}', ui.p(f'{S.unit(name)} {extra}'.strip()))
 
         def mc(name):
             q = band.get(name)
@@ -719,12 +781,28 @@ def server(input, output, session):
                 s += f'; within budget in {100 * q["probability_LoE_at_most_1"]:.0f} % of draws'
             return s + ')'
 
-        return ui.layout_columns(
-            box('carbon_kt', mc('carbon_kt')), box('LoE_AR', mc('LoE_AR')), box('LoE_AtP', mc('LoE_AtP')),
-            ui.value_box('Committed after 2050',
-                         f'{m["committed_lower_kt"]:,.0f}–{m["committed_upper_kt"]:,.0f}',
-                         ui.p('kt CO2e, range (not in the total)')),
-            box('floor_area_Mm2'), col_widths=(3, 2, 2, 3, 2))
+        def box(title, name, value, unit):
+            return ui.value_box(title, fmt(name, value), ui.p(f'{unit} {mc(name)}'.strip()))
+
+        boxes = [box(f'Embodied carbon {v["years"]}', 'carbon_kt', v['carbon_kt'], 'kt CO2e'),
+                 box(S.label('LoE_AR'), 'LoE_AR', v['LoE']['AR'], 'ratio'),
+                 box(S.label('LoE_AtP'), 'LoE_AtP', v['LoE']['AtP'], 'ratio')]
+        widths = [3, 2, 2]
+        if v['B_kt']['user'] is not None:
+            boxes.append(ui.value_box('LoE, your budget', '–' if v['LoE']['user'] is None
+                                      else fmt('LoE_AR', v['LoE']['user']),
+                                      ui.p(f'ratio, budget {v["B_kt"]["user"]:,.0f} kt {mc("LoE_user")}'.strip())))
+            widths.append(2)
+        if v['committed'] is not None:
+            lo, hi = v['committed']
+            boxes.append(ui.value_box('Committed after 2050', f'{lo:,.0f}–{hi:,.0f}',
+                                      ui.p('kt CO2e, range (not in the total)')))
+            widths.append(3 if len(widths) == 3 else 2)
+        boxes.append(box(f'New floor area {v["years"]}', 'floor_area_Mm2', v['floor_area_Mm2'], 'Mm2'))
+        widths.append(max(2, 12 - sum(widths)))
+        if len(boxes) == 6:
+            widths = [2] * 6
+        return ui.layout_columns(*boxes, col_widths=tuple(widths))
 
     @render.ui
     def fig_annual():
@@ -1025,7 +1103,12 @@ def server(input, output, session):
 
     @render.download_button(filename=lambda: f'miletus_{_r().run_label.replace(":", "").replace(" ", "_")}_record.json')
     def dl_record():
-        yield REC.run_record_json(_r())
+        r = _r()
+        up = upload()
+        att = None
+        if r.config.user_budget_kt is not None and up and up.get('values') == r.config.user_budget_kt:
+            att = up.get('attachment')
+        yield REC.run_record_json(r, att)
 
 
 app = App(app_ui, server, static_assets={'/plotly': PLOTLY_JS, '/www': os.path.join(APP_DIR, 'www')})

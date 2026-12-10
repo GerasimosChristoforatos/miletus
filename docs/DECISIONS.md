@@ -154,3 +154,17 @@ on the whole A1–A3 term (a Harrell–Davis quantile of case-study ratios, the 
 no material composition; a split would need a new assumption (e.g. the composition of the cases near the quantile),
 so these runs show the stage chart only and say why. The L8 presets (S2, the Pathways, TL) are therefore not split.
 `levers.inputs` returns the L10 class terms it already applies (`info['l10_corr']`, PROVENANCE).
+
+## D25. Your own carbon budget (Miletus option)
+
+Besides AR and AtP (always computed, unchanged), `budget = 'user'` compares the run with a budget the user gives:
+one total for 2026–2050 (`user_budget_total_kt`; LoE = the run's carbon 2026–2050 / the total, exactly; the annual
+chart shows it spread evenly, T/25 a year, labelled "spread evenly") or a budget for every year 2026–2050
+(`user_budget_kt`, from a CSV or Excel file with the columns year and budget_kt; template download). The file is
+checked: every year once, numbers ≥ 0 and finite, not zero in every year; each problem is named with its line;
+nothing is filled in, rounded or replaced. The values are part of the RunConfig (so the share link and the run record
+repeat the run), and the record also keeps the uploaded file itself (name, SHA-256, base64). The run is marked
+exploratory ("Miletus option: your own carbon budget"). A file holding the total spread evenly gives the same LoE as
+the total (bit for bit where T/25 sums exactly, else to 1e-14; tests/test_user_budget.py). The Monte Carlo is not
+affected (the budget enters only the LoE); its "within budget" share for your budget comes from the on-demand Monte
+Carlo, whose per-draw carbon is compared with your fixed budget.
