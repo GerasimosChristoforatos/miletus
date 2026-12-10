@@ -150,7 +150,7 @@ defaults:
         .navbar-brand img.logo-wide { height: 36px; width: auto; }
         .navbar-brand img.logo-square { height: 32px; width: 32px; }
         .about-logo { height: 120px; width: auto; max-width: 100%; margin: 1.5rem 0 1rem; }
-        .tab-content a, .tab-content td, .tab-content th { overflow-wrap: anywhere; }
+        .tab-content a, .tab-content td, .tab-content th, .tab-content p, .tab-content li { overflow-wrap: anywhere; }
         @media (max-width: 420px) { .tab-content .table td, .tab-content .table th { white-space: normal; } }
         .card { box-shadow: none !important; border: 1px solid $card-border-color; margin-bottom: 1.5rem; }
         .bslib-card { --bslib-card-box-shadow: none; }

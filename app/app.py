@@ -493,10 +493,10 @@ Shiny.addCustomMessageHandler('invalid', function(m) {
 // no double submission: while the server is working, the Run, scenario and set-all buttons wait
 $(document).on('shiny:busy', function() { $('.run-control').prop('disabled', true); });
 $(document).on('shiny:idle', function() { $('.run-control').prop('disabled', false); });
-$(document).on('shown.bs.tab', '.navbar a[data-bs-toggle="tab"]', function() {
-  window.scrollTo(0, 0);
-  const menu = document.querySelector('.navbar-collapse.show');      // on a phone: close the menu once a page is chosen
-  if (menu) bootstrap.Collapse.getOrCreateInstance(menu).hide();
+$(document).on('shown.bs.tab', '.navbar a[data-bs-toggle="tab"]', function() { window.scrollTo(0, 0); });
+$(document).on('click', '.navbar a[data-bs-toggle="tab"]', function() {
+  const menu = document.querySelector('.navbar-collapse.show');      // on a phone: close the menu once a page is
+  if (menu) bootstrap.Collapse.getOrCreateInstance(menu).hide();     // chosen, also the page already shown
 });
 $(document).on('click', 'a.go-cite', function(e) {
   e.preventDefault();
