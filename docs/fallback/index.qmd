@@ -40,12 +40,8 @@ This page shows the four published scenarios only. Every number and figure comes
 
 ## How to cite
 
-Cite the paper model: Christoforatos, G. (2026). *New Zealand new residential floor area and embodied carbon,
-2026–2050: projection, planetary-boundary layer (AESA) and pathways*, version 5.0.0.
-<https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz> (commit f8d21fb). The paper:
-Christoforatos & Pickering (in preparation).
-
-Cite Miletus: Christoforatos, G., & Pickering, K. (2026). *Miletus NZ* (version 1.0.0) [Software].
-<https://github.com/GerasimosChristoforatos/miletus> (see CITATION.cff).
+* Miletus NZ: Christoforatos, G. & Pickering, K. (2026). Miletus NZ, version 1.0.0. <https://github.com/GerasimosChristoforatos/miletus> (DOI to follow).
+* The model: Christoforatos, G. (2026). housing-carbon-pathways-nz, version 5.0.0 (commit f8d21fb). <https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz> (Zenodo archive in preparation).
+* The paper: Christoforatos, G. & Pickering, K. (in preparation). "Keeping housing within a 2 °C carbon budget is challenging, even at the theoretical limit" (working title).
 
 *Code: MIT. Miletus's own outputs and derived data: CC BY 4.0. Third-party input data keep their original licences (listed in docs/MODEL_MAP.md).*
