@@ -165,6 +165,11 @@ defaults:
         .run-bar { position: sticky; top: 0; z-index: 1020; background: #FFFFFF; border-bottom: 1px solid #E0E0E0;
                     padding: 0.5rem 0; }
         .run-summary { font-size: 0.95rem; }
+        .btn-scenario { background: #DCE6F0; color: #1F4E79; border: 1px solid #B9CCE0; font-weight: 500; }
+        .btn-scenario:hover, .btn-scenario:focus { background: #C9D9EA; color: #163A5B; border-color: #9FB9D6; }
+        .btn-scenario:active { background: #B9CCE0 !important; color: #163A5B !important; }
+        .btn-run { font-weight: 600; padding-left: 1rem; padding-right: 1.1rem; }
+        .icon-play { margin-right: 0.4rem; vertical-align: -0.05em; }
         .verdict { font-size: 1.125rem; line-height: 1.5; }
         .run-name { font-size: 1.25rem; font-weight: 600; }
         .run-info { font-size: 1rem; color: #595959; cursor: help; }

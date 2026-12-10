@@ -54,6 +54,8 @@ BAND_SOURCE_TEXT = {
     'miletus_precomputed': 'Uncertainty: computed by Miletus with the published method (5,000 draws, precomputed).',
     'on_demand': 'Uncertainty: computed by Miletus with the published method (5,000 draws, in this session).',
 }
+PLAY_ICON = ui.HTML('<svg class="icon-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" '
+                    'focusable="false"><path d="M2 1.2v9.6L10.4 6z" fill="currentColor"/></svg>')
 READY = {   # the published scenarios of the Model page: button id -> scenario key (content.SCENARIOS)
     'p_ref': 'reference', 'p_mod': 'moderate', 'p_amb': 'ambitious', 'p_tl': 'tl'}
 ALL_LEVERS = {'all_reference': 'reference', 'all_moderate': 'moderate', 'all_ambitious': 'ambitious', 'all_tl': 'tl'}
@@ -260,7 +262,7 @@ def preset_bar():
     return ui.card(
         ui.card_header('Published Scenarios'),
         help_(T.SCENARIOS_HELP),
-        ui.div(*[ui.input_action_button(k, T.SCENARIOS[key][0], class_='btn-outline-dark me-1 mb-1 run-control')
+        ui.div(*[ui.input_action_button(k, T.SCENARIOS[key][0], class_='btn-scenario me-1 mb-1 run-control')
                  for k, key in READY.items()]))
 
 
@@ -273,7 +275,7 @@ def all_levers_bar():
 
 
 run_bar = ui.div(                       # the Model page only (sticky there)
-    ui.div(ui.input_action_button('run', 'Run', class_='btn-primary me-3 run-control'),
+    ui.div(ui.input_action_button('run', ui.span(PLAY_ICON, 'Run'), class_='btn-primary me-3 run-control btn-run'),
            ui.output_ui('run_status', inline=True),
            class_='d-flex align-items-center flex-wrap gap-1'),
     class_='run-bar')
