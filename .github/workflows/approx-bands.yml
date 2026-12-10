@@ -1,0 +1,56 @@
+name: Approximate band validation
+
+# Validates the approximate uncertainty bands (decision D35; scripts/validate_approx_bands.py): the full 5,000-draw
+# Monte Carlo (the paper's method, miletus/mc.py) of 20 random multi-lever combinations (seed 35) and 10 custom slider
+# values, then leave-one-out over every exact band, and the error of each approximation at the 5th and 95th percentile
+# edges. The method, the validation set and the decision rule were fixed in D35 before this ran. The results are
+# committed to precomputed/nz/validation/ on the branch the workflow ran on. Runs when the method, the script or this
+# file change on a step branch, or by hand.
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - miletus/approx_band.py
+      - scripts/validate_approx_bands.py
+      - .github/workflows/approx-bands.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: approx-bands-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install the pinned environment
+        run: pip install -r requirements.txt
+      - name: Runner CPU (recorded with the results, D18)
+        run: python scripts/ci_cpu.py
+      - name: Exact bands of the 30 validation runs (full Monte Carlo)
+        run: python scripts/validate_approx_bands.py --exact parts
+      - name: Errors of the approximation and the decision per sub-case
+        run: python scripts/validate_approx_bands.py --evaluate parts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: approx-validation
+          path: precomputed/nz/validation
+          retention-days: 90
+      - name: Commit the results to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add precomputed/nz/validation
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Approximate band validation: results of workflow run ${{ github.run_id }} (D35)"
+          git push origin "HEAD:${{ github.ref_name }}"
