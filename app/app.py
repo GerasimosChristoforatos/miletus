@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import hashlib
 import os
 import sys
 import threading
@@ -58,6 +59,13 @@ BAND_SOURCE_TEXT = {
 }
 PLAY_ICON = ui.HTML('<svg class="icon-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" '
                     'focusable="false"><path d="M2 1.2v9.6L10.4 6z" fill="currentColor"/></svg>')
+def asset(path):
+    """A file of app/www with ?v=<the start of its SHA-256>: a browser loads the new file after an update."""
+    full = os.path.join(os.path.dirname(os.path.abspath(__file__)), path)
+    with open(full, 'rb') as f:
+        return f'{path}?v={hashlib.sha256(f.read()).hexdigest()[:10]}'
+
+
 READY = {   # the published scenarios of the Model page: button id -> scenario key (content.SCENARIOS)
     'p_ref': 'reference', 'p_mod': 'moderate', 'p_amb': 'ambitious', 'p_tl': 'tl'}
 ALL_LEVERS = {'all_reference': 'reference', 'all_moderate': 'moderate', 'all_ambitious': 'ambitious', 'all_tl': 'tl'}
@@ -455,7 +463,7 @@ FOOTER = ui.tags.footer(
 page_about = panel(
     'About',
     ui.div(
-        ui.img(src='www/miletus-logo.svg', alt='Miletus', class_='about-logo'),
+        ui.img(src=asset('www/miletus-logo.svg'), alt='Miletus', class_='about-logo'),
         ui.p(T.ABOUT_WHAT),
         ui.h5('Based on'),
         ui.p(T.BASED_ON[0].upper() + T.BASED_ON[1:]),
@@ -479,6 +487,8 @@ page_about = panel(
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 BRAND = os.path.join(APP_DIR, '_brand.yml')
 THEME = ui.Theme.from_brand(BRAND)
+with open(BRAND, 'rb') as _f:                 # the theme's CSS path carries a hash of _brand.yml: a browser loads the
+    THEME.name = f'Miletus-{hashlib.sha256(_f.read()).hexdigest()[:10]}'     # new styling after an update
 _logo = THEME.brand.logo.images                             # paths relative to _brand.yml, served from app/www
 LOGO, FAVICON = (str(_logo[k].path.root.as_posix()) for k in ('wordmark', 'icon'))
 
@@ -508,17 +518,17 @@ Shiny.addCustomMessageHandler('set_url', function(s) {
 
 app_ui = ui.page_navbar(
     page_start, page_model, page_results, page_compare, page_glossary, page_about,
-    id='nav', title=ui.tags.span(ui.img(src=LOGO, alt='Miletus', class_='logo-wide d-none d-sm-inline'),
-                                 ui.img(src=FAVICON, alt='Miletus', class_='logo-square d-inline d-sm-none'),
+    id='nav', title=ui.tags.span(ui.img(src=asset(LOGO), alt='Miletus', class_='logo-wide d-none d-sm-inline'),
+                                 ui.img(src=asset(FAVICON), alt='Miletus', class_='logo-square d-inline d-sm-none'),
                                  ui.span(T.edition()[0], class_='edition-code'),
                                  ui.span('beta', class_='badge-beta')), selected='Getting Started',
     window_title=f'{T.edition_title()} (beta)', theme=THEME,
-    header=ui.TagList(ui.head_content(ui.tags.link(rel='icon', href='www/favicon.ico', sizes='16x16 32x32 48x48'),
-                                      ui.tags.link(rel='icon', type='image/svg+xml', href=FAVICON),
-                                      ui.tags.link(rel='icon', type='image/png', sizes='32x32', href='www/favicon-32.png'),
+    header=ui.TagList(ui.head_content(ui.tags.link(rel='icon', href=asset('www/favicon.ico'), sizes='16x16 32x32 48x48'),
+                                      ui.tags.link(rel='icon', type='image/svg+xml', href=asset(FAVICON)),
+                                      ui.tags.link(rel='icon', type='image/png', sizes='32x32', href=asset('www/favicon-32.png')),
                                       ui.tags.link(rel='apple-touch-icon', sizes='180x180',
-                                                   href='www/apple-touch-icon.png'),
-                                      ui.tags.script(src='plotly/plotly.min.js'), ui.tags.script(JS))),
+                                                   href=asset('www/apple-touch-icon.png')),
+                                      ui.tags.script(src=f'plotly/plotly.min.js?v={plotly.__version__}'), ui.tags.script(JS))),
     footer=FOOTER, fillable=False)
 
 
