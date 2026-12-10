@@ -210,7 +210,6 @@ ABOUT_LINKS = (
     ('Miletus repository: GerasimosChristoforatos/miletus', 'https://github.com/GerasimosChristoforatos/miletus'),
     ('Model repository: GerasimosChristoforatos/housing-carbon-pathways-nz',
      'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz'),
-    ('Zenodo DOI: [placeholder]', None),
 )
 HOW_IT_WORKS = (
     ('The model chain', 'Population (the Stats NZ median projection) and household size give the households to house. '
