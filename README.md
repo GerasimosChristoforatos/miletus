@@ -132,6 +132,7 @@ Settings to choose in the content settings:
 - **With 3 GB or more**, leave it on. Only one uncertainty run goes at a time on the host, across all sessions and worker processes (`miletus/mc_queue.py`). Others wait in line, see their place and an estimate, and start by themselves.
 - **Max worker processes:** each worker process needs about 250 MB. With 4 GB, keep it at 4 or fewer, so that the one uncertainty run (about 2.3 GB) always fits beside them. The default is 10.
 - The queue keeps its files in the system temporary folder. To use another folder, set `MILETUS_QUEUE_DIR`.
+- **Visit counts:** the app counts anonymous visits and feature use with GoatCounter (site `gerasimos`; no cookies, no personal data; see About, Privacy). To turn this off, for example on a fork or a test server, set `MILETUS_ANALYTICS=off`. Visits from localhost are never counted.
 
 The app shows no Python error text to users. Errors go to the server log.
 

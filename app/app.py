@@ -75,6 +75,10 @@ ALL_LEVERS = {'all_reference': 'reference', 'all_moderate': 'moderate', 'all_amb
 # ---- full Monte Carlo on demand: one job at a time in this server process; others wait their turn ----
 # MILETUS_ONDEMAND_MC=off (a host with too little memory: the worker needs about 2.5 GB) does not offer the full
 # Monte Carlo; the page says so. The precomputed bands are shown either way.
+# Anonymous visit counts (GoatCounter: no cookies, no personal data; About, Privacy). MILETUS_ANALYTICS=off turns it off.
+ANALYTICS = os.environ.get('MILETUS_ANALYTICS', 'on').strip().lower() not in ('off', '0', 'false', 'no')
+GC_ENDPOINT = 'https://gerasimos.goatcounter.com/count'
+GC_SCRIPT = '//gc.zgo.at/count.js'
 ONDEMAND_MC = os.environ.get('MILETUS_ONDEMAND_MC', 'on').strip().lower() not in ('off', '0', 'false', 'no')
 ONDEMAND_OFF_TEXT = ('The full uncertainty run is not offered on this server (it needs about 2.5 GB of memory). '
                      'Run Miletus on your own computer for it (README: Run the app).')
@@ -531,6 +535,35 @@ $(document).on('click', 'a.go-cite', function(e) {
   if (t) bootstrap.Tab.getOrCreateInstance(t).show();
   setTimeout(function() { const h = document.getElementById('how-to-cite'); if (h) h.scrollIntoView(); }, 50);
 });
+// anonymous counts (GoatCounter). Paths are set here, never the page address: a share link's settings stay out.
+// allow_frame: the app is shown in a frame on Posit Connect Cloud, where count.js would otherwise count nothing.
+window.goatcounter = Object.assign(window.goatcounter || {}, {no_onload: true, allow_frame: true});
+const mQueue = [];
+// count.js always sends the page's query string (q); the query holds a run's settings (share link), so it is
+// sent empty: through count.js's own get_data hook, which goatcounter.url calls for every count.
+function mReady() {
+  const g = window.goatcounter; if (!g || !g.count || !g.get_data) return false;
+  if (!g.mNoQuery) { const gd = g.get_data; g.get_data = function(v) { const d = gd(v); d.q = ''; return d; };
+                     g.mNoQuery = true; }
+  return true;
+}
+function mTrack(path, title, ev) {
+  const c = {path: path, title: title || path, event: !!ev};
+  if (mReady()) window.goatcounter.count(c); else mQueue.push(c);
+}
+function mFlush() { while (mQueue.length && mReady()) window.goatcounter.count(mQueue.shift()); }
+document.addEventListener('DOMContentLoaded', function() {
+  const s = document.querySelector('script[data-goatcounter]'); if (!s) return;
+  if (window.goatcounter && window.goatcounter.count) mFlush(); else s.addEventListener('load', mFlush);
+});
+mTrack('/', 'Miletus');
+function mSlug(t) { return t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+$(document).on('shown.bs.tab', '.navbar a[data-bs-toggle="tab"]', function() {
+  const v = this.getAttribute('data-value') || '';
+  mTrack('/tab/' + mSlug(v), v);
+  if (v === 'Compare') mTrack('compare-opened', 'Compare opened', true);
+});
+Shiny.addCustomMessageHandler('track', function(m) { mTrack(m.path, m.title, true); });
 // toasts: a short message at the foot of the page that fades by itself (read out by screen readers, polite)
 function mToast(text) {
   let box = document.getElementById('toasts');
@@ -543,7 +576,7 @@ function mToast(text) {
 Shiny.addCustomMessageHandler('toast', function(m) { mToast(m.text); });
 $(document).on('click', '#copy_link', function() {
   const ta = document.getElementById('share_url'); const url = ta ? ta.value : location.href;
-  function done() { mToast('Share link copied'); }
+  function done() { mToast('Share link copied'); mTrack('share-link-copied', 'Share link copied', true); }
   function fallback() {
     ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     if (ok) done(); else mToast('Copying did not work here: the link is selected, copy it with Ctrl+C or ⌘C');
@@ -554,6 +587,7 @@ $(document).on('click', '#copy_link', function() {
 $(document).on('click', 'a.shiny-download-link', function() {
   const name = (this.textContent || 'file').trim();
   mToast((/csv/i.test(name) ? 'CSV download started: ' : 'Download started: ') + name);
+  if (/csv/i.test(name)) mTrack('csv-downloaded-' + (this.id || 'file').replace(/^dl_/, ''), 'CSV downloaded: ' + name, true);
 });
 Shiny.addCustomMessageHandler('set_url', function(s) {
   const url = s ? (location.pathname + '?s=' + s) : location.pathname;
@@ -573,7 +607,9 @@ app_ui = ui.page_navbar(
                                       ui.tags.link(rel='icon', type='image/png', sizes='32x32', href=asset('www/favicon-32.png')),
                                       ui.tags.link(rel='apple-touch-icon', sizes='180x180',
                                                    href=asset('www/apple-touch-icon.png')),
-                                      ui.tags.script(src=f'plotly/plotly.min.js?v={plotly.__version__}'), ui.tags.script(JS))),
+                                      ui.tags.script(src=f'plotly/plotly.min.js?v={plotly.__version__}'), ui.tags.script(JS),
+                                      ui.tags.script(src=GC_SCRIPT, async_=True, **{'data-goatcounter': GC_ENDPOINT})
+                                      if ANALYTICS else None)),
     footer=ui.TagList(FOOTER, ui.div(ui.img(src=asset(LOGO), alt='', class_='loading-logo'),
                                      ui.p('Loading Miletus…', class_='loading-text'),
                                      id='app-loading', role='status', **{'aria-live': 'polite'})),
@@ -894,6 +930,10 @@ def server(input, output, session):
         """A short message that fades by itself (the page's mToast)."""
         reactive_send('toast', dict(text=text))
 
+    def track(path, title):
+        """An anonymous feature count (GoatCounter event): no settings, no numbers, no names."""
+        reactive_send('track', dict(path=path, title=title))
+
     def reactive_send(kind, msg):
         asyncio.ensure_future(session.send_custom_message(kind, msg))
 
@@ -904,6 +944,11 @@ def server(input, output, session):
             by_user = user_ran()
         if res is not None and 'error' not in res and by_user:
             toast(f'Run finished: {res["name"]}.')
+            key = T.scenario_name(res['cfg'])
+            if key is None:
+                track('run-custom', 'Custom run')
+            else:
+                track('run-published-' + key.lower().replace(' ', '-'), f'Published run: {key}')
 
     @reactive.effect
     async def _url():
@@ -1088,6 +1133,7 @@ def server(input, output, session):
         MC_CANCEL.discard(session.id)
         mc_key.set(MC.draws_key(res['cfg']))
         mc_task.invoke(REC.settings(res['cfg']), session.id)
+        track('mc-started', 'Uncertainty run started')
 
     @reactive.effect
     @reactive.event(input.mc_cancel)
@@ -1108,6 +1154,7 @@ def server(input, output, session):
                 ondemand.set({**ondemand(), out['key']: out})
                 mc_key.set(None)
             toast('Uncertainty run finished: the band is drawn.')
+            track('mc-finished', 'Uncertainty run finished')
         elif st == 'error':
             with reactive.isolate():
                 mc_key.set(None)

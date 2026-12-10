@@ -266,3 +266,13 @@ Step 4f asked for it only if the variant is a swap of the input series. It is no
 - **No published bands.** The Monte Carlo menu and the precomputed bands exist only for the median.
 
 The paper's own population uncertainty is in its Monte Carlo (boundaries.py also reports the 5th/95th population paths).
+
+## D32. Anonymous visit counts (GoatCounter)
+
+- **Script and site:** count.js from gc.zgo.at, sending to gerasimos.goatcounter.com. It sets no cookies and writes no browser storage (except its own opt-out switch, the address #toggle-goatcounter). About, Privacy says so. `MILETUS_ANALYTICS=off` turns it off.
+- **Counted:**
+  - Page views: the page load as `/` and each tab as `/tab/<name>`.
+  - Events: a published run (which scenario), a custom run, uncertainty run started and finished, Compare opened, share link copied, and a CSV download (which file).
+- **Never sent:** settings, results, names. Paths are set explicitly, so the page address (which holds a share link's settings) is not used as the path. count.js always adds the page's query string; Miletus sends it empty through count.js's own `get_data` hook.
+- **Frames:** `allow_frame: true`, because Posit Connect Cloud shows the app in a frame and count.js would otherwise count nothing there.
+- **Checked:** with the app in a cross-origin frame on a non-local host name, all the counts above went out with empty query strings, no cookies were set and no other host was called. Counts were intercepted in the test; none reached GoatCounter. Not checked: the live Posit Connect Cloud page (it is not deployed yet).
