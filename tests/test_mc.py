@@ -149,3 +149,72 @@ def test_run_serves_the_menu(kwargs, source):
         assert r.uncertainty == r.mc_band
     if source != 'none':
         assert list(r.uncertainty_annual['year']) == list(range(2026, 2051))
+
+
+# ---- reporting windows (Step 4c): the window totals per draw ----
+
+@pytest.mark.parametrize('name', list(PAPER))
+def test_window_2050_is_the_published_band(sim, name):
+    got = mc.window_band(sim[name]['windows'], 2050)
+    want = mc.as_band(N.columns(pd.DataFrame(mc.summary_rows(name, sim[name]))))
+    for q in mc.QUANTITIES:
+        for c in COLS:
+            assert got[q][c] == want[q][c] or (got[q][c] is None and want[q][c] is None), (q, c)
+    w = sim[name]['windows'][2050]
+    budgets = mc.setup()['budgets']                  # the saved per-draw budgets, as the Monte Carlo reads them
+    assert np.array_equal(w['B_AR_kt'], budgets['B_AR_kt_2026_2050'].to_numpy(float))
+    assert np.array_equal(w['B_AtP_kt'], budgets['B_AtP_kt_2026_2050'].to_numpy(float))
+
+
+@pytest.mark.parametrize('end', [2030, 2035, 2040])
+def test_shorter_windows_are_sums_of_the_draws(sim, end):
+    d = sim['REF']
+    w = d['windows'][end]
+    yrs = np.asarray(mc.setup()['years'])
+    cols = (yrs >= 2026) & (yrs <= end)
+    np.testing.assert_allclose(w['carbon_kt'], d['annual'][:, cols].sum(axis=1) / mc.M6, rtol=1e-12, atol=0)
+    assert (w['B_AR_kt'] < sim['REF']['windows'][2050]['B_AR_kt']).all()
+    assert (w['carbon_kt'] < d['carbon_kt']).all()
+    # the draw's window budget shares: the Reference draw at the median would give the deterministic shares; here the
+    # median share lies near the deterministic one (the population spread is small in 2026-2030)
+    det = run(RunConfig(window_end=end))
+    from miletus import window as Wv
+    v = Wv.view(det)
+    share = np.median(w['B_AR_kt'] / sim['REF']['windows'][2050]['B_AR_kt'])
+    assert share == pytest.approx(v['B_kt']['AR'] / det.metrics['B_AR_kt'], rel=2e-2)
+    band = mc.window_band(d['windows'], end, user_budget_kt=1000.0)
+    assert band['LoE_user']['p50'] == pytest.approx(band['carbon_kt']['p50'] / 1000.0, rel=1e-12)
+
+
+def test_draws_key_ignores_the_reporting_options():
+    a = RunConfig(preset='S1', preset_level='tl')
+    b = RunConfig(preset='S1', preset_level='tl', window_end=2030, budget='user', user_budget_total_kt=5.0)
+    assert mc.draws_key(a) == mc.draws_key(b)
+
+
+# ---- the on-demand band is drawn as a precomputed one (Step 4c, section 6) ----
+
+def test_on_demand_band_drawn_on_the_charts(sim):
+    sys.path.insert(0, os.path.join(REPO, 'app'))
+    import app as A
+    import charts as CH
+    import content as T
+    cfg = RunConfig(levers={'L4': 'ambitious', 'L9': 'tl'}, window_end=2035)   # no precomputed band
+    r = run(cfg)
+    assert r.uncertainty is None
+    name = 'pathway_moderate'                       # any simulated run's draws serve to check the drawing
+    od = dict(summary=None, annual=N.columns(pd.DataFrame(mc.annual_rows(name, sim[name]))),
+              windows=sim[name]['windows'])
+    band, annual, src = A.select_band(r, cfg, od)
+    assert src == 'on_demand' and band['carbon_kt']['p5'] < band['carbon_kt']['p95']
+    fig = CH.annual_carbon(r, 'AR', band=annual, band_label=A.BAND_SOURCE_TEXT[src])
+    assert sum(1 for t in fig.data if getattr(t, 'fill', None) == 'tonexty') == 2      # 5-95 % and 25-75 %
+    bar = CH.cumulative(r, band)
+    assert bar.data[0].error_y.array is not None                                      # the 90 % range
+    assert 'of 5,000 draws' in T.verdict(r, 'AR', band)
+    # without the on-demand result: no summary band for the 2035 window, nothing drawn
+    assert A.select_band(r, cfg, None)[2] == 'none'
+    # a run with a precomputed band, 2035 window: the annual band stays, the summary needs the on-demand run
+    p = run(RunConfig(preset='pathway', preset_level='moderate', window_end=2035))
+    b, a, s = A.select_band(p, p.config, None)
+    assert b is None and a is not None and s == 'precomputed_2050_only'

@@ -22,7 +22,7 @@ from miletus.config import RunConfig
     (dict(factor_multipliers={'Detached': {'A1-A3': 0}}), 'greater than or equal to 0.25'),
     (dict(factor_multipliers={'Castle': {'A1-A3': 1.1}}), 'Castle'),
     (dict(factor_multipliers={'Detached': {'C1-C4': 1.1}}), 'C1-C4'),
-    (dict(budget='GDP'), "'AR' or 'AtP'"),
+    (dict(budget='GDP'), "'AR', 'AtP' or 'user'"),
     (dict(preset='S4'), 'S4'),
     (dict(preset_level='tl'), 'preset_level is set but preset is none'),
     (dict(replacement_rate=0.001), 'Extra inputs are not permitted'),

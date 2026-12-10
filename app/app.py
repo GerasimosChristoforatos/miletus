@@ -31,9 +31,11 @@ from miletus import contributions as C                         # noqa: E402
 from miletus import levers_native as LN                         # noqa: E402
 from miletus import mc as MC                                    # noqa: E402
 from miletus import record as REC                               # noqa: E402
+from miletus import budget_file as BFILE                        # noqa: E402
 from miletus import share as SH                                 # noqa: E402
+from miletus import window as W                                 # noqa: E402
 from miletus import views as V                                  # noqa: E402
-from miletus.config import (BLEND_LEVERS, COMPLETION_LAG_MAX, COMPLETION_LAG_MIN, COMPLETION_RATE_MAX, COMPLETION_RATE_MIN,  # noqa: E402
+from miletus.config import (ABSORPTION_END_MAX, ABSORPTION_END_MIN, BLEND_LEVERS, COMPLETION_LAG_MAX, COMPLETION_LAG_MIN, COMPLETION_RATE_MAX, COMPLETION_RATE_MIN,  # noqa: E402
                             CONST_RATE_MAX_PCT, CONST_RATE_MIN_PCT, LEVERS, MULTIPLIER_MAX, MULTIPLIER_MIN,
                             RAMP_END_MAX, RAMP_END_MIN, STAGES, TYPOLOGIES, RunConfig)
 from miletus.run import run                                     # noqa: E402
@@ -75,11 +77,35 @@ def _mc_job(settings, sid):
             def prog(j, n):
                 with MC_STATE_LOCK:
                     MC_STATE['progress'] = (j, n)
-            summary, annual, secs = MC.band(RunConfig(**settings), progress=prog)
-            return dict(key=SH.encode(RunConfig(**settings)), summary=summary, annual=annual, seconds=secs)
+            cfg = RunConfig(**settings)
+            summary, annual, secs, windows = MC.band(cfg, progress=prog, with_windows=True)
+            return dict(key=MC.draws_key(cfg), summary=summary, annual=annual, windows=windows, seconds=secs)
         finally:
             with MC_STATE_LOCK:
                 MC_STATE['running'] = None
+
+
+def select_band(r, cfg, od=None):
+    """(summary band for the run's reporting window and budget, annual band, source) or (None, annual band or None,
+    'none' | 'precomputed_2050_only'). od: the on-demand Monte Carlo result of the run's draws (mc.draws_key), if any.
+    Precomputed bands cover 2026-2050 only (AR and AtP); the on-demand Monte Carlo gives every window and your budget
+    (window totals per draw, mc.window_band), drawn exactly as a precomputed band."""
+    end = cfg.window_end
+    if r.uncertainty is not None and end == 2050 and cfg.budget != 'user':
+        return r.uncertainty, r.uncertainty_annual, r.mc_band_source
+    if od is not None:
+        band = MC.window_band(od['windows'], end, W.user_budget_window(cfg, end))
+        return band, od['annual'].drop(columns='run'), 'on_demand'
+    if r.uncertainty is not None:
+        return (r.uncertainty if end == 2050 else None), r.uncertainty_annual, 'precomputed_2050_only'
+    return None, None, 'none'
+
+
+def display_name(r, number=None):
+    """'Reference', the published run's name (validated runs), or 'Custom run N'."""
+    if r.setting == 'validated':
+        return T.published_name(r.run_label)
+    return f'Custom run {number}' if number else 'Custom run'
 
 
 @functools.lru_cache(maxsize=1)
@@ -260,6 +286,14 @@ page_model = ui.nav_panel(
                                                    DEF['const_rate'])),
                 help_(T.neutral(DESC['replacement'])), help_(T.neutral(DESC['constant_rate_pct']))),
             ui.accordion_panel(
+                'Housing stock',
+                ui.input_radio_buttons('absorb_choice', 'The 2026 overbuild surplus is taken up',
+                                       M.ABSORPTION_CHOICES, selected=DEF['absorb_choice']),
+                ui.panel_conditional("input.absorb_choice === 'year'",
+                                     ui.input_numeric('absorb_year', 'Year', DEF['absorb_year'],
+                                                      min=ABSORPTION_END_MIN, max=ABSORPTION_END_MAX, step=1)),
+                help_(T.neutral(DESC['overbuild_absorption'])), help_(T.ABSORPTION_HELP)),
+            ui.accordion_panel(
                 'Construction',
                 ui.input_numeric('completion_rate', 'Completion rate (share of consented floor area built)',
                                  DEF['completion_rate'], min=COMPLETION_RATE_MIN, max=COMPLETION_RATE_MAX,
@@ -276,10 +310,26 @@ page_model = ui.nav_panel(
                 help_(T.neutral(DESC['decarbonisation'])),
                 ui.h6('Carbon-factor multipliers (1 = default)'), mult_grid(), help_(T.neutral(DESC['factor_multipliers']))),
             ui.accordion_panel(
-                'Budget',
+                'Budget and reporting window',
+                ui.input_radio_buttons('window_end', 'Reporting window', M.WINDOW_CHOICES, selected=DEF['window_end'],
+                                       inline=True),
+                help_(T.neutral(DESC['window_end'])),
                 ui.input_radio_buttons('budget', 'Carbon budget to compare against', M.BUDGET_CHOICES,
                                        selected=DEF['budget']),
-                help_(T.neutral(DESC['budget']))),
+                help_(T.neutral(DESC['budget'])),
+                ui.panel_conditional(
+                    "input.budget === 'user'",
+                    ui.input_radio_buttons('user_mode', None, M.USER_MODE_CHOICES, selected=DEF['user_mode'],
+                                           inline=True),
+                    ui.panel_conditional("input.user_mode === 'total'",
+                                         ui.input_numeric('user_total', 'Your budget, total 2026–2050 (kt CO2e)',
+                                                          DEF['user_total'], min=0)),
+                    ui.panel_conditional("input.user_mode === 'file'",
+                                         ui.input_file('user_file', 'Your budget by year (CSV or Excel)',
+                                                       accept=['.csv', '.xlsx'], multiple=False),
+                                         ui.download_button('dl_template', 'Template (CSV)', class_='btn-sm mb-2'),
+                                         ui.output_ui('user_file_status')),
+                    help_(T.USER_BUDGET_HELP))),
             open=['Levers'], multiple=True),
         class_='mt-3'))
 
@@ -316,6 +366,7 @@ page_results = ui.nav_panel(
                       'setting, the model and data versions and the notes on this run; the run can be repeated '
                       'from it. Every chart has a camera button (top right) to download it as PNG.')),
         ui.card(ui.card_header('All results'), ui.output_ui('table')),
+        ui.card(ui.card_header('Settings of this run'), ui.output_ui('settings_all')),
         class_='mt-3'))
 
 page_compare = ui.nav_panel(
@@ -384,7 +435,9 @@ def server(input, output, session):
     shap = reactive.value(None)
     saved = reactive.value([])                 # [(name, RunResult)], at most MAX_SAVED
     ondemand = reactive.value({})              # {share key: on-demand Monte Carlo result}, this session
+    upload = reactive.value(None)              # your budget file: dict(values, attachment) or dict(error)
     seq = [0]
+    custom_no = {}                             # {share key: N} of the custom runs of this session (Custom run N)
 
     def inputs():
         return {k: input[k]() for k in M.INPUTS}
@@ -410,16 +463,58 @@ def server(input, output, session):
         ui.update_radio_buttons('ramp_choice', selected=vals['ramp_choice'])
         ui.update_numeric('ramp_year', value=vals['ramp_year'])
         ui.update_switch('decarbonisation', value=vals['decarbonisation'])
+        ui.update_radio_buttons('absorb_choice', selected=vals['absorb_choice'])
+        ui.update_numeric('absorb_year', value=vals['absorb_year'])
         ui.update_radio_buttons('budget', selected=vals['budget'])
+        ui.update_radio_buttons('window_end', selected=vals['window_end'])
+        ui.update_radio_buttons('user_mode', selected=vals['user_mode'])
+        if vals['user_total'] is not None:
+            ui.update_numeric('user_total', value=vals['user_total'])
         for t in TYPOLOGIES:
             for s in STAGES:
                 ui.update_numeric(M.mult_id(t, s), value=vals[M.mult_id(t, s)])
         lam_override.set(lam)
+        if cfg.user_budget_kt is not None:          # a link or a kept run: the values travel in the config
+            up = upload()
+            if up is None or up.get('values') != cfg.user_budget_kt:
+                upload.set(dict(values=dict(cfg.user_budget_kt), attachment=None))
+
+    # ---- your own budget: the uploaded file ----
+    @reactive.effect
+    @reactive.event(input.user_file)
+    def _user_file():
+        f = input.user_file()
+        if not f:
+            return
+        info = f[0]
+        try:
+            with open(info['datapath'], 'rb') as fh:
+                data = fh.read()
+            upload.set(dict(values=BFILE.parse(data, info['name']), attachment=BFILE.attachment(data, info['name'])))
+        except ValueError as e:
+            upload.set(dict(error=str(e)))
+
+    @render.ui
+    def user_file_status():
+        up = upload()
+        if up is None:
+            return help_('No file yet.')
+        if 'error' in up:
+            return ui.div(up['error'], class_='invalid-feedback d-block')
+        v = up['values']
+        src = up['attachment']['filename'] if up.get('attachment') else 'the shared link'
+        return ui.div(f'Read from {src}: {len(v)} years, {sum(v.values()):,.0f} kt in 2026–2050.', class_='form-text')
+
+    @render.download_button(filename='miletus_budget_template.csv')
+    def dl_template():
+        yield BFILE.template_csv()
 
     def config_now():
         try:
             with reactive.isolate():
-                kw = M.config_from_inputs(inputs(), lam_override())
+                up = upload()
+                kw = M.config_from_inputs(inputs(), lam_override(),
+                                          None if up is None or 'error' in up else up['values'])
             return RunConfig(**kw)
         except ValueError as e:                           # a native entry out of range: refused, never replaced
             if isinstance(e, ValidationError):
@@ -576,7 +671,11 @@ def server(input, output, session):
         pre, pre_src = C.precomputed_shapley(cfg), 'paper'
         if pre is None:
             pre, pre_src = C.menu_shapley(cfg), 'miletus'
-        return dict(r=r, cfg=cfg, single=single, wf=wf, shap_pre=pre, shap_src=pre_src,
+        number = None
+        if r.setting != 'validated':
+            k = SH.encode(cfg)
+            number = custom_no.setdefault(k, len(custom_no) + 1)
+        return dict(r=r, cfg=cfg, single=single, wf=wf, shap_pre=pre, shap_src=pre_src, name=display_name(r, number),
                     seconds=time.perf_counter() - t)
 
     def need():
@@ -592,14 +691,7 @@ def server(input, output, session):
             await session.send_custom_message('set_url', SH.encode(res['cfg']))
 
     def band_of(res):
-        """(summary band, annual band, source) of the run from any source, or (None, None, 'none')."""
-        r = res['r']
-        if r.uncertainty is not None:
-            return r.uncertainty, r.uncertainty_annual, r.mc_band_source
-        od = ondemand().get(SH.encode(res['cfg']))
-        if od is not None:
-            return MC.as_band(od['summary']), od['annual'].drop(columns='run'), 'on_demand'
-        return None, None, 'none'
+        return select_band(res['r'], res['cfg'], ondemand().get(MC.draws_key(res['cfg'])))
 
     @render.ui
     def summary():
@@ -608,9 +700,11 @@ def server(input, output, session):
             return ui.span('Computing the Reference…', class_='run-summary text-muted')
         if 'error' in res:
             return ui.span('Not run: ' + res['error'], class_='run-summary text-danger')
-        r, m = res['r'], res['r'].metrics
-        return ui.span(ui.strong(r.run_label), f' · {m["carbon_kt"]:,.0f} kt CO2e 2026–2050 · LoE AR '
-                       f'{m["LoE_AR"]:.2f} · LoE AtP {m["LoE_AtP"]:.2f}',
+        r = res['r']
+        v = W.view(r)
+        own = '' if v['LoE']['user'] is None else f' · LoE yours {v["LoE"]["user"]:.2f}'
+        return ui.span(ui.strong(res['name']), f' · {v["carbon_kt"]:,.0f} kt CO2e {v["years"]} · LoE AR '
+                       f'{v["LoE"]["AR"]:.2f} · LoE AtP {v["LoE"]["AtP"]:.2f}{own}',
                        ui.span(f'  ({res["seconds"]:.2f} s)', class_='text-muted small'), class_='run-summary')
 
     @render.ui
@@ -646,13 +740,33 @@ def server(input, output, session):
                  + f'), and it is still {mt["LoE_AtP"]:.1f} times the ability-to-pay budget.'),
             ui.p(ui.em('Based on: ' + T.BASED_ON), class_='small text-muted'))
 
+    @reactive.effect
+    def _budget_choices():
+        res = need()
+        if res is None:
+            return
+        cfg = res['cfg']
+        ch = {'AR': 'Budget: acquired rights (AR)', 'AtP': 'Budget: ability to pay (AtP)'}
+        if cfg.budget == 'user':
+            ch['user'] = 'Your budget' + (' (spread evenly)' if cfg.user_budget_total_kt is not None else '')
+        ui.update_radio_buttons('annual_budget', choices=ch, selected=cfg.budget, inline=True)
+
     @render.ui
     def verdict_ui():
         res = need()
         if res is None:
             return None
         band, _, _ = band_of(res)
-        return ui.div(T.verdict(res['r'], input.annual_budget(), band), class_='verdict alert alert-light border')
+        r = res['r']
+        rows = T.settings_rows(res['cfg']) or [('Settings', 'the Reference: no lever, every option at its default')]
+        tip = ui.tags.table(*[ui.tags.tr(ui.tags.td(k, class_='pe-2'), ui.tags.td(v)) for k, v in rows],
+                            class_='run-settings small')
+        head = ui.h4(res['name'], ' ', ui.tooltip(ui.span('ⓘ', class_='run-info', tabindex='0',
+                                                          **{'aria-label': 'Settings of this run'}),
+                                                  tip, placement='bottom'), class_='run-name mb-2')
+        custom = r.setting != 'validated'
+        return ui.div(head, T.verdict(r, input.annual_budget(), band, name=res['name'] if custom else None),
+                      class_='verdict alert alert-light border')
 
     @render.ui
     def flags():
@@ -672,7 +786,7 @@ def server(input, output, session):
         for o in f['outside_paper_range']:
             items.append(f'{o["option"]} = {o["value"]} is outside the tested range ({o["tested"]}).')
         _, _, src = band_of(res)
-        if src == 'none':
+        if src in ('none', 'precomputed_2050_only'):
             ok, why = MC.method_allows(res['cfg'])
             items.append('No uncertainty band yet for this run: you can compute one below (about '
                          f'{MC.estimated_seconds() / 60:.0f} min).' if ok else
@@ -693,12 +807,9 @@ def server(input, output, session):
         res = need()
         if res is None:
             return None
-        m = res['r'].metrics
+        v = W.view(res['r'])
         band, _, _ = band_of(res)
         band = band or {}
-
-        def box(name, extra=''):
-            return ui.value_box(S.label(name), f'{fmt(name, m[name])}', ui.p(f'{S.unit(name)} {extra}'.strip()))
 
         def mc(name):
             q = band.get(name)
@@ -709,12 +820,28 @@ def server(input, output, session):
                 s += f'; within budget in {100 * q["probability_LoE_at_most_1"]:.0f} % of draws'
             return s + ')'
 
-        return ui.layout_columns(
-            box('carbon_kt', mc('carbon_kt')), box('LoE_AR', mc('LoE_AR')), box('LoE_AtP', mc('LoE_AtP')),
-            ui.value_box('Committed after 2050',
-                         f'{m["committed_lower_kt"]:,.0f}–{m["committed_upper_kt"]:,.0f}',
-                         ui.p('kt CO2e, range (not in the total)')),
-            box('floor_area_Mm2'), col_widths=(3, 2, 2, 3, 2))
+        def box(title, name, value, unit):
+            return ui.value_box(title, fmt(name, value), ui.p(f'{unit} {mc(name)}'.strip()))
+
+        boxes = [box(f'Embodied carbon {v["years"]}', 'carbon_kt', v['carbon_kt'], 'kt CO2e'),
+                 box(S.label('LoE_AR'), 'LoE_AR', v['LoE']['AR'], 'ratio'),
+                 box(S.label('LoE_AtP'), 'LoE_AtP', v['LoE']['AtP'], 'ratio')]
+        widths = [3, 2, 2]
+        if v['B_kt']['user'] is not None:
+            boxes.append(ui.value_box('LoE, your budget', '–' if v['LoE']['user'] is None
+                                      else fmt('LoE_AR', v['LoE']['user']),
+                                      ui.p(f'ratio, budget {v["B_kt"]["user"]:,.0f} kt {mc("LoE_user")}'.strip())))
+            widths.append(2)
+        if v['committed'] is not None:
+            lo, hi = v['committed']
+            boxes.append(ui.value_box('Committed after 2050', f'{lo:,.0f}–{hi:,.0f}',
+                                      ui.p('kt CO2e, range (not in the total)')))
+            widths.append(3 if len(widths) == 3 else 2)
+        boxes.append(box(f'New floor area {v["years"]}', 'floor_area_Mm2', v['floor_area_Mm2'], 'Mm2'))
+        widths.append(max(2, 12 - sum(widths)))
+        if len(boxes) == 6:
+            widths = [2] * 6
+        return ui.layout_columns(*boxes, col_widths=tuple(widths))
 
     @render.ui
     def fig_annual():
@@ -722,8 +849,10 @@ def server(input, output, session):
         if res is None:
             return None
         _, annual, src = band_of(res)
-        return fig_html(CH.annual_carbon(res['r'], input.annual_budget(), ref=reference_and_tl()[0], band=annual,
-                                         band_label=BAND_SOURCE_TEXT.get(src)))
+        r = res['r']
+        label = BAND_SOURCE_TEXT.get(src if src != 'precomputed_2050_only' else r.mc_band_source)
+        return fig_html(CH.annual_carbon(r, input.annual_budget(), ref=reference_and_tl()[0], band=annual,
+                                         band_label=label))
 
     @render.ui
     def fig_cumulative():
@@ -762,25 +891,34 @@ def server(input, output, session):
         if res is None:
             return None
         band, annual, src = band_of(res)
-        if src != 'none':
+        cfg = res['cfg']
+        v = W.view(res['r'])
+        note = help_('Precomputed uncertainty bands cover 2026–2050 and the acquired-rights and ability-to-pay '
+                     'budgets only. For a shorter reporting window, or the share of draws within your own budget, '
+                     'run the full uncertainty: it gives the window total of every draw.')
+        if src not in ('none', 'precomputed_2050_only'):
             q = band['carbon_kt']
             return ui.div(ui.p(BAND_SOURCE_TEXT[src]),
-                          ui.p(f'Carbon 2026–2050: median {q["p50"]:,.0f} kt, 90 % range {q["p5"]:,.0f}–'
-                               f'{q["p95"]:,.0f} kt. The band is drawn on the annual chart.', class_='small'),
-                          ui.download_button('dl_band', 'Uncertainty band (CSV)', class_='btn-sm'))
-        ok, why = MC.method_allows(res['cfg'])
+                          ui.p(f'Carbon {v["years"]}: median {q["p50"]:,.0f} kt, 90 % range {q["p5"]:,.0f}–'
+                               f'{q["p95"]:,.0f} kt. The band is drawn on the annual chart and as the error bar on '
+                               'the cumulative chart.', class_='small'),
+                          ui.download_button('dl_band', 'Uncertainty band (CSV)', class_='btn-sm'), note)
+        ok, why = MC.method_allows(cfg)
         if not ok:
             return ui.div(ui.p(ui.strong('Uncertainty band not available for this run. ')),
                           help_(f'The Monte Carlo varies population, dwelling size, the completion rate, '
                                 f'the carbon factors and the replacement path together; it cannot be run with the '
                                 f'same method when {why}.'))
         secs = MC.estimated_seconds()
+        head = ('No precomputed band for this run.' if src == 'none' else
+                f'The precomputed band covers 2026–2050 (drawn on the annual chart); for {v["years"]}'
+                + (' and your own budget' if cfg.budget == 'user' else '') + ' it needs the full Monte Carlo.')
         return ui.div(
-            ui.p('No precomputed band for this run. The full Monte Carlo runs the 5,000 published draws with the '
-                 'published method; the app stays usable meanwhile.'),
+            ui.p(head + ' The full Monte Carlo runs the 5,000 published draws with the published method; the app '
+                 'stays usable meanwhile.'),
             ui.input_task_button('mc_go', f'Run full uncertainty (≈ {max(1, round(secs / 60))} min)',
                                  label_busy='Running the 5,000 draws…', class_='btn-sm'),
-            ui.output_ui('mc_progress'))
+            ui.output_ui('mc_progress'), note)
 
     @render.ui
     def mc_progress():
@@ -833,7 +971,7 @@ def server(input, output, session):
         if res is None:
             return None
         df = V.material_annual(res['r'])
-        if df is None:
+        if df is None:                                  # runs with L8 (D24): the stage chart only, and why
             return help_(T.MATERIAL_UNAVAILABLE)
         return fig_html(CH.stacked_annual(df, CH.material_colours(), 'Carbon by material and year'))
 
@@ -895,8 +1033,11 @@ def server(input, output, session):
         rows = [ui.tags.tr(ui.tags.th('Lever'), ui.tags.th('Carbon saved (kt)'), ui.tags.th('Share'))]
         rows += [ui.tags.tr(ui.tags.td(f'{x.player} {x.name}'), ui.tags.td(f'{x.reduction:,.0f}'),
                             ui.tags.td(f'{100 * x.share_of_total:.1f} %')) for x in d.itertuples()]
-        return ui.div(fig_html(CH.shapley(df)), ui.tags.table(*rows, class_='table table-sm w-auto'),
-                      help_('Precomputed offline.' if secs is None else f'Computed in {secs:.1f} s.'))
+        return ui.layout_columns(
+            ui.div(fig_html(CH.shapley(df))),
+            ui.div(ui.tags.table(*rows, class_='table table-sm w-auto'),
+                   help_('Precomputed offline.' if secs is None else f'Computed in {secs:.1f} s.')),
+            col_widths={'sm': (12, 12), 'lg': (7, 5)})
 
     @render.ui
     def table():
@@ -912,6 +1053,22 @@ def server(input, output, session):
         return ui.div(ui.tags.table(*rows, class_='table table-sm table-hover w-auto'),
                       help_('Hover a result for its meaning. The diagnostics and the re-occupation mechanics '
                             'are in the CSV download.'))
+
+    @render.ui
+    def settings_all():
+        res = need()
+        if res is None:
+            return None
+        d = REC.settings(res['cfg'])
+        rows = [ui.tags.tr(ui.tags.th('Setting'), ui.tags.th('Value'))]
+        for k, v in d.items():
+            if k == 'user_budget_kt' and v:
+                v = ', '.join(f'{y}: {x:g}' for y, x in v.items())
+            rows.append(ui.tags.tr(ui.tags.td(k, title=T.neutral(DESC.get(k, ''))),
+                                   ui.tags.td('–' if v in (None, {}, '') else str(v), class_='small')))
+        return ui.div(ui.tags.table(*rows, class_='table table-sm w-auto'),
+                      help_('Every setting of the run, as the run record and the share link hold it. Hover a '
+                            'setting for its meaning.'))
 
     # ---- share and save ----
     def page_url(cfg):
@@ -944,7 +1101,7 @@ def server(input, output, session):
                                  type='warning', duration=6)
             return
         ui.modal_show(ui.modal(
-            ui.input_text('save_name', 'Name this run', value=res['r'].run_label[:40]),
+            ui.input_text('save_name', 'Name this run', value=res['name'][:40]),
             title='Save this run', easy_close=True,
             footer=ui.TagList(ui.modal_button('Cancel'),
                               ui.input_action_button('save_ok', 'Save', class_='btn-primary'))))
@@ -955,7 +1112,7 @@ def server(input, output, session):
         res = need()
         if res is None:
             return
-        name = (input.save_name() or res['r'].run_label).strip()[:40] or res['r'].run_label
+        name = (input.save_name() or res['name']).strip()[:40] or res['name']
         names = [n for n, _ in saved()]
         if name in names:
             name = f'{name} ({len(names) + 1})'
@@ -1015,7 +1172,12 @@ def server(input, output, session):
 
     @render.download_button(filename=lambda: f'miletus_{_r().run_label.replace(":", "").replace(" ", "_")}_record.json')
     def dl_record():
-        yield REC.run_record_json(_r())
+        r = _r()
+        up = upload()
+        att = None
+        if r.config.user_budget_kt is not None and up and up.get('values') == r.config.user_budget_kt:
+            att = up.get('attachment')
+        yield REC.run_record_json(r, att)
 
 
 app = App(app_ui, server, static_assets={'/plotly': PLOTLY_JS, '/www': os.path.join(APP_DIR, 'www')})

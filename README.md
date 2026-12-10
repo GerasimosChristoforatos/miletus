@@ -1,7 +1,7 @@
 # Miletus
 
 Miletus is an open platform for exploring how much carbon new housing will cause, and how far that carbon can be
-cut. It is built on the model of the paper by Christoforatos (Pathway-Paper, model v5.0.0). That model projects the
+cut. It is built on the model of the paper by Christoforatos (housing-carbon-pathways-nz, model v5.0.0). That model projects the
 new residential floor area New Zealand will build from 2026 to 2050 and its embodied carbon: materials and
 construction (A1-A5), soil carbon loss, and maintenance (B2/B4). It compares that carbon with a 2 °C carbon budget
 for the sector, under two ways of sharing the global budget:
@@ -152,7 +152,7 @@ with Miletus and checked line by line against the paper's `shapley.csv` (about 7
 
 Cite the paper model: Christoforatos, G. (2026). *New Zealand new residential floor area and embodied carbon,
 2026–2050: projection, planetary-boundary layer (AESA) and pathways*, version 5.0.0.
-https://github.com/GerasimosChristoforatos/Pathway-Paper (commit f8d21fb). Cite the paper itself as well, once it
+https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz (commit f8d21fb). Cite the paper itself as well, once it
 is published. Its DOI will be added here.
 
 ## Records

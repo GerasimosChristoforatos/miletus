@@ -4,7 +4,7 @@ One line per decision, dated. "Method rule" marks a rule Miletus adds to the pap
 
 | date | id | decision |
 |---|---|---|
-| 2026-12-09 | D1 | Paper source is v5.0.0, commit f8d21fb (branch release/model-v5.0.0); cite the hash until the author tags v5.0.0, then the tag. |
+| 2026-12-09 | D1 | Paper source is v5.0.0, commit f8d21fb (branch release/model-v5.0.0); cite the hash until the author tags v5.0.0, then the tag. **Closed 2026-12-10:** tag `model_v5.0.0` points to commit f8d21fb7b47f6e764067f0774b7be8b3b3a786ca (checked with `git ls-remote`); Miletus cites tag `model_v5.0.0` together with commit f8d21fb (PROVENANCE, core module headers, run record `paper.tag`). |
 | 2026-12-09 | D2 | Copy the paper modules into `miletus/core/` unchanged first, then change them in marked steps (`# MILETUS:`), each checked by the byte lock. |
 | 2026-12-09 | D3 | AR budget follows the paper's shared-parameter rule (`boundaries.AR_BASE_RULE`): completion rate, completion lag and carbon-factor level recompute the AR base; replacement, decarbonisation, levers and ramp keep the Reference base. Every result says whether the AR budget differs from the default, with old and new values. |
 | 2026-12-09 | D4 | Lever parameters are resolved once on the paper Reference and held for every run (as the paper's `pathways.compute` and `pathways_mc`). |
@@ -111,3 +111,101 @@ Table 1's "IEA 2022" names two entries of the list (both cited for L10 at TL; bo
 "City of Oslo 2025" while its content (85 % of municipal site work) and Table 1's Sources column are the City of Oslo
 Climate Agency (2025) report, which is used; the census entry of the list names L2 only, and is also used for the
 census basis of L1 at TL ("censuses 2013–2023").
+
+## D23. Overbuild absorption as an option
+
+The surplus of 2024–2026 building over household demand (the starting surplus F1 and the 2026 market excess, both
+fixed by the stock and consent data) is unchanged; only when it is taken up becomes an option
+(`RunConfig.overbuild_absorption`). It sets the model's own setting `projection.OVERBUILD_ABSORPTION_END` and nothing
+else: by2035 (default) is the model rule (logistic, the RECC adoption window); by2030, by2045 and never are the timings
+the model's sensitivity analysis already evaluated (Sensitivity.py, the "2026 overbuild" rows; never = the surplus
+stays vacant and new building is not reduced, `OVERBUILD_ABSORPTION_END = None` with the model's constant absorption
+share 0); a year 2028–2045 gives the same logistic curve ending that year (a Miletus option). Checks
+(tests/test_absorption.py): the default is the Reference bit for bit; each evaluated timing reproduces its published
+sensitivity carbon exactly (the projection totals `Sensitivity.totals`, as the published table is computed; the
+pathway-layer headline sums the same carbon by year rather than by typology and agrees to 1e-12, by 2045 differs by
+one unit in the last place). The AR and AtP budgets do not change (the AR base is built from past building only;
+boundaries.py marks these rows "future building only"); the option is left out of the AR-base settings. Labels:
+validated for by2030, by2045 and never on the Reference without levers and with every other option at its default (the
+only runs the model published with them); exploratory with levers, another scenario or another year; years 2028–2029
+are outside the tested range. The Monte Carlo is refused with a reason: its setup (`MonteCarlo.build_setup`) reads the
+absorption setting once, and every draw's Reference is checked against the saved draws, which were built with 2035;
+supporting other timings would need a new setup and new reference draws (a decision, not done). Precomputed bands and
+Shapley splits are used only with the default.
+
+## D24. Carbon by material for every run (except L8)
+
+The paper splits carbon by material in the projection only (`flow_annual`); the lever layer works on typology
+totals. `miletus/materials.py` splits a lever run's own carbon with the model's own material data and only the
+factors the model applies, with no new assumption: A1–A3 of each material group on its projection path
+(MAT_STAGE − DECARB13), times the carbon-factor multiplier and L10's archetype multiplier m (the model applies m to
+every item of a typology alike), plus L10's class terms (cement and steel classes at TL) in the group of their class
+(each class belongs to one group, Building_factors.MATERIAL_GROUPS; the class paths add up to the group paths, 1e-12);
+A4–A5 as the typology's A4–A5 path (with L9) times each material's 2025 share of it (the model scales A4–A5 as one
+stage: its decarbonisation and L9 are one factor, and the case studies do not separate A4–A5 by process; the
+projection's own split does the same); B2/B4 as the run's floor area by cohort times each material's event kernel,
+with L10 on the A1–A3 component and the multiplier kB; soil as the run's soil. L1–L7 act through floor area, soil and
+the stock and need no rule of their own. Checks (tests/test_materials.py): at no levers the split equals the
+projection's to 1e-15 (summation order only), and a run without levers and multipliers shows the projection's split
+itself; the materials add up to the run's annual carbon (1e-9 relative) for every menu run without L8 (single
+levers, strategies, Pathways, TL at by2030/by2035/by2045) and for runs with multipliers, frozen technology, blends,
+another scenario and another absorption timing. Not split: runs with L8. L8 lowers material carbon through one ratio
+on the whole A1–A3 term (a Harrell–Davis quantile of case-study ratios, the best case at TL), for which the model has
+no material composition; a split would need a new assumption (e.g. the composition of the cases near the quantile),
+so these runs show the stage chart only and say why. The L8 presets (S2, the Pathways, TL) are therefore not split.
+`levers.inputs` returns the L10 class terms it already applies (`info['l10_corr']`, PROVENANCE).
+
+## D25. Your own carbon budget (Miletus option)
+
+Besides AR and AtP (always computed, unchanged), `budget = 'user'` compares the run with a budget the user gives:
+one total for 2026–2050 (`user_budget_total_kt`; LoE = the run's carbon 2026–2050 / the total, exactly; the annual
+chart shows it spread evenly, T/25 a year, labelled "spread evenly") or a budget for every year 2026–2050
+(`user_budget_kt`, from a CSV or Excel file with the columns year and budget_kt; template download). The file is
+checked: every year once, numbers ≥ 0 and finite, not zero in every year; each problem is named with its line;
+nothing is filled in, rounded or replaced. The values are part of the RunConfig (so the share link and the run record
+repeat the run), and the record also keeps the uploaded file itself (name, SHA-256, base64). The run is marked
+exploratory ("Miletus option: your own carbon budget"). A file holding the total spread evenly gives the same LoE as
+the total (bit for bit where T/25 sums exactly, else to 1e-14; tests/test_user_budget.py). The Monte Carlo is not
+affected (the budget enters only the LoE); its "within budget" share for your budget comes from the on-demand Monte
+Carlo, whose per-draw carbon is compared with your fixed budget.
+
+## D26. Reporting window
+
+`RunConfig.window_end` (2030, 2035, 2040 or 2050, default 2050) sets the reporting window 2026–end. The model always
+runs to 2050; the window only selects what is reported (`miletus/window.py`): for 2050 every number is the run's
+published metric itself (tests/test_window.py: carbon, floor area, dwellings, both budgets, both LoE, the remaining
+reductions and committed emissions, for the Reference and every preset); for a shorter window the carbon, floor area,
+dwellings and the AR and AtP budgets are the sums of the run's annual values and LoE = carbon / budget (the paper's
+cumulative LoE, Σ I / Σ B, over fewer years). Committed emissions after 2050 are shown only for the 2050 window. The
+verdict, the cards, the summary bar and the cumulative chart use the window; the annual chart shades the years after
+it. Uncertainty: the precomputed bands (published and Miletus menu) are 2026–2050 summaries and are used only for the
+2050 window; the annual band (percentiles by year) is still drawn for a shorter window. For any window the on-demand
+Monte Carlo gives the window total of every draw: carbon and floor area summed over the draw's years, and each draw's
+AR and AtP budget over the window = its saved 2026–2050 budget (aesa/montecarlo_draw_budgets.csv) × the window's share
+of it. That share follows from the draw's own population path: both budgets are proportional to the NZ population in
+each year (Horup Eq. 1 with P_NZ(2025) shared by every draw; Hjalsted Eq. 6) and AR differs between draws only by one
+further number (the draw's I_base), so B_draw(t) = B_Reference(t) × P_draw(t) / P_Reference(t) × constant; checked on the
+AtP budget, whose constant is 1: the sum reproduces the saved per-draw AtP budget to 4e-16. For the 2050 window the
+on-demand band is identical to the published method's summary (tests/test_mc.py). The window is a reporting choice, not
+a model setting: it does not change the validated / exploratory label (approved 2026-12-10).
+
+## D27. Model repository renamed
+
+On 2026-12-10 the author renamed the model's GitHub repository to `GerasimosChristoforatos/housing-carbon-pathways-nz`.
+Its history is unchanged: the source stays commit `f8d21fb7b47f6e764067f0774b7be8b3b3a786ca` (tag `model_v5.0.0`), so no
+model code, data file, precomputed result or lock changes. Every reference in Miletus now uses the new name: the About
+page link, README, `miletus/core/PROVENANCE.md` and the provenance first line of every core module, `docs/MODEL_MAP.md`,
+the country pack (`packs/nz/README.md`, `settings.toml`, `sources.csv`), `app/palette.toml`, `requirements.txt`, the run
+record (`miletus/record.py`, field `paper.repository`), and test and script docstrings. No script or CI step clones the
+model repository. `tests/test_repo_name.py` fails if any tracked file still contains the old name. Run records saved
+before this change name the old repository; GitHub redirects the old address to the new one.
+
+## Step 4c decisions approved (2026-12-10)
+
+1. D23: "never" (surplus not absorbed) is labelled validated for the Reference without levers, as by 2030 and by 2045
+   (published sensitivity cases); with levers or another year the run is exploratory.
+2. D26: the reporting window does not change the validated / exploratory label.
+3. D24: runs with L8 (Moderate, Ambitious, TL presets included) show the life-cycle-stage chart only, with the reason;
+   no material split of L8 is assumed.
+4. D23: no uncertainty band for absorption timings other than by 2035 (the Monte Carlo setup and saved Reference draws
+   are built with 2035); a rebuild per timing is not done.

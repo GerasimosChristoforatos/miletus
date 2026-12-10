@@ -9,6 +9,7 @@ import tomllib
 import plotly.graph_objects as go
 
 import schema as S
+from miletus import window as W
 
 import plotly.io as pio
 
@@ -89,11 +90,25 @@ def annual_carbon(r, budget=None, ref=None, band=None, band_label=None):
     fig.add_trace(go.Scatter(x=a['year'], y=a['carbon_kt'], mode='lines+markers', name='This run',
                              line=dict(color=col, width=3), marker=dict(size=6, color=col, line=dict(color=INK, width=1)),
                              hovertemplate='%{y:,.0f} kt'))
-    key, name, dash = (('B_AR_kt', 'Budget, acquired rights', 'solid') if budget == 'AR'
-                       else ('B_AtP_kt', 'Budget, ability to pay', 'dot'))
-    fig.add_trace(go.Scatter(x=a['year'], y=a[key], mode='lines', name=name,
-                             line=dict(color=pb['acquired_rights' if budget == 'AR' else 'ability_to_pay'],
-                                       width=2.5, dash=dash), hovertemplate='%{y:,.0f} kt'))
+    if budget == 'user':
+        ub = W.user_budget_annual(r.config)
+        if ub is not None:
+            spread = r.config.user_budget_total_kt is not None
+            fig.add_trace(go.Scatter(x=list(ub.index), y=ub.values, mode='lines',
+                                     name='Your budget' + (' (spread evenly)' if spread else ''),
+                                     line=dict(color=INK, width=2.5, dash='dashdot' if spread else 'solid'),
+                                     hovertemplate='%{y:,.0f} kt'))
+    else:
+        key, name, dash = (('B_AR_kt', 'Budget, acquired rights', 'solid') if budget == 'AR'
+                           else ('B_AtP_kt', 'Budget, ability to pay', 'dot'))
+        fig.add_trace(go.Scatter(x=a['year'], y=a[key], mode='lines', name=name,
+                                 line=dict(color=pb['acquired_rights' if budget == 'AR' else 'ability_to_pay'],
+                                           width=2.5, dash=dash), hovertemplate='%{y:,.0f} kt'))
+    end = W.view(r)['end']
+    if end < int(a['year'].max()):                 # the reporting window: the years after it are shaded
+        fig.add_vrect(x0=end + 0.5, x1=int(a['year'].max()) + 0.5, fillcolor=MUTED, opacity=0.12, line_width=0,
+                      annotation_text=f'after the reporting window (2026–{end})', annotation_position='top left',
+                      annotation_font_size=11)
     title = 'Annual embodied carbon, 2026–2050'
     if band_label:
         title += f'<br><sup>{band_label}</sup>'
@@ -101,28 +116,34 @@ def annual_carbon(r, budget=None, ref=None, band=None, band_label=None):
 
 
 def cumulative(r, band=None):
-    """Cumulative carbon 2026-2050 against both budgets (the 5-95 % range of the Monte Carlo band `band`, any
-    source, as an error bar); committed carbon after 2050 beside it as a range."""
-    m = r.metrics
+    """Cumulative carbon over the reporting window against the budgets (AR, AtP and your own, when set; the 5-95 %
+    range of the Monte Carlo band `band` for that window, any source, as an error bar); committed carbon after 2050
+    beside it as a range, for the 2050 window only."""
+    v = W.view(r)
+    yrs = v['years']
     pb = palette()['boundaries']
     col = run_colour(r.run_label)
     fig = go.Figure()
     err = None
     if band and 'carbon_kt' in band:
         q = band['carbon_kt']
-        err = dict(type='data', symmetric=False, array=[q['p95'] - m['carbon_kt']],
-                   arrayminus=[m['carbon_kt'] - q['p5']], color=MUTED, thickness=1.5, width=8)
-    fig.add_trace(go.Bar(x=['Embodied carbon<br>2026–2050'], y=[m['carbon_kt']], marker_color=col, error_y=err,
+        err = dict(type='data', symmetric=False, array=[q['p95'] - v['carbon_kt']],
+                   arrayminus=[v['carbon_kt'] - q['p5']], color=MUTED, thickness=1.5, width=8)
+    fig.add_trace(go.Bar(x=[f'Embodied carbon<br>{yrs}'], y=[v['carbon_kt']], marker_color=col, error_y=err,
                          name=S.label('carbon_kt'), hovertemplate='%{y:,.0f} kt'))
-    fig.add_trace(go.Bar(x=['Budget AR<br>2026–2050'], y=[m['B_AR_kt']], marker_color=pb['acquired_rights'],
+    fig.add_trace(go.Bar(x=[f'Budget AR<br>{yrs}'], y=[v['B_kt']['AR']], marker_color=pb['acquired_rights'],
                          name=S.label('B_AR_kt'), hovertemplate='%{y:,.0f} kt'))
-    fig.add_trace(go.Bar(x=['Budget AtP<br>2026–2050'], y=[m['B_AtP_kt']], marker_color=pb['ability_to_pay'],
+    fig.add_trace(go.Bar(x=[f'Budget AtP<br>{yrs}'], y=[v['B_kt']['AtP']], marker_color=pb['ability_to_pay'],
                          name=S.label('B_AtP_kt'), hovertemplate='%{y:,.0f} kt'))
-    lo, hi = m['committed_lower_kt'], m['committed_upper_kt']
-    fig.add_trace(go.Bar(x=['Committed<br>after 2050'], y=[hi - lo], base=[lo],
-                         marker=dict(color=palette()['life_cycle_stages']['committed_c1_c4'], line=dict(color=MUTED)),
-                         name='Committed after 2050 (range)',
-                         hovertemplate=f'{lo:,.0f} – {hi:,.0f} kt<extra></extra>'))
+    if v['B_kt']['user'] is not None:
+        fig.add_trace(go.Bar(x=[f'Your budget<br>{yrs}'], y=[v['B_kt']['user']], marker_color=INK,
+                             name='Your budget', hovertemplate='%{y:,.0f} kt'))
+    if v['committed'] is not None:
+        lo, hi = v['committed']
+        fig.add_trace(go.Bar(x=['Committed<br>after 2050'], y=[hi - lo], base=[lo],
+                             marker=dict(color=palette()['life_cycle_stages']['committed_c1_c4'], line=dict(color=MUTED)),
+                             name='Committed after 2050 (range)',
+                             hovertemplate=f'{lo:,.0f} – {hi:,.0f} kt<extra></extra>'))
     fig.update_layout(showlegend=False, barmode='overlay', hovermode='closest')
     return _layout(fig, 'Cumulative carbon and budgets', 'kt CO2e')
 

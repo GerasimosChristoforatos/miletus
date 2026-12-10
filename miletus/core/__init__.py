@@ -1,4 +1,4 @@
-"""The paper model core (Pathway-Paper v5.0.0, commit f8d21fb), see PROVENANCE.md.
+"""The paper model core (housing-carbon-pathways-nz v5.0.0, commit f8d21fb), see PROVENANCE.md.
 
 The paper modules import each other by flat name (``import engine``), so this
 package puts its own directory on ``sys.path``. Miletus always runs the paper's

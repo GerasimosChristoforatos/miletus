@@ -1,6 +1,6 @@
 # Country pack: New Zealand (`nz`)
 
-All New Zealand input data for Miletus. Copied unchanged from Pathway-Paper
+All New Zealand input data for Miletus. Copied unchanged from housing-carbon-pathways-nz
 v5.0.0 (commit f8d21fb) `data/`: the frozen inputs of 22 November 2026.
 
 * `data/` – the input files the model reads (same names and layout as the paper's `data/`).

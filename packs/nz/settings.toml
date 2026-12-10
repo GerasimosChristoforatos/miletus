@@ -1,5 +1,5 @@
 # New Zealand country pack: model settings.
-# Moved unchanged from the paper modules (Pathway-Paper v5.0.0, commit f8d21fb); each entry names its
+# Moved unchanged from the paper modules (housing-carbon-pathways-nz v5.0.0, commit f8d21fb); each entry names its
 # paper file and line number (in the paper repository) and keeps the paper's comment.
 # Arrays are read as Python tuples; the string "<none>" is read as Python None (miletus/core/_pack.py).
 # Model-method switches (e.g. ACCOUNTING, EVENT_TIMING, the overbuild rule) stay in the core.

@@ -19,11 +19,17 @@ TYPOLOGIES = ('Detached', 'Townhouses', 'Apartments')
 STAGES = ('A1-A3', 'A4-A5', 'B2,B4')
 NAMED_RAMPS = ('by2030', 'by2035', 'by2045')
 RAMP_END_MIN, RAMP_END_MAX = 2028, 2050
+# overbuild absorption (D23): the model's logistic rule absorbs the 2026 surplus by 2035; the paper's sensitivity
+# evaluated by 2030, by 2045 and never (Sensitivity.py, '2026 overbuild' rows); other end years are Miletus options
+NAMED_ABSORPTION = ('by2030', 'by2035', 'by2045', 'never')
+ABSORPTION_END_MIN, ABSORPTION_END_MAX = 2028, 2045
 # allowed ranges (Step 1 proposal, see the Step 1 report: decisions needed)
 COMPLETION_RATE_MIN, COMPLETION_RATE_MAX = 0.85, 1.0
 COMPLETION_LAG_MIN, COMPLETION_LAG_MAX = 0, 24
 MULTIPLIER_MIN, MULTIPLIER_MAX = 0.25, 3.0
 CONST_RATE_MIN_PCT, CONST_RATE_MAX_PCT = 0.0, 1.0
+USER_BUDGET_YEARS = (2026, 2050)
+WINDOW_ENDS = (2030, 2035, 2040, 2050)
 # the ready-made runs of the paper (pathways/runs.csv): single levers, strategies S1-S3, the Pathway, TL
 PRESETS = ('none', 'S1', 'S2', 'S3', 'pathway')
 
@@ -93,6 +99,12 @@ class RunConfig(BaseModel):
     ramp: Union[Literal['by2030', 'by2035', 'by2045'], int] = Field(
         'by2035', description='When the levers reach full strength. by2035 is the paper default (RECC). A year '
                               f'{RAMP_END_MIN}-{RAMP_END_MAX} gives the same S-curve ending that year.')
+    overbuild_absorption: Union[Literal['by2030', 'by2035', 'by2045', 'never'], int] = Field(
+        'by2035', description='When the dwellings built in 2026 beyond demand (the overbuild surplus, fixed by the stock '
+                              'data) are taken up. by2035 is the model rule (logistic, D23); by2030, by2045 and never '
+                              'are the published sensitivity cases. never: the surplus stays vacant and new building is '
+                              f'not reduced. A year {ABSORPTION_END_MIN}-{ABSORPTION_END_MAX} gives the same logistic '
+                              'curve ending that year (a Miletus option).')
     # ---- option 3: carbon factors --------------------------------------------------------------
     factor_multipliers: Dict[Literal['Detached', 'Townhouses', 'Apartments'], FactorMultipliers] = Field(
         default_factory=dict,
@@ -112,9 +124,22 @@ class RunConfig(BaseModel):
                     'Reference (0) and Ambitious (1) (the paper\'s lambda), or {"tl_share": s}: s from 0 (Reference) '
                     'to 1 (Theoretical Limit), every lever but L2 (D21; a Miletus option).')
     # ---- option 5: budget ----------------------------------------------------------------------
-    budget: Literal['AR', 'AtP'] = Field(
+    budget: Literal['AR', 'AtP', 'user'] = Field(
         'AR', description='Which carbon budget the level of exceedance (LoE) is shown against: AR (acquired rights: '
-                          'the sector keeps its past share) or AtP (ability to pay). Both are always computed.')
+                          'the sector keeps its past share) or AtP (ability to pay); both are always computed. user: '
+                          'your own budget (user_budget_total_kt or user_budget_kt; a Miletus option, exploratory).')
+    user_budget_total_kt: Optional[float] = Field(
+        None, gt=0, allow_inf_nan=False,
+        description='Your own budget, one total for 2026-2050 in kt CO2e (with budget user). The annual chart '
+                    'shows it spread evenly over the 25 years; a shorter reporting window takes its share of years.')
+    user_budget_kt: Optional[Dict[int, float]] = Field(
+        None, description=f'Your own budget by year, kt CO2e for every year {USER_BUDGET_YEARS[0]}-'
+                          f'{USER_BUDGET_YEARS[1]} (with budget user; from an uploaded file).')
+    # ---- option 6: reporting window ------------------------------------------------------------
+    window_end: Literal[2030, 2035, 2040, 2050] = Field(
+        2050, description='Last year of the reporting window 2026 to window_end: the carbon and the budgets are '
+                          'summed over it and the verdict, cards and LoE use it. The model always runs to 2050; '
+                          'committed emissions after 2050 are shown only for the 2050 window.')
 
     @field_validator('ramp', mode='before')
     @classmethod
@@ -123,6 +148,16 @@ class RunConfig(BaseModel):
             raise ValueError('ramp must be by2030, by2035, by2045 or a year')
         if isinstance(v, int) and not RAMP_END_MIN <= v <= RAMP_END_MAX:
             raise ValueError(f'ramp end year must be between {RAMP_END_MIN} and {RAMP_END_MAX}, got {v}')
+        return v
+
+    @field_validator('overbuild_absorption', mode='before')
+    @classmethod
+    def _absorption(cls, v):
+        if isinstance(v, bool):
+            raise ValueError('overbuild_absorption must be by2030, by2035, by2045, never or a year')
+        if isinstance(v, int) and not ABSORPTION_END_MIN <= v <= ABSORPTION_END_MAX:
+            raise ValueError(f'overbuild absorption end year must be between {ABSORPTION_END_MIN} and '
+                             f'{ABSORPTION_END_MAX}, got {v}')
         return v
 
     @field_validator('levers', mode='before')
@@ -154,6 +189,55 @@ class RunConfig(BaseModel):
             raise ValueError('constant_rate_pct is set but replacement is not CONST')
         return self
 
+    @field_validator('user_budget_kt', mode='before')
+    @classmethod
+    def _annual_budget(cls, v):
+        if v is None:
+            return v
+        if not isinstance(v, dict):
+            raise ValueError('user_budget_kt must be {year: kt}')
+        out = {}
+        for k, x in v.items():
+            try:
+                y = int(k)
+            except (TypeError, ValueError):
+                raise ValueError(f'user_budget_kt: "{k}" is not a year')
+            if str(k).strip() != str(y):
+                raise ValueError(f'user_budget_kt: "{k}" is not a year')
+            if isinstance(x, bool) or not isinstance(x, (int, float)):
+                raise ValueError(f'user_budget_kt {y}: "{x}" is not a number')
+            out[y] = float(x)
+        return out
+
+    @field_validator('user_budget_kt')
+    @classmethod
+    def _annual_budget_values(cls, v):
+        if v is None:
+            return v
+        want = list(range(USER_BUDGET_YEARS[0], USER_BUDGET_YEARS[1] + 1))
+        missing = [y for y in want if y not in v]
+        extra = sorted(y for y in v if y not in want)
+        if missing:
+            raise ValueError(f'user_budget_kt: years missing: {", ".join(map(str, missing))}')
+        if extra:
+            raise ValueError(f'user_budget_kt: years outside {want[0]}-{want[-1]}: {", ".join(map(str, extra))}')
+        bad = [y for y in want if not (v[y] >= 0.0 and v[y] < float('inf'))]
+        if bad:
+            raise ValueError(f'user_budget_kt: values must be numbers >= 0 (year {", ".join(map(str, bad))})')
+        if sum(v[y] for y in want) <= 0.0:
+            raise ValueError('user_budget_kt: the budget is zero in every year')
+        return {y: v[y] for y in want}
+
+    @model_validator(mode='after')
+    def _user_budget(self):
+        given = [k for k in ('user_budget_total_kt', 'user_budget_kt') if getattr(self, k) is not None]
+        if self.budget == 'user' and len(given) != 1:
+            raise ValueError('budget user needs exactly one of user_budget_total_kt (a total) or user_budget_kt '
+                             '(by year)')
+        if self.budget != 'user' and given:
+            raise ValueError(f'{given[0]} is set but budget is not user')
+        return self
+
     @model_validator(mode='after')
     def _preset_level(self):
         if self.preset == 'none' and 'preset_level' in self.model_fields_set:
@@ -178,6 +262,19 @@ class RunConfig(BaseModel):
         """The paper's ramp name (None for the adopted by2035), or 'byYYYY' for a custom end year."""
         r = self.ramp if isinstance(self.ramp, str) else f'by{self.ramp}'
         return None if r == 'by2035' else r
+
+    def absorption_end(self):
+        """projection.OVERBUILD_ABSORPTION_END of the run: the end year, or None (never absorbed)."""
+        a = self.overbuild_absorption
+        return None if a == 'never' else (a if isinstance(a, int) else int(a[2:]))
+
+    def absorption_is_default(self):
+        return self.absorption_end() == 2035
+
+    def absorption_name(self):
+        """'by2030', 'by2045', 'never', 'byYYYY' (a Miletus end year), or None for the model rule (by 2035)."""
+        e = self.absorption_end()
+        return None if e == 2035 else ('never' if e is None else f'by{e}')
 
     def constant_rate(self):
         """The constant rate as a fraction per year: the decimal entered (in %) divided by 100 in decimal arithmetic,

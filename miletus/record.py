@@ -18,9 +18,9 @@ import runprofile
 
 from miletus.run import RunResult
 
-PAPER = dict(repository='GerasimosChristoforatos/Pathway-Paper', version=runprofile.MODEL_VERSION,
+PAPER = dict(repository='GerasimosChristoforatos/housing-carbon-pathways-nz', version=runprofile.MODEL_VERSION,
              commit='f8d21fb7b47f6e764067f0774b7be8b3b3a786ca',
-             note='cite the commit until the author tags v5.0.0 (docs/DECISIONS.md D1)')
+             tag='model_v5.0.0', note='tag model_v5.0.0 points to this commit (docs/DECISIONS.md D1)')
 DATA_FROZEN = '2026-11-22'      # packs/nz/README.md: the frozen inputs of 22 November 2026
 
 
@@ -73,7 +73,21 @@ def settings(cfg) -> dict:
     return d
 
 
-def run_record(r: RunResult) -> dict:
+def run_record(r: RunResult, user_budget_file: dict | None = None) -> dict:
+    """The run record. user_budget_file: the uploaded budget file (budget_file.attachment: name, SHA-256 and the file
+    itself, base64), kept with the record when the run uses it."""
+    rec = _run_record(r)
+    if r.config.budget == 'user':
+        from miletus import window as W
+        rec['user_budget'] = _plain(dict(
+            source='total, spread evenly' if r.config.user_budget_total_kt is not None else 'by year (file)',
+            kt_by_year={int(y): float(v) for y, v in W.user_budget_annual(r.config).items()},
+            B_user_kt_2026_2050=W.view(r, 2050)['B_kt']['user'], LoE_user_2026_2050=W.view(r, 2050)['LoE']['user'],
+            file=user_budget_file if r.config.user_budget_kt is not None else None))
+    return rec
+
+
+def _run_record(r: RunResult) -> dict:
     return _plain(dict(
         created_utc=_dt.datetime.now(_dt.timezone.utc).isoformat(timespec='seconds'),
         run_label=r.run_label,
@@ -87,8 +101,8 @@ def run_record(r: RunResult) -> dict:
     ))
 
 
-def run_record_json(r: RunResult) -> str:
-    return json.dumps(run_record(r), indent=2, ensure_ascii=False)
+def run_record_json(r: RunResult, user_budget_file: dict | None = None) -> str:
+    return json.dumps(run_record(r, user_budget_file), indent=2, ensure_ascii=False)
 
 
 def results_csv(r: RunResult) -> str:

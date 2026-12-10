@@ -71,14 +71,16 @@ def test_stages_add_up(cfg):
     np.testing.assert_allclose(tot, r.annual['carbon_kt'].to_numpy()[-len(tot):], rtol=1e-9)
 
 
-def test_materials_add_up_and_only_where_the_paper_splits():
+def test_materials_add_up_and_not_for_l8():
     r = run(RunConfig())
     m = V.material_annual(r)
     assert m is not None
     tot = m.drop(columns='year').sum(axis=1).to_numpy()
     np.testing.assert_allclose(tot, r.annual['carbon_kt'].to_numpy()[-len(tot):], rtol=1e-9)
-    assert V.material_annual(run(RunConfig(levers={'L2': 'ambitious'}))) is None
-    assert V.material_annual(run(RunConfig(factor_multipliers={'Detached': {'A1-A3': 1.1}}))) is None
+    # Step 4c (D24): lever runs and multiplier runs are split too (tests/test_materials.py); L8 runs are not
+    assert V.material_annual(run(RunConfig(levers={'L2': 'ambitious'}))) is not None
+    assert V.material_annual(run(RunConfig(factor_multipliers={'Detached': {'A1-A3': 1.1}}))) is not None
+    assert V.material_annual(run(RunConfig(levers={'L8': 'moderate'}))) is None
 
 
 def test_verdict_states_the_run_numbers():

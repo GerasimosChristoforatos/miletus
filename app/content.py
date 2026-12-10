@@ -212,8 +212,8 @@ ABOUT_WHAT = ('Miletus is an open platform to explore how much embodied carbon n
               'European Union and the world will follow.')
 ABOUT_LINKS = (
     ('Miletus repository: GerasimosChristoforatos/miletus', 'https://github.com/GerasimosChristoforatos/miletus'),
-    ('Model repository: GerasimosChristoforatos/Pathway-Paper',
-     'https://github.com/GerasimosChristoforatos/Pathway-Paper'),
+    ('Model repository: GerasimosChristoforatos/housing-carbon-pathways-nz',
+     'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz'),
     ('Zenodo DOI: [placeholder]', None),
 )
 REFERENCES_NOTE = ('The sources of the lever levels, numbered in order of first appearance (L1 to L10); the same number '
@@ -230,11 +230,28 @@ LEVERS_HELP = ('Set each lever to a named level, or to Custom: a share of the wa
                'the Reference to Ambitious. Custom settings between the named levels are exploratory.')
 
 
+# ---------------------------------------------------------------- housing stock ----
+ABSORPTION_HELP = ('The size of the surplus is fixed by the census, stock and consent data (dwellings built since the '
+                   '2023 census, or already in the consent pipeline, beyond household demand); this option only sets '
+                   'when it is taken up. Each surplus dwelling taken up is '
+                   'one new dwelling not built. The carbon budgets do not change (they are built from past building '
+                   'only). A run with another timing than 2035 has no uncertainty band: the Monte Carlo was set up '
+                   'with the 2035 rule. By 2030, by 2045 and never were published for the Reference without levers '
+                   'only; with levers or another year the run is exploratory.')
+
+# ---------------------------------------------------------------- your own budget ----
+USER_BUDGET_HELP = ('Your own budget is a Miletus option: the run is marked exploratory. A total is spread evenly over '
+                    'the 25 years on the annual chart (labelled so); a shorter reporting window takes its share of the '
+                    'years. A file needs the columns year and budget_kt with a number of at least 0 for every year '
+                    '2026–2050; it is checked, never filled in, and kept in the run record. The acquired-rights and '
+                    'ability-to-pay budgets are still shown beside it.')
+
 # ---------------------------------------------------------------- material chart ----
-# The lever layer carries no material split (views.material_annual), so the chart exists only for runs without levers
-# and without carbon-factor changes.
-MATERIAL_UNAVAILABLE = ('Material breakdown is available for runs without levers or carbon-factor changes. For other '
-                        'runs, see carbon by life-cycle stage.')
+# Every run is split by material (miletus/materials.py, D24) except runs with L8, which have no material composition.
+MATERIAL_UNAVAILABLE = ('Material breakdown is not shown for runs with L8 (material carbon): L8 lowers material carbon '
+                        'through one ratio on all materials together (a quantile of case-study ratios), with no '
+                        'material composition, so a split would need a new assumption. See carbon by life-cycle '
+                        'stage.')
 
 
 # ---------------------------------------------------------------- setting flag ----
@@ -381,26 +398,117 @@ def model_svg():
 
 
 # ---------------------------------------------------------------- the verdict ----
-def verdict(r, budget, band=None):
-    """One or two plain sentences built from the run's numbers, for the budget view `budget` ('AR' or 'AtP'); with
-    the Monte Carlo band `band` (any source), the share of draws within the budget."""
-    m = r.metrics
-    name = {'AR': 'acquired-rights', 'AtP': 'ability-to-pay'}[budget]
-    loe, b = m[f'LoE_{budget}'], m[f'B_{budget}_kt']
-    cut = m[f'remaining_reduction_{budget}']
-    what = 'This run' if r.run_label.startswith('custom') else {
-        'REF': 'The Reference', 'TL': 'The Theoretical Limit'}.get(r.run_label, 'This run')
-    if r.run_label.startswith('pathway-'):
-        what = 'This pathway'
-    s = f'{what} emits {m["carbon_kt"]:,.0f} kt CO2e in 2026–2050, '
+BUDGET_NAME = {'AR': 'acquired-rights', 'AtP': 'ability-to-pay', 'user': 'your own'}
+
+
+def verdict(r, budget, band=None, name=None):
+    """One or two plain sentences built from the run's numbers over its reporting window (miletus/window.py), for
+    the budget view `budget` ('AR', 'AtP' or 'user'); with the Monte Carlo band `band` for that window (any source),
+    the share of draws within the budget. `name`: the run's display name."""
+    from miletus import window as WV
+    v = WV.view(r)
+    if v['B_kt'].get(budget) is None:
+        budget = r.config.budget
+    loe, b = v['LoE'][budget], v['B_kt'][budget]
+    cut = v['remaining_reduction'][budget]
+    what = name
+    if what is None:
+        what = 'This run' if r.run_label.startswith('custom') else {
+            'REF': 'The Reference', 'TL': 'The Theoretical Limit'}.get(r.run_label, 'This run')
+        if r.run_label.startswith('pathway-'):
+            what = 'This pathway'
+    s = f'{what} emits {v["carbon_kt"]:,.0f} kt CO2e in {v["years"]}, '
+    label = BUDGET_NAME[budget] + ' budget'
+    if loe is None:
+        return s + f'and {label} is zero in this window.'
     if loe > 1:
-        s += f'{loe:.1f} times the {name} budget ({b:,.0f} kt). To fit, carbon must fall a further {100 * cut:.0f} %.'
+        s += f'{loe:.1f} times {"the " if budget != "user" else ""}{label} ({b:,.0f} kt). To fit, carbon must fall a ' \
+             f'further {100 * cut:.0f} %.'
     else:
-        s += (f'{100 * loe:.0f} % of the {name} budget ({b:,.0f} kt): within the budget, with '
-              f'{b - m["carbon_kt"]:,.0f} kt to spare.')
+        s += (f'{100 * loe:.0f} % of {"the " if budget != "user" else ""}{label} ({b:,.0f} kt): within the budget, '
+              f'with {b - v["carbon_kt"]:,.0f} kt to spare.')
     band = band or {}
     q = band.get(f'LoE_{budget}')
     if q and q.get('probability_LoE_at_most_1') is not None:
         pr = q['probability_LoE_at_most_1']
         s += f' Across the uncertainty, it is within the budget in {100 * pr:.0f} % of 5,000 draws.'
     return s
+
+
+# ---------------------------------------------------------------- run names and settings (Step 4c) ----
+LEVEL_TITLE = {'moderate': 'Moderate', 'ambitious': 'Ambitious', 'tl': 'TL', 'reference': 'Reference'}
+SCENARIO_TITLE = {'LOW': 'low replacement', 'HIGH': 'high replacement', 'VHIGH': 'very high replacement'}
+
+
+def published_name(label):
+    """The display name of a published run from its run label: 'REF' -> 'Reference', 'pathway-moderate-by2045' ->
+    'Moderate Pathway, by 2045', 'S1-tl' -> 'S1 Avoid, TL', 'L4-tl' -> 'L4 Dwelling size, TL', 'TL' -> 'Theoretical
+    Limit (TL)'."""
+    import levers as LV
+    if label == 'REF':
+        return 'Reference'
+    if label in SCENARIO_TITLE:
+        return f'Reference, {SCENARIO_TITLE[label]}'
+    parts = label.split('-')
+    ramp = next((p for p in parts if p.startswith('by')), None)
+    parts = [p for p in parts if not p.startswith('by')]
+    tail = f', by {ramp[2:]}' if ramp else ''
+    if parts == ['TL']:
+        return 'Theoretical Limit (TL)' + tail
+    what, level = parts[0], LEVEL_TITLE.get(parts[1], parts[1]) if len(parts) > 1 else ''
+    if what == 'pathway':
+        return ('Theoretical Limit (TL)' if parts[1] == 'tl' else f'{level} Pathway') + tail
+    if what in LV.STRATEGY_NAMES:
+        return f'{what} {LV.STRATEGY_NAMES[what].split()[0]}, {level}{tail}'
+    if what in LV.LEVER_NAMES:
+        return f'{what} {LV.LEVER_NAMES[what]}, {level}{tail}'
+    return label
+
+
+def _level_text(L, x):
+    if isinstance(x, str):
+        return LEVEL_TITLE[x]
+    if isinstance(x, dict) or hasattr(x, 'tl_share'):
+        s = x['tl_share'] if isinstance(x, dict) else x.tl_share
+        return f'Custom: {100 * s:.4g} % of the way to TL'
+    return f'Custom: λ = {float(x):.4g} (Reference to Ambitious)'
+
+
+def settings_rows(cfg):
+    """[(setting, value)]: the levers that are on and every option not at its default (compact; for the (i) of a
+    run). Empty: the Reference settings."""
+    import levers as LV
+    from miletus.config import RunConfig
+    d = RunConfig()
+    rows = []
+    levels = cfg.lever_levels()
+    raw = dict(cfg.levers)
+    for L, x in levels.items():
+        rows.append((f'{L} {LV.LEVER_NAMES[L]}', _level_text(L, raw.get(L, x))))
+    if levels and cfg.ramp_name() is not None:
+        r = cfg.ramp if isinstance(cfg.ramp, str) else f'by{cfg.ramp}'
+        rows.append(('Levers at full strength', f'by {r[2:]}'))
+    if cfg.replacement != d.replacement:
+        rows.append(('Replacement', 'constant rate ' + str(cfg.constant_rate_pct) + ' %/yr'
+                     if cfg.replacement == 'CONST' else SCENARIO_TITLE[cfg.replacement]))
+    if cfg.completion_rate != d.completion_rate:
+        rows.append(('Completion rate', f'{cfg.completion_rate:g}'))
+    if cfg.completion_lag_months != d.completion_lag_months:
+        rows.append(('Months to completion', f'{cfg.completion_lag_months}'))
+    for t, m in cfg.factor_multipliers.items():
+        if not m.is_default():
+            rows.append((f'Carbon factors, {t}', f'A1–A3 ×{m.a1_a3:g}, A4–A5 ×{m.a4_a5:g}, B2/B4 ×{m.b2_b4:g}'))
+    if not cfg.decarbonisation:
+        rows.append(('Decarbonisation', 'off (2025 technology)'))
+    if not cfg.absorption_is_default():
+        a = cfg.absorption_name()
+        rows.append(('Overbuild taken up', 'never' if a == 'never' else f'by {a[2:]}'))
+    if cfg.budget != d.budget:
+        rows.append(('Budget', {'AtP': 'ability to pay', 'user': 'your own'}[cfg.budget]))
+    if cfg.user_budget_total_kt is not None:
+        rows.append(('Your budget', f'{cfg.user_budget_total_kt:,.0f} kt 2026–2050, spread evenly'))
+    if cfg.user_budget_kt is not None:
+        rows.append(('Your budget', f'by year, {sum(cfg.user_budget_kt.values()):,.0f} kt 2026–2050'))
+    if cfg.window_end != d.window_end:
+        rows.append(('Reporting window', f'2026–{cfg.window_end}'))
+    return rows

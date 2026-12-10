@@ -11,10 +11,10 @@ Written 2026-12-09.
 
 | item | value |
 |---|---|
-| repository | `GerasimosChristoforatos/Pathway-Paper` (public) |
+| repository | `GerasimosChristoforatos/housing-carbon-pathways-nz` (public) |
 | version mapped | branch `release/model-v5.0.0`, commit `f8d21fb7b47f6e764067f0774b7be8b3b3a786ca` (2026-11-26), `runprofile.MODEL_VERSION = '5.0.0'` |
 | latest tag | `v4.10.2` = commit `1059d6103bb075fc5bc0bb2b9f98338a6fb7df98`. The v5.0.0 CHANGELOG calls it "the release candidate for model-v5.0.0" |
-| `main` | `a8add58` (merge of v4.10.2). v5.0.0 is 17 commits ahead of the tag and is **not merged and not tagged** |
+| `main` | `a8add58` (merge of v4.10.2). v5.0.0 is 17 commits ahead of the tag and is **not merged and not tagged** (at the time of this map; since tagged `model_v5.0.0`, see D1) |
 
 **Why v5.0.0 and not the tag.** The brief says v5.0.0 if it exists, else the latest tag. v5.0.0 exists, but only as a
 branch. It is the version the CHANGELOG calls the final model, and its science differs from the tag: the L1 Theoretical

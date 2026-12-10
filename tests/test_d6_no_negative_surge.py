@@ -14,7 +14,7 @@ from miletus import run as MR
 
 
 def paper_l3(rate_demol, rate_unc, lr, d_demolition, w, d_surge):
-    """The paper's expression (Pathway-Paper v5.0.0 levers.l3_rates), kept here verbatim for the comparison."""
+    """The paper's expression (housing-carbon-pathways-nz v5.0.0 levers.l3_rates), kept here verbatim for the comparison."""
     return (float(rate_demol) * (1.0 - w * float(d_demolition)),
             float(lr) + (np.asarray(rate_unc, float) - lr) * (1.0 - w * float(d_surge)))
 

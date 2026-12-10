@@ -1,4 +1,4 @@
-"""Byte-level regression lock against the paper's own lock (Pathway-Paper tests/regression_lock.json).
+"""Byte-level regression lock against the paper's own lock (housing-carbon-pathways-nz tests/regression_lock.json).
 
 Runs the paper pipeline steps from miletus/core, each in a fresh Python process as the paper's
 run_all.py does, writing into a temporary output root, then compares the SHA-256 of every

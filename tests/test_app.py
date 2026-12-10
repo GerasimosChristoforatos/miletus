@@ -25,7 +25,7 @@ import mapping as M  # noqa: E402
 
 RUNS = paper.read('pathways/runs.csv')
 # classes the page's input bindings carry (Shiny 1.9): every element with one of these is an input
-INPUT_CLASS = re.compile(r'\b(shiny-input-(radiogroup|number|text|select|checkbox)|js-range-slider|form-check-input'
+INPUT_CLASS = re.compile(r'\b(shiny-input-(radiogroup|number|text|select|checkbox|file)|js-range-slider|form-check-input'
                          r'|action-button)\b')
 
 
