@@ -21,6 +21,7 @@ for p in (APP_DIR, REPO):
         sys.path.insert(0, p)
 
 import plotly                                                   # noqa: E402
+from ruamel.yaml import YAML                                     # noqa: E402
 from pydantic import ValidationError                            # noqa: E402
 from shiny import App, reactive, render, ui                     # noqa: E402
 
@@ -291,23 +292,32 @@ run_bar = ui.div(                       # the Model page only (sticky there)
            class_='d-flex align-items-center flex-wrap gap-1'),
     class_='run-bar')
 
-# Tab icons: small inline SVGs (16 px, the text colour), no icon library.
+# Tab icons: inline SVGs, no icon library. One style: 2 px navy strokes with round caps and joins, and one light-blue
+# accent each. Colours from app/_brand.yml: navy = accent, light blue = one-at-a-time-low-end (palette.toml).
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '_brand.yml'), encoding='utf-8') as _f:
+    _PAL = YAML(typ='safe').load(_f)['color']['palette']
+ICON_NAVY, ICON_BLUE = _PAL['accent'], _PAL['one-at-a-time-low-end']
 _ICON_PATHS = {
-    'Getting Started': '<path d="M4 2v12"/><path d="M4 3h8l-2 3 2 3H4"/>',
-    'Model': '<path d="M2 4h12M2 8h12M2 12h12"/><circle cx="5" cy="4" r="1.5"/><circle cx="10" cy="8" r="1.5"/>'
-             '<circle cx="7" cy="12" r="1.5"/>',
-    'Results': '<path d="M2 14h12"/><path d="M4 12V8M8 12V4M12 12V6"/>',
-    'Compare': '<rect x="2" y="3" width="5" height="10" rx="1"/><rect x="9" y="3" width="5" height="10" rx="1"/>',
-    'Glossary': '<path d="M3 2.5h7a2 2 0 0 1 2 2V14H5a2 2 0 0 1-2-2z"/><path d="M3 12a2 2 0 0 1 2-2h7"/>',
-    'About': '<circle cx="8" cy="8" r="6"/><path d="M8 7v4"/><path d="M8 4.8v.2"/>',
+    'Getting Started': '<path d="M4.5 4v12l8.5-6z"/><circle cx="16.5" cy="10" r="1.9" fill="{b}" stroke="none"/>',
+    'Model': '<path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z"/><path d="M3.5 6.25L10 10l6.5-3.75M10 10v7.5"/>'
+             '<circle cx="10" cy="6.2" r="1.6" fill="{b}" stroke="none"/>',
+    'Results': '<path d="M2.5 17h15"/><rect x="3.5" y="10" width="3" height="4.5" rx="0.5"/>'
+               '<rect x="8.5" y="3" width="3" height="11.5" rx="0.5" fill="{b}"/>'
+               '<rect x="13.5" y="7" width="3" height="7.5" rx="0.5"/>',
+    'Compare': '<rect x="2.5" y="4" width="6.5" height="12" rx="1.5"/>'
+               '<rect x="11" y="4" width="6.5" height="12" rx="1.5" fill="{b}"/>',
+    'Glossary': '<path d="M10 5.5C8.5 4 6 3.5 3 4v11c3-.5 5.5 0 7 1.5 1.5-1.5 4-2 7-1.5V4c-3-.5-5.5 0-7 1.5z"/>'
+                '<path d="M10 5.5v11"/><path d="M12.5 3.3h3v6.4L14 8.5l-1.5 1.2z" fill="{b}" stroke="none"/>',
+    'About': '<circle cx="10" cy="10" r="7.5"/><path d="M10 9.2v5"/>'
+             '<circle cx="10" cy="6.2" r="1.4" fill="{b}" stroke="none"/>',
 }
 
 
 def panel(title, *content):
     """A page of the navbar: its tab shows the title after its icon; the tab's value is the title."""
-    svg = ('<svg class="tab-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
-           'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
-           + _ICON_PATHS[title] + '</svg>')
+    svg = (f'<svg class="tab-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="{ICON_NAVY}" '
+           'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+           + _ICON_PATHS[title].replace('{b}', ICON_BLUE) + '</svg>')
     return ui.nav_panel(title, *content, icon=ui.HTML(svg))
 
 
