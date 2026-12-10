@@ -15,6 +15,7 @@ First public release.
 - **Uncertainty:** exact Monte Carlo bands (5 000 draws, the published method) for the published scenarios and, precomputed, for every single lever, strategy and Pathway at moderate, ambitious and TL, with the levers at full strength by 2030, 2035 or 2045. Other runs can compute a band with the full Monte Carlo when the app runs locally; the hosted app does not offer it. Approximate bands for other runs were tested and did not pass validation, so none is shown.
 - **Compare:** saved runs side by side.
 - **Sharing and downloads:** share links, CSV downloads and the run record.
+- **Documentation fixes:** paper status (in preparation), licences (LICENSE-DATA for Miletus's own outputs), How to cite, and the uncertainty text in About.
 
 ## Backlog
 
