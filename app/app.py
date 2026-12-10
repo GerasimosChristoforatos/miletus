@@ -978,24 +978,26 @@ def server(input, output, session):
         def box(title, name, value, unit):
             return ui.value_box(title, fmt(name, value), ui.p(f'{unit} {mc(name)}'.strip()))
 
+        r = res['r']
+        principles = ['AR', 'AtP'] + (['user'] if v['B_kt']['user'] is not None else [])
+        pname = {'AR': 'acquired rights', 'AtP': 'ability to pay', 'user': 'your budget'}
+
+        def loe_box(k):
+            name = {'AR': 'LoE_AR', 'AtP': 'LoE_AtP', 'user': 'LoE_user'}[k]
+            val = '–' if v['LoE'][k] is None else fmt('LoE_AR', v['LoE'][k])
+            return ui.value_box(f'LoE, {pname[k]}', val,
+                                ui.p(f'ratio to the budget {v["years"]} {mc(name)}'.strip()))
+
+        years = {k: W.used_up_year(r, k) for k in principles}
+        used = ui.value_box(
+            'Budget share used up',
+            ui.div(*[ui.div(ui.span(f'{k if k != "user" else "Yours"} ', class_='used-up-key'),
+                            str(y) if y is not None else 'not before 2050') for k, y in years.items()],
+                   class_='used-up'),
+            ui.p('the year the carbon since 2026 reaches NZ housing\'s 2026–2050 share'))
         boxes = [box(f'Embodied carbon {v["years"]}', 'carbon_kt', v['carbon_kt'], 'kt CO2e'),
-                 box(S.label('LoE_AR'), 'LoE_AR', v['LoE']['AR'], 'ratio'),
-                 box(S.label('LoE_AtP'), 'LoE_AtP', v['LoE']['AtP'], 'ratio')]
-        widths = [3, 2, 2]
-        if v['B_kt']['user'] is not None:
-            boxes.append(ui.value_box('LoE, your budget', '–' if v['LoE']['user'] is None
-                                      else fmt('LoE_AR', v['LoE']['user']),
-                                      ui.p(f'ratio, budget {tnum(v["B_kt"]["user"])} kt {mc("LoE_user")}'.strip())))
-            widths.append(2)
-        if v['committed'] is not None:
-            lo, hi = v['committed']
-            boxes.append(ui.value_box('Committed after 2050', f'{tnum(lo)}–{tnum(hi)}',
-                                      ui.p('kt CO2e, range (not in the total)')))
-            widths.append(3 if len(widths) == 3 else 2)
-        boxes.append(box(f'New floor area {v["years"]}', 'floor_area_Mm2', v['floor_area_Mm2'], 'Mm2'))
-        widths.append(max(2, 12 - sum(widths)))
-        if len(boxes) == 6:
-            widths = [2] * 6
+                 *[loe_box(k) for k in principles], used]
+        widths = [3] + [2] * len(principles) + [12 - 3 - 2 * len(principles)]
         return ui.layout_columns(*boxes, col_widths=tuple(widths))
 
     @render.ui

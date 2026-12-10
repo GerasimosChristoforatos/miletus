@@ -162,6 +162,8 @@ defaults:
         .bslib-value-box .value-box-value { font-size: 2rem; font-weight: 600; line-height: 1.2; }
         .bslib-value-box .value-box-title { font-size: 0.85rem; color: #595959; text-transform: none; }
         .bslib-value-box { border: 1px solid #E0E0E0; box-shadow: none !important; }
+        .used-up { font-size: 1.5rem; font-weight: 600; line-height: 1.25; }
+        .used-up-key { font-size: 0.85rem; font-weight: 500; color: #595959; display: inline-block; min-width: 2.8rem; }
         .run-bar { position: sticky; top: 0; z-index: 1020; background: #FFFFFF; border-bottom: 1px solid #E0E0E0;
                     padding: 0.5rem 0; }
         .run-summary { font-size: 0.95rem; }

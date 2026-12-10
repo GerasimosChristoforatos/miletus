@@ -229,3 +229,12 @@ Instead:
 3. `MILETUS_ONDEMAND_MC=off` turns the full Monte Carlo off on hosts with less than about 2.5 GB.
    - The page then says plainly that it is not offered on that server.
    - No other value takes its place. The precomputed bands are shown as before.
+
+## D29. The year the budget share is used up (Results headline)
+
+The paper reports the level of exceedance over 2026–2050. It does not report a year in which the budget is used up. Miletus shows one, read from the run's own annual series and nothing else:
+
+- **Definition:** the first year in which the carbon emitted since 2026 reaches NZ new housing's whole 2026–2050 share under that share principle. The share is the sum of the yearly AR or AtP budgets, which equals the published 2026–2050 budget. For your own budget, it is your 2026–2050 total.
+- **Not used up:** shown as "not before 2050".
+- **Reporting window:** the year does not depend on it, because it always compares with the 2026–2050 share.
+- **Consistency:** a run with LoE below 1 never uses its share up (e.g. the Theoretical Limit under AR: LoE 0.94).
