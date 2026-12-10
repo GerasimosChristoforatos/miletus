@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="132" height="32" viewBox="0 0 132 32" role="img" aria-label="Miletus">
-  <!-- Placeholder wordmark. Replace this file with the final logo; nothing else needs to change. -->
-  <rect x="0" y="4" width="24" height="24" rx="4" fill="#1F4E79"/>
-  <path d="M5 23V9l7 8 7-8v14" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"
-        stroke-linecap="round"/>
-  <text x="32" y="23" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="600" fill="#1A1A1A"
-        letter-spacing="0.2">Miletus</text>
-</svg>

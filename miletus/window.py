@@ -42,7 +42,9 @@ def user_budget_window(cfg: RunConfig, end: int):
 
 
 def _loe(c, b):
-    return None if b is None else (float('inf') if b == 0.0 and c > 0 else (c / b if b else None))
+    """carbon / budget; None when there is no budget or it is zero in the window (no finite level of exceedance: the
+    verdict says the budget is zero, the cards show a dash, the run record holds null)."""
+    return None if not b else c / b
 
 
 def view(r, end: int | None = None) -> dict:

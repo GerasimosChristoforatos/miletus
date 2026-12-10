@@ -30,6 +30,7 @@ import schema as S                                              # noqa: E402
 from miletus import contributions as C                         # noqa: E402
 from miletus import levers_native as LN                         # noqa: E402
 from miletus import mc as MC                                    # noqa: E402
+from miletus import mc_job as MCJOB                             # noqa: E402
 from miletus import record as REC                               # noqa: E402
 from miletus import budget_file as BFILE                        # noqa: E402
 from miletus import share as SH                                 # noqa: E402
@@ -53,36 +54,49 @@ BAND_SOURCE_TEXT = {
     'miletus_precomputed': 'Uncertainty: computed by Miletus with the published method (5,000 draws, precomputed).',
     'on_demand': 'Uncertainty: computed by Miletus with the published method (5,000 draws, in this session).',
 }
-READY = {   # the ready-made runs of the Model and levers page (they keep the user's other options)
-    'p_ref': ('Reference', {}),
-    'p_mod': ('Moderate Pathway', LV.pathway_levers(LV.PATHWAY, 'moderate')),
-    'p_amb': ('Ambitious Pathway', LV.pathway_levers(LV.PATHWAY, 'ambitious')),
-    'p_tl': ('Theoretical Limit (TL)', {L: 'tl' for L in LEVERS}),
-}
+READY = {   # the published scenarios of the Model page: button id -> scenario key (content.SCENARIOS)
+    'p_ref': 'reference', 'p_mod': 'moderate', 'p_amb': 'ambitious', 'p_tl': 'tl'}
+ALL_LEVERS = {'all_reference': 'reference', 'all_moderate': 'moderate', 'all_ambitious': 'ambitious', 'all_tl': 'tl'}
 
 # ---- full Monte Carlo on demand: one job at a time in this server process; others wait their turn ----
+# MILETUS_ONDEMAND_MC=off (a host with too little memory: the worker needs about 2.5 GB) does not offer the full
+# Monte Carlo; the page says so. The precomputed bands are shown either way.
+ONDEMAND_MC = os.environ.get('MILETUS_ONDEMAND_MC', 'on').strip().lower() not in ('off', '0', 'false', 'no')
+ONDEMAND_OFF_TEXT = ('The full uncertainty run is not offered on this server (it needs about 2.5 GB of memory). '
+                     'Run Miletus on your own computer for it (README: Run the app).')
 MC_LOCK = threading.Lock()
 MC_STATE = dict(running=None, progress=(0, 0), waiting=0)
 MC_STATE_LOCK = threading.Lock()
+MC_CANCEL = set()       # session ids whose uncertainty run is to stop: Cancel pressed, or the page closed or reloaded
+
+
+MCCancelled = MCJOB.Cancelled
 
 
 def _mc_job(settings, sid):
+    """One full Monte Carlo for one session, in a worker process (miletus/mc_job.py: its memory, about 2.3 GB at the
+    peak, goes back to the system when it ends). Stops once the session asks (MC_CANCEL), so a closed page frees the
+    server for the next run; a job whose session left while it waited does not start."""
+    cancel = lambda: sid in MC_CANCEL
     with MC_STATE_LOCK:
         MC_STATE['waiting'] += 1
-    with MC_LOCK:
-        with MC_STATE_LOCK:
-            MC_STATE['waiting'] -= 1
-            MC_STATE.update(running=sid, progress=(0, 0))
-        try:
-            def prog(j, n):
-                with MC_STATE_LOCK:
-                    MC_STATE['progress'] = (j, n)
-            cfg = RunConfig(**settings)
-            summary, annual, secs, windows = MC.band(cfg, progress=prog, with_windows=True)
-            return dict(key=MC.draws_key(cfg), summary=summary, annual=annual, windows=windows, seconds=secs)
-        finally:
+    try:
+        with MC_LOCK:
             with MC_STATE_LOCK:
-                MC_STATE['running'] = None
+                MC_STATE['waiting'] -= 1
+                MC_STATE.update(running=sid, progress=(0, 0))
+            try:
+                if cancel():
+                    raise MCCancelled
+                def prog(j, n):
+                    with MC_STATE_LOCK:
+                        MC_STATE['progress'] = (j, n)
+                return MCJOB.run(settings, progress=prog, cancelled=cancel)
+            finally:
+                with MC_STATE_LOCK:
+                    MC_STATE['running'] = None
+    finally:
+        MC_CANCEL.discard(sid)
 
 
 def select_band(r, cfg, od=None):
@@ -101,10 +115,25 @@ def select_band(r, cfg, od=None):
     return None, None, 'none'
 
 
+def unique_name(name, taken):
+    """name, or 'name (k)' with the smallest k >= 2 not taken (at most 40 characters, as a saved run's name)."""
+    if name not in taken:
+        return name
+    k = 2
+    while True:
+        tail = f' ({k})'
+        cand = name[:40 - len(tail)] + tail
+        if cand not in taken:
+            return cand
+        k += 1
+
+
 def display_name(r, number=None):
-    """'Reference', the published run's name (validated runs), or 'Custom run N'."""
-    if r.setting == 'validated':
-        return T.published_name(r.run_label)
+    """'Reference', 'Moderate Pathway', 'Ambitious Pathway' or 'Theoretical Limit' when every setting equals that
+    published scenario (content.scenario_name; the reporting window does not count), else 'Custom run N'."""
+    name = T.scenario_name(r.config)
+    if name is not None:
+        return name
     return f'Custom run {number}' if number else 'Custom run'
 
 
@@ -207,14 +236,13 @@ def lever_row(L):
                      ui.tags.td(T.level_meaning(L, lv), class_='text-muted'))
           for lv in ('reference', 'moderate', 'ambitious', 'tl')],
         class_='table table-sm small mb-1 lever-levels')
-    notes = [ui.div(f'{lv}: {t} {refs}') for lv, t, refs in T.lever_notes(L)]
+    tip = f'{info["what"]} ({info["strategy"]})'
     return ui.card(
-        ui.card_header(ui.span(f'{L} {LV.LEVER_NAMES[L]}'),
-                       ui.span(f'  {info["strategy"]} · acts on: {info["what"]}', class_='fw-normal text-muted small')),
+        ui.card_header(ui.span(f'{L} {LV.LEVER_NAMES[L]}'), ' ',
+                       ui.tooltip(ui.span('ⓘ', class_='run-info', tabindex='0',
+                                          **{'aria-label': f'What {L} changes'}), tip, placement='right')),
         ui.input_radio_buttons(f'lv_{L}', None, M.LEVEL_CHOICES, selected=DEF[f'lv_{L}'], inline=True),
         levels,
-        ui.div(ui.span('Sources: ', class_='fw-semibold'), T.lever_refs(L), ' (list on the About page)', *notes,
-               class_='small text-muted mb-1'),
         ui.panel_conditional(f"input.lv_{L} === 'custom'", *custom),
         class_='mb-2')
 
@@ -230,44 +258,52 @@ def mult_grid():
 
 def preset_bar():
     return ui.card(
-        ui.card_header('Ready-made runs (each runs at once)'),
-        ui.div(*[ui.input_action_button(k, lab, class_='btn-outline-dark me-1 mb-1') for k, (lab, _) in READY.items()]),
-        help_('A ready-made run sets the levers and runs at once; your other options (adoption, replacement, '
-              'construction, carbon, budget) are kept.'))
+        ui.card_header('Published Scenarios'),
+        help_(T.SCENARIOS_HELP),
+        ui.div(*[ui.input_action_button(k, T.SCENARIOS[key][0], class_='btn-outline-dark me-1 mb-1 run-control')
+                 for k, key in READY.items()]))
 
 
-run_bar = ui.div(
-    ui.div(ui.input_action_button('run', 'Run', class_='btn-primary me-3'),
-           ui.output_ui('summary', inline=True),
-           ui.div(ui.input_action_button('share_btn', 'Share link', class_='btn-sm btn-outline-secondary me-1'),
-                  ui.input_action_button('save_btn', 'Save this run', class_='btn-sm btn-outline-secondary'),
-                  class_='ms-auto'),
-           class_='d-flex align-items-center flex-wrap gap-1 container-fluid'),
+def all_levers_bar():
+    return ui.div(ui.span('Set all levers to: ', class_='fw-semibold me-2'),
+                  *[ui.input_action_button(k, LEVEL_NAMES[lv], class_='btn-sm btn-outline-secondary me-1 run-control')
+                    for k, lv in ALL_LEVERS.items()],
+                  help_('Changes the ten lever settings only; it does not run and keeps every other option.'),
+                  class_='mb-3')
+
+
+run_bar = ui.div(                       # the Model page only (sticky there)
+    ui.div(ui.input_action_button('run', 'Run', class_='btn-primary me-3 run-control'),
+           ui.output_ui('run_status', inline=True),
+           class_='d-flex align-items-center flex-wrap gap-1'),
     class_='run-bar')
 
 page_start = ui.nav_panel(
-    'Start',
+    'Getting Started',
     ui.div(
-        ui.h2('How much carbon will New Zealand’s new homes cause, and how far can we cut it?', class_='mt-3'),
-        ui.output_ui('start_text'),
+        ui.h2(T.START_TITLE, class_='start-title mt-3'),
+        ui.p(T.START_TEXT, class_='text-block'),
+        ui.h4('How to use it', class_='mt-4'),
+        ui.tags.ol(*[ui.tags.li(ui.strong(head + ' '), text) for head, text in T.START_STEPS], class_='text-block'),
         ui.h4('How the model works', class_='mt-4'),
         ui.HTML(T.model_svg()),
-        ui.h4('How to use it', class_='mt-4'),
-        ui.tags.ol(
-            ui.tags.li(ui.strong('Choose. '), 'On the Model and levers page, pick a ready-made run or set each '
-                       'lever yourself.'),
-            ui.tags.li(ui.strong('Run. '), 'Press Run in the bar at the top (always visible).'),
-            ui.tags.li(ui.strong('Read. '), 'The Results page opens with a one-sentence verdict, the charts and the '
-                       'notes on your run. Save up to four runs and compare them side by side; share any run with a '
-                       'link.')),
-        class_='container', style='max-width: 1250px'))
+        class_='container', style='max-width: 1450px'))
 
 page_model = ui.nav_panel(
-    'Model and levers',
+    'Model',
+    run_bar,
     ui.div(
         preset_bar(),
         ui.accordion(
-            ui.accordion_panel('Levers', help_(T.LEVERS_HELP), *[lever_row(L) for L in LEVERS]),
+            ui.accordion_panel('Levers', all_levers_bar(), help_(T.LEVERS_HELP), *[lever_row(L) for L in LEVERS]),
+            ui.accordion_panel(
+                'Overbuild Absorption',
+                ui.input_radio_buttons('absorb_choice', 'The 2026 overbuild surplus is taken up',
+                                       M.ABSORPTION_CHOICES, selected=DEF['absorb_choice']),
+                ui.panel_conditional("input.absorb_choice === 'year'",
+                                     ui.input_numeric('absorb_year', 'Year', DEF['absorb_year'],
+                                                      min=ABSORPTION_END_MIN, max=ABSORPTION_END_MAX, step=1)),
+                help_(T.neutral(DESC['overbuild_absorption'])), help_(T.ABSORPTION_HELP)),
             ui.accordion_panel(
                 'Adoption',
                 ui.input_radio_buttons('ramp_choice', 'Levers reach full strength', M.RAMP_CHOICES,
@@ -286,15 +322,7 @@ page_model = ui.nav_panel(
                                                    DEF['const_rate'])),
                 help_(T.neutral(DESC['replacement'])), help_(T.neutral(DESC['constant_rate_pct']))),
             ui.accordion_panel(
-                'Housing stock',
-                ui.input_radio_buttons('absorb_choice', 'The 2026 overbuild surplus is taken up',
-                                       M.ABSORPTION_CHOICES, selected=DEF['absorb_choice']),
-                ui.panel_conditional("input.absorb_choice === 'year'",
-                                     ui.input_numeric('absorb_year', 'Year', DEF['absorb_year'],
-                                                      min=ABSORPTION_END_MIN, max=ABSORPTION_END_MAX, step=1)),
-                help_(T.neutral(DESC['overbuild_absorption'])), help_(T.ABSORPTION_HELP)),
-            ui.accordion_panel(
-                'Construction',
+                'Completion Rate & Consent Lag',
                 ui.input_numeric('completion_rate', 'Completion rate (share of consented floor area built)',
                                  DEF['completion_rate'], min=COMPLETION_RATE_MIN, max=COMPLETION_RATE_MAX,
                                  step=0.005),
@@ -336,7 +364,11 @@ page_model = ui.nav_panel(
 page_results = ui.nav_panel(
     'Results',
     ui.div(
-        ui.output_ui('verdict_ui'),
+        ui.div(ui.div(ui.output_ui('verdict_ui'), class_='flex-grow-1'),
+               ui.div(ui.input_action_button('share_btn', 'Share link', class_='btn-sm btn-outline-secondary me-1'),
+                      ui.input_action_button('save_btn', 'Save this run', class_='btn-sm btn-outline-secondary'),
+                      class_='text-nowrap'),
+               class_='d-flex flex-wrap align-items-start gap-2'),
         ui.output_ui('flags'),
         ui.output_ui('headline'),
         ui.layout_columns(
@@ -371,7 +403,19 @@ page_results = ui.nav_panel(
 
 page_compare = ui.nav_panel(
     'Compare',
-    ui.div(ui.output_ui('compare'), class_='mt-3'))
+    ui.div(ui.output_ui('compare'),
+           ui.panel_conditional(
+               "input.cmp_pick", ui.card(
+                   ui.card_header('Saved runs'),
+                   ui.div(ui.input_select('cmp_pick', 'Saved run', choices=[], width='260px'),
+                          ui.input_text('cmp_name', 'New name', width='260px'),
+                          ui.div(ui.input_action_button('cmp_rename', 'Rename', class_='btn-sm btn-outline-secondary me-1'),
+                                 ui.input_action_button('cmp_remove', 'Remove', class_='btn-sm btn-outline-secondary me-1'),
+                                 ui.input_action_button('compare_clear', 'Remove all',
+                                                        class_='btn-sm btn-outline-secondary'),
+                                 class_='mb-3'),
+                          class_='d-flex flex-wrap align-items-end gap-3'))),
+           class_='mt-3'))
 
 page_glossary = ui.nav_panel(
     'Glossary',
@@ -382,6 +426,7 @@ page_glossary = ui.nav_panel(
 page_about = ui.nav_panel(
     'About',
     ui.div(
+        ui.img(src='www/miletus-logo.svg', alt='Miletus', class_='about-logo'),
         ui.h3(T.edition_title(), class_='mt-3'),
         ui.p(ui.strong(T.edition_line())),
         ui.p(T.ABOUT_WHAT),
@@ -412,6 +457,14 @@ JS = """
 Shiny.addCustomMessageHandler('invalid', function(m) {
   $('#' + m.id).toggleClass('is-invalid', !!m.on);
 });
+// no double submission: while the server is working, the Run, scenario and set-all buttons wait
+$(document).on('shiny:busy', function() { $('.run-control').prop('disabled', true); });
+$(document).on('shiny:idle', function() { $('.run-control').prop('disabled', false); });
+$(document).on('shown.bs.tab', '.navbar a[data-bs-toggle="tab"]', function() {
+  window.scrollTo(0, 0);
+  const menu = document.querySelector('.navbar-collapse.show');      // on a phone: close the menu once a page is chosen
+  if (menu) bootstrap.Collapse.getOrCreateInstance(menu).hide();
+});
 Shiny.addCustomMessageHandler('set_url', function(s) {
   const url = s ? (location.pathname + '?s=' + s) : location.pathname;
   history.replaceState(null, '', url);
@@ -420,11 +473,17 @@ Shiny.addCustomMessageHandler('set_url', function(s) {
 
 app_ui = ui.page_navbar(
     page_start, page_model, page_results, page_compare, page_glossary, page_about,
-    id='nav', title=ui.tags.span(ui.img(src=LOGO, alt='Miletus'), ui.span(T.edition()[0], class_='edition-code'),
-                       ui.span('beta', class_='badge-beta')), selected='Start',
+    id='nav', title=ui.tags.span(ui.img(src=LOGO, alt='Miletus', class_='logo-wide d-none d-sm-inline'),
+                                 ui.img(src=FAVICON, alt='Miletus', class_='logo-square d-inline d-sm-none'),
+                                 ui.span(T.edition()[0], class_='edition-code'),
+                                 ui.span('beta', class_='badge-beta')), selected='Getting Started',
     window_title=f'{T.edition_title()} (beta)', theme=THEME,
-    header=ui.TagList(ui.head_content(ui.tags.link(rel='icon', type='image/svg+xml', href=FAVICON),
-                                      ui.tags.script(src='plotly/plotly.min.js'), ui.tags.script(JS)), run_bar),
+    header=ui.TagList(ui.head_content(ui.tags.link(rel='icon', href='www/favicon.ico', sizes='16x16 32x32 48x48'),
+                                      ui.tags.link(rel='icon', type='image/svg+xml', href=FAVICON),
+                                      ui.tags.link(rel='icon', type='image/png', sizes='32x32', href='www/favicon-32.png'),
+                                      ui.tags.link(rel='apple-touch-icon', sizes='180x180',
+                                                   href='www/apple-touch-icon.png'),
+                                      ui.tags.script(src='plotly/plotly.min.js'), ui.tags.script(JS))),
     fillable=False)
 
 
@@ -434,17 +493,22 @@ def server(input, output, session):
     request = reactive.value(None)             # (RunConfig or error text, sequence number): what to run next
     shap = reactive.value(None)
     saved = reactive.value([])                 # [(name, RunResult)], at most MAX_SAVED
+    mc_key = reactive.value(None)              # the draws key (mc.draws_key) of this session's running uncertainty run
     ondemand = reactive.value({})              # {share key: on-demand Monte Carlo result}, this session
     upload = reactive.value(None)              # your budget file: dict(values, attachment) or dict(error)
     seq = [0]
-    custom_no = {}                             # {share key: N} of the custom runs of this session (Custom run N)
+    user_ran = reactive.value(False)           # a run was asked for on the Model page (its status shows there)
+    custom_no = {}                             # {settings key: N} of the custom runs of this session (Custom run N)
 
     def inputs():
         return {k: input[k]() for k in M.INPUTS}
 
-    def ask(cfg, go_results=True):
-        seq[0] += 1
-        request.set((cfg, seq[0]))
+    def ask(cfg, go_results=False):
+        with reactive.isolate():
+            cur = request()
+        if not (cur is not None and isinstance(cfg, RunConfig) and cur[0] == cfg):    # the same settings: not run again
+            seq[0] += 1
+            request.set((cfg, seq[0]))
         if go_results:
             ui.update_navset('nav', selected='Results')
 
@@ -518,18 +582,14 @@ def server(input, output, session):
             return RunConfig(**kw)
         except ValueError as e:                           # a native entry out of range: refused, never replaced
             if isinstance(e, ValidationError):
-                return '; '.join(x['msg'] for x in e.errors())
+                return M.validation_message(e)
             return str(e)
 
-    def with_levers(levels):
-        """The current options with these levers (a ready-made run keeps the user's other options)."""
-        cur = config_now()
-        if isinstance(cur, str):
-            cur = RunConfig()
-        d = REC.settings(cur)
-        d.pop('preset_level', None)
-        d.update(preset='none', levers=dict(levels))
-        return RunConfig(**d)
+    def scenario_config(key):
+        """A published scenario with every setting reset to it; the reporting window (a reporting choice, not a
+        setting of the scenario) is kept."""
+        win = input.window_end()
+        return T.scenario_config(key, window_end=int(win) if win else 2050)
 
     # ---- the first run: a shared link, else the Reference ----
     @reactive.effect
@@ -541,33 +601,49 @@ def server(input, output, session):
         if SH.PARAM in params:
             try:
                 cfg = SH.decode(params[SH.PARAM])
-            except (ValueError, ValidationError) as e:
-                ui.notification_show(f'The link could not be read: {e}', type='error', duration=10)
-                ask(RunConfig(), go_results=False)
+            except ValidationError as e:
+                ui.notification_show('The link holds settings that are not allowed: ' + M.validation_message(e)
+                                     + ' The Reference is shown instead.', type='error', duration=12)
+                ask(RunConfig())
+                return
+            except ValueError as e:
+                ui.notification_show(f'{e} The Reference is shown instead.', type='error', duration=12)
+                ask(RunConfig())
                 return
             set_controls(cfg)
-            ask(cfg)
+            ask(cfg, go_results=True)
             return
-        ask(RunConfig(), go_results=False)
+        ask(RunConfig())
 
     # ---- run and ready-made runs ----
     @reactive.effect
     @reactive.event(input.run)
     def _run():
+        user_ran.set(True)
         ask(config_now())
 
-    def preset(levels):
-        cfg = with_levers(levels)
-        set_controls(cfg)
-        ask(cfg)
-
-    for key, (_, levels) in READY.items():
-        def make_ready(key=key, levels=levels):
+    for bid, key in READY.items():
+        def make_ready(bid=bid, key=key):
             @reactive.effect
-            @reactive.event(input[key])
+            @reactive.event(input[bid])
             def _ready():
-                preset(levels)
+                cfg = scenario_config(key)
+                set_controls(cfg)
+                user_ran.set(True)
+                ask(cfg)
         make_ready()
+
+    for bid, level in ALL_LEVERS.items():
+        def make_all(bid=bid, level=level):
+            @reactive.effect
+            @reactive.event(input[bid])
+            def _all():
+                for L in LEVERS:
+                    ui.update_radio_buttons(f'lv_{L}', selected=level)
+                    if L in LN.ONE_NUMBER:
+                        session.send_input_message(f'nat_{L}', {'value': ''})
+                lam_override.set({})
+        make_all()
 
     # ---- custom levers: the slider (λ for L2, % of the way to TL for the others, D21) and native units ----
     for L in LEVERS:
@@ -672,9 +748,8 @@ def server(input, output, session):
         if pre is None:
             pre, pre_src = C.menu_shapley(cfg), 'miletus'
         number = None
-        if r.setting != 'validated':
-            k = SH.encode(cfg)
-            number = custom_no.setdefault(k, len(custom_no) + 1)
+        if T.scenario_name(cfg) is None:
+            number = custom_no.setdefault(T.settings_key(cfg), len(custom_no) + 1)
         return dict(r=r, cfg=cfg, single=single, wf=wf, shap_pre=pre, shap_src=pre_src, name=display_name(r, number),
                     seconds=time.perf_counter() - t)
 
@@ -694,18 +769,22 @@ def server(input, output, session):
         return select_band(res['r'], res['cfg'], ondemand().get(MC.draws_key(res['cfg'])))
 
     @render.ui
-    def summary():
+    def run_status():
+        """The Model page shows no run name: only whether the last run asked for here is done (or why not)."""
         res = result()
+        if not user_ran():
+            return ui.span('Set the options below, then press Run.', class_='run-summary text-muted')
         if res is None:
-            return ui.span('Computing the Reference…', class_='run-summary text-muted')
+            return ui.span('Running…', class_='run-summary text-muted')
         if 'error' in res:
             return ui.span('Not run: ' + res['error'], class_='run-summary text-danger')
-        r = res['r']
-        v = W.view(r)
-        own = '' if v['LoE']['user'] is None else f' · LoE yours {v["LoE"]["user"]:.2f}'
-        return ui.span(ui.strong(res['name']), f' · {v["carbon_kt"]:,.0f} kt CO2e {v["years"]} · LoE AR '
-                       f'{v["LoE"]["AR"]:.2f} · LoE AtP {v["LoE"]["AtP"]:.2f}{own}',
+        return ui.span('Run complete — ', ui.input_action_link('goto_results', 'see Results'),
                        ui.span(f'  ({res["seconds"]:.2f} s)', class_='text-muted small'), class_='run-summary')
+
+    @reactive.effect
+    @reactive.event(input.goto_results)
+    def _goto_results():
+        ui.update_navset('nav', selected='Results')
 
     @render.ui
     def versions():
@@ -716,29 +795,6 @@ def server(input, output, session):
             ui.tags.li(f'Miletus: commit {REC.miletus_version()[:7]}'
                        + (' (local changes)' if 'local changes' in REC.miletus_version() else '') + '.'),
             ui.tags.li(f'Data: pack {REC._paths.PACK}, frozen {REC.DATA_FROZEN}, SHA-256 {REC.data_sha256()[:12]}…'))
-
-    @render.ui
-    def start_text():
-        ref, tl = reference_and_tl()
-        mr, mt = ref.metrics, tl.metrics
-        p_tl = (tl.mc_band or {}).get('LoE_AR', {}).get('probability_LoE_at_most_1')
-        return ui.div(
-            ui.p('New Zealand will need hundreds of thousands of new homes by 2050. Making their materials and '
-                 'building them releases greenhouse gases now, while the world’s remaining carbon budget for 2 °C is '
-                 'running out. This platform asks how much carbon new housing in New Zealand will cause from 2026 '
-                 'to 2050, and how far policy can cut it.'),
-            ui.p('The model works year by year: (1) it turns the projected population into households; (2) it works '
-                 'out how many dwellings must be built for them, allowing for vacancy, demolition and the homes '
-                 'already there; (3) it converts dwellings into floor area; (4) it multiplies floor area by the '
-                 'carbon per m² measured in New Zealand case studies, plus the soil carbon lost and maintenance; '
-                 '(5) it compares the total with the sector’s share of the global budget. Ten levers act at '
-                 'these stages.'),
-            ui.p(f'In the Reference, new housing emits {mr["carbon_kt"]:,.0f} kt CO2e, {mr["LoE_AR"]:.1f} '
-                 f'times the acquired-rights budget. Even the Theoretical Limit, every lever at its most extreme '
-                 f'value, only just fits that budget ({mt["carbon_kt"]:,.0f} kt, {100 * mt["LoE_AR"]:.0f} % of it'
-                 + (f'; within it in {100 * p_tl:.0f} % of the uncertainty draws' if p_tl is not None else '')
-                 + f'), and it is still {mt["LoE_AtP"]:.1f} times the ability-to-pay budget.'),
-            ui.p(ui.em('Based on: ' + T.BASED_ON), class_='small text-muted'))
 
     @reactive.effect
     def _budget_choices():
@@ -764,7 +820,7 @@ def server(input, output, session):
         head = ui.h4(res['name'], ' ', ui.tooltip(ui.span('ⓘ', class_='run-info', tabindex='0',
                                                           **{'aria-label': 'Settings of this run'}),
                                                   tip, placement='bottom'), class_='run-name mb-2')
-        custom = r.setting != 'validated'
+        custom = T.scenario_name(res['cfg']) is None
         return ui.div(head, T.verdict(r, input.annual_budget(), band, name=res['name'] if custom else None),
                       class_='verdict alert alert-light border')
 
@@ -788,9 +844,12 @@ def server(input, output, session):
         _, _, src = band_of(res)
         if src in ('none', 'precomputed_2050_only'):
             ok, why = MC.method_allows(res['cfg'])
-            items.append('No uncertainty band yet for this run: you can compute one below (about '
-                         f'{MC.estimated_seconds() / 60:.0f} min).' if ok else
-                         f'Uncertainty band not available for this run: {why}.')
+            if ok and not ONDEMAND_MC:
+                items.append('No uncertainty band for this run. ' + ONDEMAND_OFF_TEXT)
+            else:
+                items.append('No uncertainty band yet for this run: you can compute one below (about '
+                             f'{MC.estimated_seconds() / 60:.0f} min).' if ok else
+                             f'Uncertainty band not available for this run: {why}.')
         if f['miletus_option_used']:
             items.append('Miletus option used: ' + '; '.join(f['miletus_options']) + '.')
         if r.setting == 'validated':
@@ -872,18 +931,46 @@ def server(input, output, session):
     @reactive.event(input.mc_go)
     def _mc_go():
         res = need()
-        if res is None:
+        if res is None or not ONDEMAND_MC:
             return
+        if mc_task.status() == 'running':
+            return
+        MC_CANCEL.discard(session.id)
+        mc_key.set(MC.draws_key(res['cfg']))
         mc_task.invoke(REC.settings(res['cfg']), session.id)
 
     @reactive.effect
+    @reactive.event(input.mc_cancel)
+    def _mc_cancel():
+        if mc_task.status() == 'running':
+            MC_CANCEL.add(session.id)
+
+    @session.on_ended
+    def _mc_session_ended():
+        MC_CANCEL.add(session.id)       # a running or waiting job of this page stops; the next in line starts
+
+    @reactive.effect
     def _mc_done():
-        if mc_task.status() == 'success':
+        st = mc_task.status()
+        if st == 'success':
             out = mc_task.result()
             with reactive.isolate():
                 ondemand.set({**ondemand(), out['key']: out})
-        elif mc_task.status() == 'error':
-            ui.notification_show('The uncertainty run failed; please try again.', type='error', duration=10)
+                mc_key.set(None)
+        elif st == 'error':
+            with reactive.isolate():
+                mc_key.set(None)
+            try:
+                mc_task.result()
+            except MCCancelled:
+                ui.notification_show('The uncertainty run was cancelled.', type='message', duration=5)
+            except MCJOB.WorkerFailed as e:
+                print(f'uncertainty run failed: {e}', file=sys.stderr)
+                ui.notification_show('The uncertainty run stopped before it finished (the server may not have enough '
+                                     'memory for it: it needs about 2.5 GB). The run itself is not affected.',
+                                     type='error', duration=15)
+            except Exception:
+                ui.notification_show('The uncertainty run failed; please try again.', type='error', duration=10)
 
     @render.ui
     def uncertainty():
@@ -909,6 +996,18 @@ def server(input, output, session):
                           help_(f'The Monte Carlo varies population, dwelling size, the completion rate, '
                                 f'the carbon factors and the replacement path together; it cannot be run with the '
                                 f'same method when {why}.'))
+        if not ONDEMAND_MC:
+            head = ('No precomputed band for this run.' if src == 'none' else
+                    'The precomputed band covers 2026–2050 (drawn on the annual chart).')
+            return ui.div(ui.p(head + ' ' + ONDEMAND_OFF_TEXT), note)
+        busy = mc_task.status() == 'running'
+        if busy and mc_key() != MC.draws_key(cfg):
+            return ui.div(ui.p('No uncertainty band for this run yet.'),
+                          help_('An uncertainty run for another of your runs is in progress. When it ends, come back '
+                                'to this run to start its own; or cancel the other one.'),
+                          ui.input_action_button('mc_cancel', 'Cancel the other uncertainty run',
+                                                 class_='btn-sm btn-outline-secondary'),
+                          ui.output_ui('mc_progress'))
         secs = MC.estimated_seconds()
         head = ('No precomputed band for this run.' if src == 'none' else
                 f'The precomputed band covers 2026–2050 (drawn on the annual chart); for {v["years"]}'
@@ -918,6 +1017,8 @@ def server(input, output, session):
                  'stays usable meanwhile.'),
             ui.input_task_button('mc_go', f'Run full uncertainty (≈ {max(1, round(secs / 60))} min)',
                                  label_busy='Running the 5,000 draws…', class_='btn-sm'),
+            ui.input_action_button('mc_cancel', 'Cancel', class_='btn-sm btn-outline-secondary ms-2')
+            if busy else None,
             ui.output_ui('mc_progress'), note)
 
     @render.ui
@@ -1114,8 +1215,7 @@ def server(input, output, session):
             return
         name = (input.save_name() or res['name']).strip()[:40] or res['name']
         names = [n for n, _ in saved()]
-        if name in names:
-            name = f'{name} ({len(names) + 1})'
+        name = unique_name(name, names)
         saved.set(saved() + [(name, res['r'])])
         ui.modal_remove()
         ui.notification_show(f'Saved “{name}”. See it on the Compare page.', duration=4)
@@ -1125,31 +1225,77 @@ def server(input, output, session):
     def _clear():
         saved.set([])
 
+    @reactive.effect
+    def _cmp_choices():
+        names = [n for n, _ in saved()]
+        with reactive.isolate():
+            cur = input.cmp_pick()
+        ui.update_select('cmp_pick', choices=names, selected=cur if cur in names else (names[0] if names else None))
+
+    @reactive.effect
+    @reactive.event(input.cmp_remove)
+    def _cmp_remove():
+        pick = input.cmp_pick()
+        saved.set([(n, r) for n, r in saved() if n != pick])
+
+    @reactive.effect
+    @reactive.event(input.cmp_rename)
+    def _cmp_rename():
+        pick, new = input.cmp_pick(), (input.cmp_name() or '').strip()[:40]
+        names = [n for n, _ in saved()]
+        if not new or pick not in names:
+            ui.notification_show('Choose a saved run and type a new name.', type='warning', duration=5)
+            return
+        if new != pick and new in names:
+            ui.notification_show(f'A saved run is already called “{new}”.', type='warning', duration=5)
+            return
+        saved.set([(new if n == pick else n, r) for n, r in saved()])
+        ui.update_select('cmp_pick', selected=new)
+        ui.update_text('cmp_name', value='')
+
     @render.ui
     def compare():
         runs = saved()
         if not runs:
             return ui.div(ui.h3('Compare runs'),
-                          ui.p('No run saved yet. Run something, then press “Save this run” in the bar at the top '
+                          ui.p('No run saved yet. Run something, then press “Save this run” on the Results page '
                                f'(up to {MAX_SAVED} runs).'))
-        keys = [('carbon_kt', 'Embodied carbon 2026–2050 (kt CO2e)'), ('LoE_AR', 'LoE, acquired rights'),
-                ('LoE_AtP', 'LoE, ability to pay'), ('remaining_reduction_AR', 'Further cut needed, AR'),
-                ('floor_area_Mm2', 'New floor area (Mm2)'), ('dwellings_built', 'New dwellings')]
-        head = ui.tags.tr(ui.tags.th(''), *[ui.tags.th(n) for n, _ in runs])
-        def cell(k, r):
-            v = r.metrics[k]
-            if k.startswith('remaining_reduction') and v is not None and v <= 0:
-                return 'none: within the budget'
-            return fmt(k, v)
+        end = int(input.window_end() or 2050)
+        views = [W.view(r, end) for _, r in runs]
+        yrs = f'2026–{end}'
 
-        rows = [ui.tags.tr(ui.tags.td(lab), *[ui.tags.td(cell(k, r)) for _, r in runs]) for k, lab in keys]
-        rows.append(ui.tags.tr(ui.tags.td('Run'), *[ui.tags.td(r.run_label, class_='small text-muted')
-                                                   for _, r in runs]))
+        def num(name, v):
+            return fmt(name, v)
+
+        def cut(v):
+            return 'none: within the budget' if v is None or v <= 0 else fmt('remaining_reduction_AR', v)
+
+        rows_def = [(f'Embodied carbon {yrs} (kt CO2e)', [num('carbon_kt', v['carbon_kt']) for v in views]),
+                    ('LoE, acquired rights', [num('LoE_AR', v['LoE']['AR']) for v in views]),
+                    ('LoE, ability to pay', [num('LoE_AtP', v['LoE']['AtP']) for v in views]),
+                    ('Further cut needed, AR', [cut(v['remaining_reduction']['AR']) for v in views]),
+                    (f'New floor area {yrs} (Mm2)', [num('floor_area_Mm2', v['floor_area_Mm2']) for v in views]),
+                    (f'New dwellings {yrs}', [num('dwellings_built', v['dwellings_built']) for v in views])]
+        if any(v['B_kt']['user'] is not None for v in views):
+            rows_def.append(('LoE, own budget', ['–' if v['LoE']['user'] is None else num('LoE_AR', v['LoE']['user'])
+                                                 for v in views]))
+        head = ui.tags.tr(ui.tags.th(''), *[ui.tags.th(n) for n, _ in runs])
+        rows = [ui.tags.tr(ui.tags.td(lab), *[ui.tags.td(x) for x in vals]) for lab, vals in rows_def]
+        rows.append(ui.tags.tr(ui.tags.td('Run label'), *[ui.tags.td(r.run_label, class_='small text-muted')
+                                                        for _, r in runs]))
+        own = sorted({r.config.window_end for _, r in runs} - {end})
+        note = ('Every figure is for the reporting window set on the Model page, '
+                f'{yrs}.' + (f' Some runs were run with another window ({", ".join(f"2026–{e}" for e in own)}); '
+                             'they are shown here over this one.' if own else ''))
         return ui.div(
-            ui.h3('Compare runs'),
-            ui.tags.table(head, *rows, class_='table table-sm w-auto'),
-            fig_html(CH.compare_annual(runs)),
-            ui.input_action_button('compare_clear', 'Remove all saved runs', class_='btn-sm btn-outline-secondary'))
+            ui.h3('Compare runs'), help_(note),
+            ui.div(ui.tags.table(head, *rows, class_='table table-sm w-auto'), class_='table-responsive'),
+            ui.layout_columns(ui.div(fig_html(CH.compare_annual(runs, end))),
+                              ui.div(fig_html(CH.compare_cumulative_bands(runs, end))),
+                              col_widths={'sm': (12, 12), 'lg': (6, 6)}),
+            ui.layout_columns(ui.div(fig_html(CH.compare_loe(runs, end))),
+                              ui.div(fig_html(CH.compare_floor_area(runs, end))),
+                              col_widths={'sm': (12, 12), 'lg': (6, 6)}))
 
     # ---- downloads ----
     def _r():
@@ -1181,3 +1327,7 @@ def server(input, output, session):
 
 
 app = App(app_ui, server, static_assets={'/plotly': PLOTLY_JS, '/www': os.path.join(APP_DIR, 'www')})
+# A public app shows no Python error text: any unexpected failure in an output gives this
+# plain message (the full traceback still goes to the server log).
+app.sanitize_errors = True
+app.sanitize_error_msg = 'Something went wrong while drawing this part. Change a setting or press Run again.'

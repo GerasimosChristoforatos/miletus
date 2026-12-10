@@ -90,14 +90,19 @@ def setup():
     draws = pd.read_csv(layout.montecarlo('draws', 'REF'))
     X = draws[[N.identifier(c) for c in MC.PARAMS]].to_numpy(float)
     budgets = pd.read_csv(layout.data('aesa/montecarlo_draw_budgets.csv'))
+    if len(X) != n_draws():
+        raise RuntimeError('mc: the saved draws changed while being read.')
     if len(budgets) != len(draws):
         raise RuntimeError('mc: the AESA draw budgets do not match the saved draws.')
     return dict(ctx=ctx, params=params, su=su, a13=a13, red13=red13, a45=a45, k13=k13, X=X, budgets=budgets,
                 years=np.asarray(ctx['years']))
 
 
+@functools.lru_cache(maxsize=1)
 def n_draws():
-    return len(setup()['X'])
+    """The number of saved draws, read from the saved draws file that setup() uses (setup itself builds the
+    carbon-factor bootstrap, over 1 GB: it is not needed to count the draws)."""
+    return len(pd.read_csv(layout.montecarlo('draws', 'REF'), usecols=[0]))
 
 
 def simulate(runs: dict, progress=None, cancel=None):

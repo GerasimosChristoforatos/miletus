@@ -91,3 +91,24 @@ def test_record_and_link():
     assert share.decode(share.encode(cfg)) == cfg
     tot = RunConfig(budget='user', user_budget_total_kt=3000.5)
     assert share.decode(share.encode(tot)) == tot
+
+
+def test_a_budget_of_zero_in_the_window_gives_no_level_of_exceedance():
+    """Step 4d stress test: an own budget that is zero in every year of the reporting window has no finite LoE; the
+    view, the verdict and the run record say so (None / null), never infinity."""
+    import json
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
+    import content as T
+    from miletus import record as REC
+    from miletus import window as W
+    from miletus.config import RunConfig
+    from miletus.run import run
+    kt = {y: (0.0 if y <= 2035 else 10.0) for y in range(2026, 2051)}
+    r = run(RunConfig(budget='user', user_budget_kt=kt, window_end=2035))
+    v = W.view(r)
+    assert v['B_kt']['user'] == 0.0 and v['LoE']['user'] is None and r.loe is None
+    assert 'is zero in this window' in T.verdict(r, 'user')
+    json.loads(REC.run_record_json(r))                       # valid JSON (no Infinity)
+    assert W.view(r, 2050)['LoE']['user'] > 0

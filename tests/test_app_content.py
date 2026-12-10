@@ -40,9 +40,8 @@ def check_paper(r, name):
 @pytest.mark.parametrize('key,name', [('p_ref', 'REF'), ('p_mod', 'pathway-moderate'),
                                       ('p_amb', 'pathway-ambitious'), ('p_tl', 'TL')])
 def test_ready_made_buttons_give_the_paper_run(key, name):
-    """Step 4b: the four ready-made runs (they replace the Start page's "Try this", removed) give the paper's runs."""
-    _, levels = app_module().READY[key]
-    r = run(RunConfig(levers=levels))
+    """The four Published Scenarios buttons (Step 4d: every setting reset to the scenario) give the paper's runs."""
+    r = run(T.scenario_config(app_module().READY[key]))
     assert r.run_label == name
     check_paper(r, name)
     assert r.mc_band_source in ('paper', 'miletus_precomputed', 'none')
@@ -99,3 +98,30 @@ def test_verdict_within_budget():
     assert r.metrics['LoE_AR'] <= 1
     s = T.verdict(r, 'AR')
     assert s.startswith('The Theoretical Limit emits') and 'within the budget' in s and 'to spare' in s
+
+
+@pytest.mark.parametrize('key,value', [('completion_lag_months', 2.5), ('completion_lag_months', None),
+                                       ('completion_rate', None), ('completion_rate', float('nan')),
+                                       (M.mult_id('Detached', 'A1-A3'), None)])
+def test_a_page_entry_is_refused_never_rounded_or_filled_in(key, value):
+    """Step 4d stress test: an empty, non-finite or (for months and years) fractional entry is refused with a
+    message naming the field; it is never truncated (2.5 months -> 2) or replaced."""
+    with pytest.raises(ValueError, match='enter a'):
+        M.config_from_inputs({**M.defaults(), key: value})
+
+
+def test_saved_run_names_stay_unique_and_short():
+    """Compare renames and removes a saved run by its name: two saved runs must never share one."""
+    A = app_module()
+    taken = ['Reference', 'Reference (2)', 'Reference (3)']
+    assert A.unique_name('Moderate Pathway', taken) == 'Moderate Pathway'
+    assert A.unique_name('Reference', taken) == 'Reference (4)'
+    long = 'x' * 40
+    got = A.unique_name(long, [long])
+    assert got != long and len(got) <= 40 and got.endswith(' (2)')
+
+
+def test_the_public_app_shows_no_python_error_text():
+    A = app_module()
+    assert A.app.sanitize_errors is True
+    assert 'Traceback' not in A.app.sanitize_error_msg and A.app.sanitize_error_msg
