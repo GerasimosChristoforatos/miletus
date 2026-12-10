@@ -495,7 +495,17 @@ def server(input, output, session):
     shap = reactive.value(None)
     saved = reactive.value([])                 # [(name, RunResult)], at most MAX_SAVED
     mc_key = reactive.value(None)              # the draws key (mc.draws_key) of this session's running uncertainty run
-    ondemand = reactive.value({})              # {share key: on-demand Monte Carlo result}, this session
+    ondemand = reactive.value({})
+    wf_cache = {}                              # {content.settings_key: contributions.waterfall table} of saved runs
+
+    def waterfall_of(cfg):
+        """The step-by-step lever contributions of a saved run (None: no lever on), kept from the Results page."""
+        if not C.active_levers(cfg):
+            return None
+        k = T.settings_key(cfg)
+        if k not in wf_cache:
+            wf_cache[k] = C.waterfall(cfg)
+        return wf_cache[k]              # {share key: on-demand Monte Carlo result}, this session
     upload = reactive.value(None)              # your budget file: dict(values, attachment) or dict(error)
     seq = [0]
     user_ran = reactive.value(False)           # a run was asked for on the Model page (its status shows there)
@@ -1247,6 +1257,8 @@ def server(input, output, session):
         name = (input.save_name() or res['name']).strip()[:40] or res['name']
         names = [n for n, _ in saved()]
         name = unique_name(name, names)
+        if res['wf'] is not None:
+            wf_cache[T.settings_key(res['cfg'])] = res['wf']
         saved.set(saved() + [(name, res['r'])])
         ui.modal_remove()
         ui.notification_show(f'Saved “{name}”. See it on the Compare page.', duration=4)
@@ -1315,7 +1327,7 @@ def server(input, output, session):
         rows.append(ui.tags.tr(ui.tags.td('Run label'), *[ui.tags.td(r.run_label, class_='small text-muted')
                                                         for _, r in runs]))
         own = sorted({r.config.window_end for _, r in runs} - {end})
-        note = ('Every figure is for the reporting window set on the Model page, '
+        note = ('Every figure but the lever contributions is for the reporting window set on the Model page, '
                 f'{yrs}.' + (f' Some runs were run with another window ({", ".join(f"2026–{e}" for e in own)}); '
                              'they are shown here over this one.' if own else ''))
         return ui.div(
@@ -1324,9 +1336,9 @@ def server(input, output, session):
             ui.layout_columns(ui.div(fig_html(CH.compare_annual(runs, end))),
                               ui.div(fig_html(CH.compare_cumulative_bands(runs, end))),
                               col_widths={'sm': (12, 12), 'lg': (6, 6)}),
-            ui.layout_columns(ui.div(fig_html(CH.compare_loe(runs, end))),
-                              ui.div(fig_html(CH.compare_floor_area(runs, end))),
-                              col_widths={'sm': (12, 12), 'lg': (6, 6)}))
+            ui.div(fig_html(CH.compare_waterfalls([n for n, _ in runs], [waterfall_of(r.config) for _, r in runs])),
+                   help_('Lever contributions are for 2026–2050, as on the Results page; one scale for every run. '
+                         'Key: ' + ' · '.join(f'{L} {LV.LEVER_NAMES[L]}' for L in LEVERS))))
 
     # ---- downloads ----
     def _r():
