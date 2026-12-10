@@ -253,3 +253,16 @@ A collapsed section at the bottom of Results. It reads the run's annual series o
   - Every row is marked "to verify against the primary text" by the author.
   - The scope differences (country, GIA against GFA, items counted) are shown under each value.
 - **Budget sensitivity with IPCC AR6 WG1 SPM.2 budgets: not done.** The paper's budget chain does not start from a global remaining budget. It starts from a static annual safe operating space (6.81 × 10¹² kg CO2e/yr for 2 °C; Bjørn & Hauschild 2015), shared down by AR (Horup et al. 2025) and AtP (Hjalsted et al. 2021). Putting SPM.2 budgets through that chain would need a new conversion step that the paper does not have.
+
+## D31. Population projection variant (Stats NZ low/high): not offered
+
+Step 4f asked for it only if the variant is a swap of the input series. It is not, so Miletus does not offer it. The vendored model (miletus/core, unchanged from the paper) shows why:
+
+- **More than the population series changes.** pathways.py takes the median for several inputs: population (`PopTotal_50th`), growth (`PopGrowth_50th`), households (`households_forecast['50th']`) and the join information (`join_info['50th']`).
+- **Household size changes with the population path.** projection.py builds the 5th/95th households with the Low/High household size of the same propensity (HH_SIZE_PAIRED, note N4), not the median size.
+- **The budgets are tied to the median population.** The AR and AtP budgets come from aesa/annual.csv with the median P_NZ, and pathways.py stops a run whose population differs from it.
+  - A variant would have to recompute the budgets with the variant population, or knowingly keep them on the median.
+  - That is a scientific choice the paper does not make.
+- **No published bands.** The Monte Carlo menu and the precomputed bands exist only for the median.
+
+The paper's own population uncertainty is in its Monte Carlo (boundaries.py also reports the 5th/95th population paths).
