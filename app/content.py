@@ -230,7 +230,7 @@ LEVERS_HELP = ('Set each lever to a named level, or to Custom: a share of the wa
                'the Reference to Ambitious. Custom settings between the named levels are exploratory.')
 
 
-# ---------------------------------------------------------------- housing stock ----
+# ---------------------------------------------------------------- overbuild absorption ----
 ABSORPTION_HELP = ('The size of the surplus is fixed by the census, stock and consent data (dwellings built since the '
                    '2023 census, or already in the consent pipeline, beyond household demand); this option only sets '
                    'when it is taken up. Each surplus dwelling taken up is '

@@ -53,7 +53,7 @@ BAND_SOURCE_TEXT = {
     'miletus_precomputed': 'Uncertainty: computed by Miletus with the published method (5,000 draws, precomputed).',
     'on_demand': 'Uncertainty: computed by Miletus with the published method (5,000 draws, in this session).',
 }
-READY = {   # the ready-made runs of the Model and levers page (they keep the user's other options)
+READY = {   # the published scenarios of the Model page (they keep the user's other options)
     'p_ref': ('Reference', {}),
     'p_mod': ('Moderate Pathway', LV.pathway_levers(LV.PATHWAY, 'moderate')),
     'p_amb': ('Ambitious Pathway', LV.pathway_levers(LV.PATHWAY, 'ambitious')),
@@ -230,7 +230,7 @@ def mult_grid():
 
 def preset_bar():
     return ui.card(
-        ui.card_header('Ready-made runs (each runs at once)'),
+        ui.card_header('Published Scenarios'),
         ui.div(*[ui.input_action_button(k, lab, class_='btn-outline-dark me-1 mb-1') for k, (lab, _) in READY.items()]),
         help_('A ready-made run sets the levers and runs at once; your other options (adoption, replacement, '
               'construction, carbon, budget) are kept.'))
@@ -246,7 +246,7 @@ run_bar = ui.div(
     class_='run-bar')
 
 page_start = ui.nav_panel(
-    'Start',
+    'Getting Started',
     ui.div(
         ui.h2('How much carbon will New Zealand’s new homes cause, and how far can we cut it?', class_='mt-3'),
         ui.output_ui('start_text'),
@@ -254,7 +254,7 @@ page_start = ui.nav_panel(
         ui.HTML(T.model_svg()),
         ui.h4('How to use it', class_='mt-4'),
         ui.tags.ol(
-            ui.tags.li(ui.strong('Choose. '), 'On the Model and levers page, pick a ready-made run or set each '
+            ui.tags.li(ui.strong('Choose. '), 'On the Model page, pick a ready-made run or set each '
                        'lever yourself.'),
             ui.tags.li(ui.strong('Run. '), 'Press Run in the bar at the top (always visible).'),
             ui.tags.li(ui.strong('Read. '), 'The Results page opens with a one-sentence verdict, the charts and the '
@@ -263,11 +263,19 @@ page_start = ui.nav_panel(
         class_='container', style='max-width: 1250px'))
 
 page_model = ui.nav_panel(
-    'Model and levers',
+    'Model',
     ui.div(
         preset_bar(),
         ui.accordion(
             ui.accordion_panel('Levers', help_(T.LEVERS_HELP), *[lever_row(L) for L in LEVERS]),
+            ui.accordion_panel(
+                'Overbuild Absorption',
+                ui.input_radio_buttons('absorb_choice', 'The 2026 overbuild surplus is taken up',
+                                       M.ABSORPTION_CHOICES, selected=DEF['absorb_choice']),
+                ui.panel_conditional("input.absorb_choice === 'year'",
+                                     ui.input_numeric('absorb_year', 'Year', DEF['absorb_year'],
+                                                      min=ABSORPTION_END_MIN, max=ABSORPTION_END_MAX, step=1)),
+                help_(T.neutral(DESC['overbuild_absorption'])), help_(T.ABSORPTION_HELP)),
             ui.accordion_panel(
                 'Adoption',
                 ui.input_radio_buttons('ramp_choice', 'Levers reach full strength', M.RAMP_CHOICES,
@@ -286,15 +294,7 @@ page_model = ui.nav_panel(
                                                    DEF['const_rate'])),
                 help_(T.neutral(DESC['replacement'])), help_(T.neutral(DESC['constant_rate_pct']))),
             ui.accordion_panel(
-                'Housing stock',
-                ui.input_radio_buttons('absorb_choice', 'The 2026 overbuild surplus is taken up',
-                                       M.ABSORPTION_CHOICES, selected=DEF['absorb_choice']),
-                ui.panel_conditional("input.absorb_choice === 'year'",
-                                     ui.input_numeric('absorb_year', 'Year', DEF['absorb_year'],
-                                                      min=ABSORPTION_END_MIN, max=ABSORPTION_END_MAX, step=1)),
-                help_(T.neutral(DESC['overbuild_absorption'])), help_(T.ABSORPTION_HELP)),
-            ui.accordion_panel(
-                'Construction',
+                'Completion Rate & Consent Lag',
                 ui.input_numeric('completion_rate', 'Completion rate (share of consented floor area built)',
                                  DEF['completion_rate'], min=COMPLETION_RATE_MIN, max=COMPLETION_RATE_MAX,
                                  step=0.005),
@@ -424,7 +424,7 @@ app_ui = ui.page_navbar(
     id='nav', title=ui.tags.span(ui.img(src=LOGO, alt='Miletus', class_='logo-wide d-none d-sm-inline'),
                                  ui.img(src=FAVICON, alt='Miletus', class_='logo-square d-inline d-sm-none'),
                                  ui.span(T.edition()[0], class_='edition-code'),
-                                 ui.span('beta', class_='badge-beta')), selected='Start',
+                                 ui.span('beta', class_='badge-beta')), selected='Getting Started',
     window_title=f'{T.edition_title()} (beta)', theme=THEME,
     header=ui.TagList(ui.head_content(ui.tags.link(rel='icon', href='www/favicon.ico', sizes='16x16 32x32 48x48'),
                                       ui.tags.link(rel='icon', type='image/svg+xml', href=FAVICON),
