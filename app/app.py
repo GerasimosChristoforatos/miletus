@@ -541,7 +541,7 @@ def server(input, output, session):
             return RunConfig(**kw)
         except ValueError as e:                           # a native entry out of range: refused, never replaced
             if isinstance(e, ValidationError):
-                return '; '.join(x['msg'] for x in e.errors())
+                return M.validation_message(e)
             return str(e)
 
     def scenario_config(key):

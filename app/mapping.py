@@ -5,6 +5,8 @@ INPUTS lists every input id of the Model and levers page with the RunConfig fiel
 """
 from __future__ import annotations
 
+import math
+
 from miletus import levers_native as LN
 from miletus.config import BLEND_LEVERS, LEVERS, STAGES, TYPOLOGIES, RunConfig, TowardTL
 
@@ -90,6 +92,8 @@ def native_entry(L, value):
         v = float(value)
     except (TypeError, ValueError):
         raise ValueError(f'{L}: "{value}" is not a number.')
+    if not math.isfinite(v):
+        raise ValueError(f'{L}: enter a finite number.')
     if L in BLEND_LEVERS:
         return LN.s_from_native(L, v / scale, tol=NATIVE_TOL / scale)
     return LN.lam_from_native(L, v / scale, tol=NATIVE_TOL / scale)
@@ -106,6 +110,49 @@ def custom_level(L, value):
     if value == 0.0:
         return None
     return {'tl_share': value} if L in BLEND_LEVERS else value
+
+
+def _number(value, what, integer=False):
+    """A number typed in a numeric field. Empty, not a number, not finite, or (integer=True) not a whole number:
+    ValueError naming the field; never replaced by another value (the range itself is checked by RunConfig)."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        raise ValueError(f'{what}: enter a number.')
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f'{what}: "{value}" is not a number.')
+    if not math.isfinite(v):
+        raise ValueError(f'{what}: enter a finite number.')
+    if integer:
+        if abs(v) >= 1e6:
+            raise ValueError(f'{what}: {v:g} is far outside the allowed range.')
+        if v != int(v):
+            raise ValueError(f'{what}: enter a whole number (got {v:g}).')
+        return int(v)
+    return v
+
+
+FIELD_LABEL = {
+    'levers': 'Levers', 'replacement': 'Replacement', 'constant_rate_pct': 'Constant replacement rate (% per year)',
+    'completion_rate': 'Completion rate', 'completion_lag_months': 'Months from consent to completion',
+    'ramp': 'Year the levers reach full strength', 'overbuild_absorption': 'Year the overbuild is taken up',
+    'decarbonisation': 'Decarbonisation', 'factor_multipliers': 'Carbon-factor multipliers', 'budget': 'Budget',
+    'user_budget_total_kt': 'Your budget', 'user_budget_kt': 'Your budget file', 'window_end': 'Reporting window'}
+
+
+def validation_message(e) -> str:
+    """A short plain message from a RunConfig ValidationError: the field's page name and what is wrong."""
+    known = set(LEVERS) | set(TYPOLOGIES) | set(STAGES) | {'tl_share'}
+    by = {}                       # one message per field (for a choice of types, the last: the most specific)
+    for x in e.errors():
+        loc = [str(p) for p in x.get('loc', ())]
+        field = FIELD_LABEL.get(loc[0], loc[0]) if loc else 'Settings'
+        detail = ' '.join(p for p in loc[1:] if p in known or p.isdigit())
+        msg = x.get('msg', 'not allowed').replace('Value error, ', '')
+        by[f'{field}{" " + detail if detail else ""}'] = msg[0].lower() + msg[1:] if msg else msg
+    by = {k: v for k, v in by.items() if not any(o != k and o.startswith(k + ' ') for o in by)}
+    out = [f'{k}: {v}' for k, v in by.items()]
+    return '; '.join(out[:3]) + ('; …' if len(out) > 3 else '') + '.'
 
 
 def config_from_inputs(inp: dict, lam_override: dict | None = None, user_budget: dict | None = None) -> dict:
@@ -135,14 +182,17 @@ def config_from_inputs(inp: dict, lam_override: dict | None = None, user_budget:
                 levers[L] = v
         elif level != 'reference':
             levers[L] = level
-    cfg = dict(levers=levers, replacement=inp['replacement'], completion_rate=float(inp['completion_rate']),
-               completion_lag_months=int(inp['completion_lag_months']), window_end=int(inp['window_end']),
+    cfg = dict(levers=levers, replacement=inp['replacement'],
+               completion_rate=_number(inp['completion_rate'], 'Completion rate'),
+               completion_lag_months=_number(inp['completion_lag_months'], 'Months from consent to completion',
+                                             integer=True),
+               window_end=int(inp['window_end']),
                decarbonisation=bool(inp['decarbonisation']), budget=inp['budget'])
     if inp['budget'] == 'user':
         if inp['user_mode'] == 'total':
             if inp.get('user_total') in (None, ''):
                 raise ValueError('Enter your own budget: the total for 2026–2050 in kt CO2e.')
-            cfg['user_budget_total_kt'] = float(inp['user_total'])
+            cfg['user_budget_total_kt'] = _number(inp['user_total'], 'Your budget')
         else:
             if not user_budget:
                 raise ValueError('Upload your budget file (columns year and budget_kt, every year 2026–2050; '
@@ -150,12 +200,13 @@ def config_from_inputs(inp: dict, lam_override: dict | None = None, user_budget:
             cfg['user_budget_kt'] = dict(user_budget)
     if inp['replacement'] == 'CONST':
         cfg['constant_rate_pct'] = str(inp['const_rate']).strip()     # as text: kept as the decimal entered (D15)
-    cfg['ramp'] = int(inp['ramp_year']) if inp['ramp_choice'] == 'year' else inp['ramp_choice']
-    cfg['overbuild_absorption'] = (int(inp['absorb_year']) if inp['absorb_choice'] == 'year'
-                                   else inp['absorb_choice'])
+    cfg['ramp'] = (_number(inp['ramp_year'], 'Year the levers reach full strength', integer=True)
+                   if inp['ramp_choice'] == 'year' else inp['ramp_choice'])
+    cfg['overbuild_absorption'] = (_number(inp['absorb_year'], 'Year the overbuild is taken up', integer=True)
+                                   if inp['absorb_choice'] == 'year' else inp['absorb_choice'])
     mult = {}
     for t in TYPOLOGIES:
-        m = {s: float(inp[mult_id(t, s)]) for s in STAGES}
+        m = {s: _number(inp[mult_id(t, s)], f'Carbon-factor multiplier {t} {s}') for s in STAGES}
         if any(v != 1.0 for v in m.values()):
             mult[t] = m
     if mult:
