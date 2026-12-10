@@ -21,6 +21,7 @@ ABSORPTION_CHOICES = {'by2035': 'By 2035 (model rule, default)', 'by2030': 'By 2
                       'year': 'Another year (Miletus option)'}
 BUDGET_CHOICES = {'AR': 'Acquired rights (AR)', 'AtP': 'Ability to pay (AtP)',
                   'user': 'Your own budget (Miletus option, exploratory)'}
+WINDOW_CHOICES = {'2030': '2026–2030', '2035': '2026–2035', '2040': '2026–2040', '2050': '2026–2050 (default)'}
 USER_MODE_CHOICES = {'total': 'One total for 2026–2050', 'file': 'By year, from a CSV or Excel file'}
 
 
@@ -51,7 +52,8 @@ INPUTS = {
     'budget': 'budget',
     'user_mode': 'budget',
     'user_total': 'user_budget_total_kt',
-    'user_file': 'user_budget_kt',                    # read by the server (budget_file.parse), passed as user_budget
+    'user_file': 'user_budget_kt',
+    'window_end': 'window_end',                    # read by the server (budget_file.parse), passed as user_budget
 }
 # RunConfig fields the app sets through the levers (a preset button sets the lever controls; the run then carries
 # the levers explicitly, and run_label recognises the paper's presets from their levels)
@@ -131,7 +133,7 @@ def config_from_inputs(inp: dict, lam_override: dict | None = None, user_budget:
         elif level != 'reference':
             levers[L] = level
     cfg = dict(levers=levers, replacement=inp['replacement'], completion_rate=float(inp['completion_rate']),
-               completion_lag_months=int(inp['completion_lag_months']),
+               completion_lag_months=int(inp['completion_lag_months']), window_end=int(inp['window_end']),
                decarbonisation=bool(inp['decarbonisation']), budget=inp['budget'])
     if inp['budget'] == 'user':
         if inp['user_mode'] == 'total':
@@ -168,7 +170,7 @@ def defaults() -> dict:
     out.update(replacement=d.replacement, const_rate='0.1', completion_rate=d.completion_rate,
                completion_lag_months=d.completion_lag_months, ramp_choice=d.ramp, ramp_year=2040,
                decarbonisation=d.decarbonisation, budget=d.budget, user_mode='total', user_total=None,
-               user_file=None, absorb_choice=d.overbuild_absorption,
+               user_file=None, window_end=str(d.window_end), absorb_choice=d.overbuild_absorption,
                absorb_year=2040)
     out.update({mult_id(t, s): 1.0 for t in TYPOLOGIES for s in STAGES})
     return out
@@ -197,7 +199,7 @@ def inputs_from_config(cfg: RunConfig):
             lam[L] = float(v)
     out.update(replacement=cfg.replacement, completion_rate=cfg.completion_rate,
                completion_lag_months=cfg.completion_lag_months, decarbonisation=cfg.decarbonisation,
-               budget=cfg.budget)
+               budget=cfg.budget, window_end=str(cfg.window_end))
     if cfg.user_budget_total_kt is not None:
         out.update(user_mode='total', user_total=cfg.user_budget_total_kt)
     elif cfg.user_budget_kt is not None:

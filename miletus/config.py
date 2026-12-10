@@ -135,6 +135,12 @@ class RunConfig(BaseModel):
     user_budget_kt: Optional[Dict[int, float]] = Field(
         None, description=f'Your own budget by year, kt CO2e for every year {USER_BUDGET_YEARS[0]}-'
                           f'{USER_BUDGET_YEARS[1]} (with budget user; from an uploaded file).')
+    # ---- option 6: reporting window ------------------------------------------------------------
+    window_end: Literal[2030, 2035, 2040, 2050] = Field(
+        2050, description='Last year of the reporting window 2026 to window_end: the carbon and the budgets are '
+                          'summed over it and the verdict, cards and LoE use it. The model always runs to 2050; '
+                          'committed emissions after 2050 are shown only for the 2050 window.')
+
     @field_validator('ramp', mode='before')
     @classmethod
     def _ramp(cls, v):

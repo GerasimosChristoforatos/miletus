@@ -389,7 +389,7 @@ def run(config: RunConfig | dict | None = None) -> RunResult:
                      uncertainty_annual=unc_annual, bands=bands, bands_annual=bands_annual,
                      seconds=time.perf_counter() - t, setting=kind, setting_reasons=why, materials=materials,
                      materials_note=materials_note)
-    if cfg.budget == 'user':                        # your own budget (miletus/window.py); AR and AtP: the metric
+    if cfg.budget == 'user' or cfg.window_end != 2050:   # the reported view (miletus/window.py); else the metric
         r.loe = W.view(r)['loe']
     return r
 

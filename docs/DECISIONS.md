@@ -168,3 +168,23 @@ exploratory ("Miletus option: your own carbon budget"). A file holding the total
 the total (bit for bit where T/25 sums exactly, else to 1e-14; tests/test_user_budget.py). The Monte Carlo is not
 affected (the budget enters only the LoE); its "within budget" share for your budget comes from the on-demand Monte
 Carlo, whose per-draw carbon is compared with your fixed budget.
+
+## D26. Reporting window
+
+`RunConfig.window_end` (2030, 2035, 2040 or 2050, default 2050) sets the reporting window 2026–end. The model always
+runs to 2050; the window only selects what is reported (`miletus/window.py`): for 2050 every number is the run's
+published metric itself (tests/test_window.py: carbon, floor area, dwellings, both budgets, both LoE, the remaining
+reductions and committed emissions, for the Reference and every preset); for a shorter window the carbon, floor area,
+dwellings and the AR and AtP budgets are the sums of the run's annual values and LoE = carbon / budget (the paper's
+cumulative LoE, Σ I / Σ B, over fewer years). Committed emissions after 2050 are shown only for the 2050 window. The
+verdict, the cards, the summary bar and the cumulative chart use the window; the annual chart shades the years after
+it. Uncertainty: the precomputed bands (published and Miletus menu) are 2026–2050 summaries and are used only for the
+2050 window; the annual band (percentiles by year) is still drawn for a shorter window. For any window the on-demand
+Monte Carlo gives the window total of every draw: carbon and floor area summed over the draw's years, and each draw's
+AR and AtP budget over the window = its saved 2026–2050 budget (aesa/montecarlo_draw_budgets.csv) × the window's share
+of it. That share follows from the draw's own population path: both budgets are proportional to the NZ population in
+each year (Horup Eq. 1 with P_NZ(2025) shared by every draw; Hjalsted Eq. 6) and AR differs between draws only by one
+further number (the draw's I_base), so B_draw(t) = B_Reference(t) × P_draw(t) / P_Reference(t) × constant; checked on the
+AtP budget, whose constant is 1: the sum reproduces the saved per-draw AtP budget to 4e-16. For the 2050 window the
+on-demand band is identical to the published method's summary (tests/test_mc.py). The window is a reporting choice, not
+a model setting: it does not change the validated / exploratory label (decision reported).

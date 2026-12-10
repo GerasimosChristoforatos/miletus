@@ -77,8 +77,9 @@ def _mc_job(settings, sid):
             def prog(j, n):
                 with MC_STATE_LOCK:
                     MC_STATE['progress'] = (j, n)
-            summary, annual, secs = MC.band(RunConfig(**settings), progress=prog)
-            return dict(key=SH.encode(RunConfig(**settings)), summary=summary, annual=annual, seconds=secs)
+            cfg = RunConfig(**settings)
+            summary, annual, secs, windows = MC.band(cfg, progress=prog, with_windows=True)
+            return dict(key=MC.draws_key(cfg), summary=summary, annual=annual, windows=windows, seconds=secs)
         finally:
             with MC_STATE_LOCK:
                 MC_STATE['running'] = None
@@ -286,7 +287,10 @@ page_model = ui.nav_panel(
                 help_(T.neutral(DESC['decarbonisation'])),
                 ui.h6('Carbon-factor multipliers (1 = default)'), mult_grid(), help_(T.neutral(DESC['factor_multipliers']))),
             ui.accordion_panel(
-                'Budget',
+                'Budget and reporting window',
+                ui.input_radio_buttons('window_end', 'Reporting window', M.WINDOW_CHOICES, selected=DEF['window_end'],
+                                       inline=True),
+                help_(T.neutral(DESC['window_end'])),
                 ui.input_radio_buttons('budget', 'Carbon budget to compare against', M.BUDGET_CHOICES,
                                        selected=DEF['budget']),
                 help_(T.neutral(DESC['budget'])),
@@ -437,6 +441,10 @@ def server(input, output, session):
         ui.update_radio_buttons('absorb_choice', selected=vals['absorb_choice'])
         ui.update_numeric('absorb_year', value=vals['absorb_year'])
         ui.update_radio_buttons('budget', selected=vals['budget'])
+        ui.update_radio_buttons('window_end', selected=vals['window_end'])
+        ui.update_radio_buttons('user_mode', selected=vals['user_mode'])
+        if vals['user_total'] is not None:
+            ui.update_numeric('user_total', value=vals['user_total'])
         for t in TYPOLOGIES:
             for s in STAGES:
                 ui.update_numeric(M.mult_id(t, s), value=vals[M.mult_id(t, s)])
@@ -654,13 +662,20 @@ def server(input, output, session):
             await session.send_custom_message('set_url', SH.encode(res['cfg']))
 
     def band_of(res):
-        """(summary band, annual band, source) of the run from any source, or (None, None, 'none')."""
-        r = res['r']
-        if r.uncertainty is not None:
+        """(summary band for the run's reporting window and budget, annual band, source) or (None, annual band or None,
+        'none' | 'precomputed_2050_only'). Precomputed bands cover 2026-2050 only (AR and AtP); the on-demand Monte
+        Carlo gives every window and your budget (window totals per draw, mc.window_band)."""
+        r, cfg = res['r'], res['cfg']
+        end = cfg.window_end
+        if r.uncertainty is not None and end == 2050 and cfg.budget != 'user':
             return r.uncertainty, r.uncertainty_annual, r.mc_band_source
-        od = ondemand().get(SH.encode(res['cfg']))
+        od = ondemand().get(MC.draws_key(cfg))
         if od is not None:
-            return MC.as_band(od['summary']), od['annual'].drop(columns='run'), 'on_demand'
+            band = MC.window_band(od['windows'], end, W.user_budget_window(cfg, end))
+            return band, od['annual'].drop(columns='run'), 'on_demand'
+        if r.uncertainty is not None:
+            band = r.uncertainty if end == 2050 else None    # your budget: the carbon ranges hold, no LoE share
+            return band, r.uncertainty_annual, 'precomputed_2050_only'
         return None, None, 'none'
 
     @render.ui
@@ -747,7 +762,7 @@ def server(input, output, session):
         for o in f['outside_paper_range']:
             items.append(f'{o["option"]} = {o["value"]} is outside the tested range ({o["tested"]}).')
         _, _, src = band_of(res)
-        if src == 'none':
+        if src in ('none', 'precomputed_2050_only'):
             ok, why = MC.method_allows(res['cfg'])
             items.append('No uncertainty band yet for this run: you can compute one below (about '
                          f'{MC.estimated_seconds() / 60:.0f} min).' if ok else
@@ -810,8 +825,10 @@ def server(input, output, session):
         if res is None:
             return None
         _, annual, src = band_of(res)
-        return fig_html(CH.annual_carbon(res['r'], input.annual_budget(), ref=reference_and_tl()[0], band=annual,
-                                         band_label=BAND_SOURCE_TEXT.get(src)))
+        r = res['r']
+        label = BAND_SOURCE_TEXT.get(src if src != 'precomputed_2050_only' else r.mc_band_source)
+        return fig_html(CH.annual_carbon(r, input.annual_budget(), ref=reference_and_tl()[0], band=annual,
+                                         band_label=label))
 
     @render.ui
     def fig_cumulative():
@@ -850,25 +867,34 @@ def server(input, output, session):
         if res is None:
             return None
         band, annual, src = band_of(res)
-        if src != 'none':
+        cfg = res['cfg']
+        v = W.view(res['r'])
+        note = help_('Precomputed uncertainty bands cover 2026–2050 and the acquired-rights and ability-to-pay '
+                     'budgets only. For a shorter reporting window, or the share of draws within your own budget, '
+                     'run the full uncertainty: it gives the window total of every draw.')
+        if src not in ('none', 'precomputed_2050_only'):
             q = band['carbon_kt']
             return ui.div(ui.p(BAND_SOURCE_TEXT[src]),
-                          ui.p(f'Carbon 2026–2050: median {q["p50"]:,.0f} kt, 90 % range {q["p5"]:,.0f}–'
-                               f'{q["p95"]:,.0f} kt. The band is drawn on the annual chart.', class_='small'),
-                          ui.download_button('dl_band', 'Uncertainty band (CSV)', class_='btn-sm'))
-        ok, why = MC.method_allows(res['cfg'])
+                          ui.p(f'Carbon {v["years"]}: median {q["p50"]:,.0f} kt, 90 % range {q["p5"]:,.0f}–'
+                               f'{q["p95"]:,.0f} kt. The band is drawn on the annual chart and as the error bar on '
+                               'the cumulative chart.', class_='small'),
+                          ui.download_button('dl_band', 'Uncertainty band (CSV)', class_='btn-sm'), note)
+        ok, why = MC.method_allows(cfg)
         if not ok:
             return ui.div(ui.p(ui.strong('Uncertainty band not available for this run. ')),
                           help_(f'The Monte Carlo varies population, dwelling size, the completion rate, '
                                 f'the carbon factors and the replacement path together; it cannot be run with the '
                                 f'same method when {why}.'))
         secs = MC.estimated_seconds()
+        head = ('No precomputed band for this run.' if src == 'none' else
+                f'The precomputed band covers 2026–2050 (drawn on the annual chart); for {v["years"]}'
+                + (' and your own budget' if cfg.budget == 'user' else '') + ' it needs the full Monte Carlo.')
         return ui.div(
-            ui.p('No precomputed band for this run. The full Monte Carlo runs the 5,000 published draws with the '
-                 'published method; the app stays usable meanwhile.'),
+            ui.p(head + ' The full Monte Carlo runs the 5,000 published draws with the published method; the app '
+                 'stays usable meanwhile.'),
             ui.input_task_button('mc_go', f'Run full uncertainty (≈ {max(1, round(secs / 60))} min)',
                                  label_busy='Running the 5,000 draws…', class_='btn-sm'),
-            ui.output_ui('mc_progress'))
+            ui.output_ui('mc_progress'), note)
 
     @render.ui
     def mc_progress():
