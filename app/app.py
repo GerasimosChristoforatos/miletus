@@ -521,6 +521,30 @@ $(document).on('click', 'a.go-cite', function(e) {
   if (t) bootstrap.Tab.getOrCreateInstance(t).show();
   setTimeout(function() { const h = document.getElementById('how-to-cite'); if (h) h.scrollIntoView(); }, 50);
 });
+// toasts: a short message at the foot of the page that fades by itself (read out by screen readers, polite)
+function mToast(text) {
+  let box = document.getElementById('toasts');
+  if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('role', 'status');
+              box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+  const t = document.createElement('div'); t.className = 'm-toast'; t.textContent = text; box.appendChild(t);
+  setTimeout(function() { t.classList.add('fade-out'); }, 3200);
+  setTimeout(function() { t.remove(); }, 3800);
+}
+Shiny.addCustomMessageHandler('toast', function(m) { mToast(m.text); });
+$(document).on('click', '#copy_link', function() {
+  const ta = document.getElementById('share_url'); const url = ta ? ta.value : location.href;
+  function done() { mToast('Share link copied'); }
+  function fallback() {
+    ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    if (ok) done(); else mToast('Copying did not work here: the link is selected, copy it with Ctrl+C or ⌘C');
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, fallback);
+  else fallback();
+});
+$(document).on('click', 'a.shiny-download-link', function() {
+  const name = (this.textContent || 'file').trim();
+  mToast((/csv/i.test(name) ? 'CSV download started: ' : 'Download started: ') + name);
+});
 Shiny.addCustomMessageHandler('set_url', function(s) {
   const url = s ? (location.pathname + '?s=' + s) : location.pathname;
   history.replaceState(null, '', url);
@@ -856,6 +880,21 @@ def server(input, output, session):
             return None
         return res
 
+    def toast(text):
+        """A short message that fades by itself (the page's mToast)."""
+        reactive_send('toast', dict(text=text))
+
+    def reactive_send(kind, msg):
+        asyncio.ensure_future(session.send_custom_message(kind, msg))
+
+    @reactive.effect
+    def _run_finished():
+        res = result()
+        with reactive.isolate():
+            by_user = user_ran()
+        if res is not None and 'error' not in res and by_user:
+            toast(f'Run finished: {res["name"]}.')
+
     @reactive.effect
     async def _url():
         res = need()
@@ -1058,6 +1097,7 @@ def server(input, output, session):
             with reactive.isolate():
                 ondemand.set({**ondemand(), out['key']: out})
                 mc_key.set(None)
+            toast('Uncertainty run finished: the band is drawn.')
         elif st == 'error':
             with reactive.isolate():
                 mc_key.set(None)
@@ -1349,8 +1389,9 @@ def server(input, output, session):
         url = page_url(res['cfg'])
         ui.modal_show(ui.modal(
             ui.p('This link opens Miletus with the settings of the run shown and runs it:'),
-            ui.tags.textarea(url, readonly=True, rows=3, class_='form-control', onclick='this.select()'),
-            help_('Click the link to select it, then copy it. The page address in your browser is the same link.'),
+            ui.tags.textarea(url, readonly=True, rows=3, class_='form-control', onclick='this.select()', id='share_url'),
+            ui.tags.button('Copy link', type='button', id='copy_link', class_='btn btn-sm btn-primary mt-2'),
+            help_('Or click the link to select it, then copy it. The page address in your browser is the same link.'),
             title='Share this run', easy_close=True, footer=ui.modal_button('Close')))
 
     @reactive.effect
@@ -1382,7 +1423,7 @@ def server(input, output, session):
             wf_cache[T.settings_key(res['cfg'])] = res['wf']
         saved.set(saved() + [(name, res['r'])])
         ui.modal_remove()
-        ui.notification_show(f'Saved “{name}”. See it on the Compare page.', duration=4)
+        toast(f'Saved “{name}”. See it on the Compare page.')
 
     @reactive.effect
     @reactive.event(input.compare_clear)
