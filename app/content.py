@@ -241,7 +241,9 @@ PAPER_LINK = ('The paper: Christoforatos & Pickering (in preparation); the model
 FEEDBACK = ('Found a problem or have an idea? Open an issue on GitHub.',
             'https://github.com/GerasimosChristoforatos/miletus/issues')
 PRIVACY = ('Miletus uses no cookies and collects no personal data. We count anonymous visits and feature use '
-           '(GoatCounter) to improve the tool.')
+           '(GoatCounter) to improve the tool. For each run we also count which lever levels and adoption timing were '
+           'used, so that the combinations people run most can get exact uncertainty bands; no other setting, result '
+           'or name is sent.')
 
 
 def changelog():

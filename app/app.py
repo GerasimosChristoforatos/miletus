@@ -34,6 +34,7 @@ import schema as S                                              # noqa: E402
 from miletus import contributions as C                         # noqa: E402
 from miletus import levers_native as LN                         # noqa: E402
 from miletus import mc as MC                                    # noqa: E402
+from miletus import menu_ext as MX                              # noqa: E402
 from miletus import mc_job as MCJOB                             # noqa: E402
 from miletus import mc_queue as MCQ                             # noqa: E402
 from miletus import record as REC                               # noqa: E402
@@ -990,7 +991,8 @@ def server(input, output, session):
         reactive_send('toast', dict(text=text))
 
     def track(path, title):
-        """An anonymous feature count (GoatCounter event): no settings, no numbers, no names."""
+        """An anonymous feature count (GoatCounter event): no numbers, no names; of the settings only the lever levels
+        and the ramp of a run (run_combo, D36)."""
         reactive_send('track', dict(path=path, title=title))
 
     def reactive_send(kind, msg):
@@ -1008,6 +1010,8 @@ def server(input, output, session):
                 track('run-custom', 'Custom run')
             else:
                 track('run-published-' + key.lower().replace(' ', '-'), f'Published run: {key}')
+            # which lever combinations are run (D36): the settings code holds the ramp and the lever levels only
+            track('run_combo/' + MX.code(res['cfg']), 'run_combo')
 
     @reactive.effect
     async def _url():

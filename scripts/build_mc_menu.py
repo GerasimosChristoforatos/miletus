@@ -221,18 +221,26 @@ def _chunk(items, i, n):
     return items[i::n]
 
 
-def part_ext_mc(i, outdir):
+def _ext_runs(groups):
     from miletus import menu_ext as E
+    return [x for x in E.runs() if x[1] in groups]
+
+
+def part_ext_mc(i, outdir, groups, chunks=EXT_MC_CHUNKS):
     import naming as N
     t = time.perf_counter()
-    runs = _chunk(list(E.runs()), i, EXT_MC_CHUNKS)
+    runs = _chunk(_ext_runs(groups), i, chunks)
+    tag = f'ext-mc-{i:02d}'
+    if not runs:                                    # fewer runs than chunks (a small requested list)
+        json.dump(dict(part=tag, runs=[], n_draws=mc.n_draws(), seconds=0.0, **machine()),
+                  open(os.path.join(outdir, f'meta_{tag}.json'), 'w'), indent=1)
+        return
     print(f'ext-mc chunk {i}: {len(runs)} runs x {mc.n_draws()} draws', flush=True)
     res = mc.simulate({k: (c.lever_levels(), c.ramp_name()) for k, _, c in runs},
                       progress=lambda j, n: print(f'  {j:,}/{n:,} draws ({time.perf_counter() - t:.0f} s)',
                                                   flush=True) if j % 500 == 0 else None)
     summ = N.columns(pd.DataFrame([r for k, _, _ in runs for r in mc.summary_rows(k, res[k])]))
     ann = N.columns(pd.DataFrame([r for k, _, _ in runs for r in mc.annual_rows(k, res[k])]))
-    tag = f'ext-mc-{i:02d}'
     summ.to_csv(os.path.join(outdir, f'summary_{tag}.csv'), index=False)
     ann.to_csv(os.path.join(outdir, f'annual_{tag}.csv'), index=False)
     meta = dict(part=tag, runs=[k for k, _, _ in runs], n_draws=mc.n_draws(), seconds=time.perf_counter() - t,
@@ -241,16 +249,19 @@ def part_ext_mc(i, outdir):
     print(json.dumps({k: v for k, v in meta.items() if k != 'runs'}, indent=1))
 
 
-def part_ext_shapley(i, outdir):
-    from miletus import menu_ext as E
+def part_ext_shapley(i, outdir, groups, chunks=EXT_SHAPLEY_CHUNKS):
     t = time.perf_counter()
-    multi = _chunk([(k, c) for k, g, c in E.runs() if g != 'custom'], i, EXT_SHAPLEY_CHUNKS)
+    multi = _chunk([(k, c) for k, g, c in _ext_runs(groups) if len(c.lever_levels()) > 1], i, chunks)
+    tag = f'ext-shapley-{i}'
+    if not multi:
+        json.dump(dict(part=tag, runs=[], seconds=0.0, **machine()),
+                  open(os.path.join(outdir, f'meta_{tag}.json'), 'w'), indent=1)
+        return
     rows = []
     for j, (k, c) in enumerate(multi):
         rows.append(C.shapley(c).assign(game=k)[['game', 'metric', 'player', 'name', 'reduction', 'share_of_total']])
         if j % 50 == 0:
             print(f'  {j}/{len(multi)} ({time.perf_counter() - t:.0f} s)', flush=True)
-    tag = f'ext-shapley-{i}'
     pd.concat(rows, ignore_index=True).to_csv(os.path.join(outdir, f'shapley_{tag}.csv'), index=False)
     meta = dict(part=tag, runs=[k for k, _ in multi], seconds=time.perf_counter() - t, **machine())
     json.dump(meta, open(os.path.join(outdir, f'meta_{tag}.json'), 'w'), indent=1)
@@ -264,44 +275,77 @@ def _write_gz(df, path):
         z.write(data)
 
 
-def merge_ext(indir):
+def ext_info(info):
+    """menu_ext.json with its record per group. The first build (workflow run 48651694350) wrote one record for all
+    four groups (workflow_run, runs_by_group, parts); it is read as that record for each of them."""
+    if 'groups' in info:
+        return info
+    info = dict(info)
+    run, by, parts = info.pop('workflow_run', ''), info.pop('runs_by_group', {}), info.pop('parts', {})
+    info['groups'] = {g: dict(workflow_run=run, runs=n, parts=parts) for g, n in by.items()}
+    return info
+
+
+def ext_part_of(code, groups):
+    """The Monte Carlo part (ext-mc-NN) that computed a run of the given groups (the chunks are deterministic)."""
+    runs = _ext_runs(groups)
+    for i in range(EXT_MC_CHUNKS):
+        if any(k == code for k, _, _ in _chunk(runs, i, EXT_MC_CHUNKS)):
+            return f'ext-mc-{i:02d}'
+    raise KeyError(code)
+
+
+def merge_ext(indir, groups):
+    """Writes the files of the given groups from the chunks in indir; other groups' files are kept as they are."""
+    import glob
     from miletus import menu_ext as E
-    runs = list(E.runs())
+    runs = _ext_runs(groups)
     group = {k: g for k, g, _ in runs}
-    mc_tags = [f'ext-mc-{i:02d}' for i in range(EXT_MC_CHUNKS)]
-    sh_tags = [f'ext-shapley-{i}' for i in range(EXT_SHAPLEY_CHUNKS)]
+    tags = sorted(os.path.basename(p)[5:-5] for p in glob.glob(os.path.join(indir, 'meta_ext-*.json')))
+    mc_tags = [t for t in tags if t.startswith('ext-mc-')]
+    sh_tags = [t for t in tags if t.startswith('ext-shapley-')]
     metas = {t: json.load(open(os.path.join(indir, f'meta_{t}.json'))) for t in mc_tags + sh_tags}
     rd = lambda f: pd.read_csv(os.path.join(indir, f), float_precision='round_trip')
+    mc_tags = [t for t in mc_tags if metas[t]['runs']]          # chunks without runs wrote no tables
+    sh_tags = [t for t in sh_tags if metas[t]['runs']]
     summ = pd.concat([rd(f'summary_{t}.csv') for t in mc_tags], ignore_index=True)
     ann = pd.concat([rd(f'annual_{t}.csv') for t in mc_tags], ignore_index=True)
-    shap = pd.concat([rd(f'shapley_{t}.csv') for t in sh_tags], ignore_index=True).rename(columns={'game': 'run'})
+    shap = (pd.concat([rd(f'shapley_{t}.csv') for t in sh_tags], ignore_index=True).rename(columns={'game': 'run'})
+            if sh_tags else pd.DataFrame(columns=['run', 'metric', 'player', 'name', 'reduction', 'share_of_total']))
     if set(summ['run']) != set(group) or set(ann['run']) != set(group):
         raise SystemExit('merge-ext: the Monte Carlo parts do not cover the extended menu')
-    if set(shap['run']) != {k for k, g in group.items() if g != 'custom'}:
+    multi = {k for k, _, c in runs if len(c.lever_levels()) > 1}
+    if set(shap['run']) != multi:
         raise SystemExit('merge-ext: the Shapley parts do not cover the multi-lever runs')
     order = {k: i for i, (k, _, _) in enumerate(runs)}
     os.makedirs(EXT_DEST, exist_ok=True)
     files = []
     for kind, df in (('summary', summ), ('annual', ann), ('shapley', shap)):
         df = df.assign(_o=df['run'].map(order)).sort_values('_o', kind='stable').drop(columns='_o')
-        for g in E.GROUPS:
+        for g in groups:
             part = df[df['run'].map(group) == g]
             if part.empty:
                 continue
             name = f'{kind}_{g}.csv.gz'
             _write_gz(part, os.path.join(EXT_DEST, name))
             files.append(name)
+    have = {g for g in E.GROUPS if os.path.exists(os.path.join(EXT_DEST, f'summary_{g}.csv.gz'))}
     idx = pd.DataFrame([dict(code=k, group=g, label=run_label(c)[0], levers=json.dumps(
         {L: (v if isinstance(v, str) else repr(v)) for L, v in c.lever_levels().items()}))
-        for k, g, c in runs])
+        for k, g, c in E.runs() if g in have])
     idx.to_csv(os.path.join(EXT_DEST, 'index.csv'), index=False, lineterminator='\n')
     files.append('index.csv')
-    info = dict(method='paper pathway Monte Carlo (pathways_mc.py), unchanged; miletus/mc.py; D20, D36',
-                n_draws=metas[mc_tags[0]]['n_draws'], source=SOURCE, ramp='by2035',
-                workflow_run=os.environ.get('GITHUB_RUN_ID', ''), runs=len(runs),
-                runs_by_group={g: sum(1 for x in group.values() if x == g) for g in E.GROUPS},
-                parts={t: {k: v for k, v in m.items() if k != 'runs'} for t, m in metas.items()})
-    with open(os.path.join(EXT_DEST, 'menu_ext.json'), 'w') as f:
+    jp = os.path.join(EXT_DEST, 'menu_ext.json')
+    info = json.load(open(jp)) if os.path.exists(jp) else dict(
+        method='paper pathway Monte Carlo (pathways_mc.py), unchanged; miletus/mc.py; D20, D36',
+        n_draws=metas[mc_tags[0]]['n_draws'], source=SOURCE, groups={})
+    info = ext_info(info)
+    for g in groups:
+        info['groups'][g] = dict(workflow_run=os.environ.get('GITHUB_RUN_ID', ''),
+                                 runs=sum(1 for x in group.values() if x == g),
+                                 parts={t: {k: v for k, v in m.items() if k != 'runs'} for t, m in metas.items()})
+    info['runs'] = len(idx)
+    with open(jp, 'w') as f:
         json.dump(info, f, indent=1)
         f.write('\n')
     files.append('menu_ext.json')
@@ -319,7 +363,7 @@ def merge_ext(indir):
         w.writerows(rows)
     total = sum(os.path.getsize(os.path.join(EXT_DEST, x)) for x in files)
     cpu_s = sum(m['seconds'] for m in metas.values())
-    print(f'merged: {len(runs)} runs ({info["runs_by_group"]}), {shap["run"].nunique()} Shapley splits; '
+    print(f'merged: {len(runs)} runs ({", ".join(groups)}), {shap["run"].nunique()} Shapley splits; '
           f'{total / 1e6:.2f} MB; compute {cpu_s / 60:.1f} job-minutes')
 
 
@@ -330,6 +374,9 @@ def main(argv=None):
     ap.add_argument('--out')
     ap.add_argument('--merge')
     ap.add_argument('--merge-ext')
+    ap.add_argument('--groups', default='pairs,avoid,switch,custom',
+                    help='extended-menu groups (comma-separated): the first build, or requested')
+    ap.add_argument('--chunks', type=int)
     ap.add_argument('--list', action='store_true')
     a = ap.parse_args(argv)
     if a.list:
@@ -339,14 +386,15 @@ def main(argv=None):
     if a.merge:
         merge(a.merge)
         return 0
+    groups = tuple(a.groups.split(','))
     if a.merge_ext:
-        merge_ext(a.merge_ext)
+        merge_ext(a.merge_ext, groups)
         return 0
     os.makedirs(a.out, exist_ok=True)
     if a.part == 'ext-mc':
-        part_ext_mc(a.chunk, a.out)
+        part_ext_mc(a.chunk, a.out, groups, a.chunks or EXT_MC_CHUNKS)
     elif a.part == 'ext-shapley':
-        part_ext_shapley(a.chunk, a.out)
+        part_ext_shapley(a.chunk, a.out, groups, a.chunks or EXT_SHAPLEY_CHUNKS)
     elif a.part == 'shapley':
         part_shapley(a.out)
     else:

@@ -5,15 +5,18 @@ name: Monte Carlo menu, extended
 # and each lever at the custom values 0.25, 0.5 and 0.75, by 2035, with the exact Shapley split of every multi-lever
 # run. 20 Monte Carlo chunks and 4 Shapley chunks run in parallel; a last job merges them into
 # precomputed/nz/data/pathways/menu_ext/ (the first menu's files are not touched) and commits them to the branch the
-# workflow ran on, with each chunk's CPU and this run's ID in menu_ext.json. Runs when this file changes on a branch
-# other than main, or by hand.
+# workflow ran on, with each chunk's CPU and this run's ID in menu_ext.json. The first build came from run 48651694350
+# (branch mc-menu-extended); from now on it runs by hand (Actions > Monte Carlo menu, extended > Run workflow). groups:
+# 'requested' computes only the codes in menu_ext/requested.txt (scripts/missing_bands.py, README) and keeps the other
+# groups' files as they are.
 
 on:
   workflow_dispatch:
-  push:
-    branches-ignore: [main]
-    paths:
-      - .github/workflows/mc-menu-extended.yml
+    inputs:
+      groups:
+        description: Groups to compute (pairs,avoid,switch,custom for the first build; requested for codes from usage)
+        required: true
+        default: requested
 
 permissions:
   contents: write
@@ -66,7 +69,7 @@ jobs:
       - name: Runner CPU (recorded with the results, D18)
         run: python scripts/ci_cpu.py
       - name: Compute the chunk
-        run: python scripts/build_mc_menu.py --part ${{ matrix.part }} --chunk ${{ matrix.chunk }} --out parts
+        run: python scripts/build_mc_menu.py --part ${{ matrix.part }} --chunk ${{ matrix.chunk }} --groups ${{ inputs.groups }} --out parts
       - uses: actions/upload-artifact@v4
         with:
           name: parts-${{ matrix.part }}-${{ matrix.chunk }}
@@ -91,7 +94,7 @@ jobs:
           path: parts
           merge-multiple: true
       - name: Merge the chunks into precomputed/nz/data/pathways/menu_ext
-        run: python scripts/build_mc_menu.py --merge-ext parts
+        run: python scripts/build_mc_menu.py --merge-ext parts --groups ${{ inputs.groups }}
       - name: Commit to this branch
         run: |
           git config user.name "github-actions[bot]"

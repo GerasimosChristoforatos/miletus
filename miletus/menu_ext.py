@@ -24,7 +24,9 @@ import levers as LV
 from miletus.config import BLEND_LEVERS, LEVERS, RunConfig, TowardTL
 
 DIR = 'pathways/menu_ext'                      # under the pack's precomputed data (layout.data)
-GROUPS = ('pairs', 'avoid', 'switch', 'custom')
+GROUPS = ('pairs', 'avoid', 'switch', 'custom', 'requested')
+BASE_GROUPS = GROUPS[:4]
+REQUESTED = 'requested.txt'       # settings codes added from usage counts (scripts/missing_bands.py); may be absent
 KINDS = ('summary', 'annual', 'shapley')
 LEVELS = ('moderate', 'ambitious', 'tl')
 LETTER = {'moderate': 'm', 'ambitious': 'a', 'tl': 't'}
@@ -49,6 +51,34 @@ def code(cfg: RunConfig) -> str:
     return '.'.join(parts)
 
 
+def parse(text: str) -> RunConfig:
+    """The RunConfig of a settings code (the inverse of code(); every other option at its default). ValueError if the
+    code is not one code() writes."""
+    parts = text.strip().split('.')
+    ramp, levers = parts[0], {}
+    if not ramp.startswith('by'):
+        raise ValueError(f'not a settings code: {text!r}')
+    ramp = ramp if ramp in ('by2030', 'by2035', 'by2045') else int(ramp[2:])
+    rest, i = parts[1:], 0
+    while i < len(rest):                      # a number has its own '.': L3s0.25 is 'L3s0' + '25'
+        tok = rest[i]
+        L = 'L10' if tok.startswith('L10') else tok[:2]
+        kind = tok[len(L):]
+        if kind in ('m', 'a', 't'):
+            levers[L] = {v: k for k, v in LETTER.items()}[kind]
+        elif kind[:1] in ('s', 'x'):
+            num = kind[1:] + ('.' + rest[i + 1] if i + 1 < len(rest) and rest[i + 1][:1].isdigit() else '')
+            i += num.count('.') if '.' in num else 0
+            levers[L] = TowardTL(tl_share=float(num)) if kind[0] == 's' else float(num)
+        else:
+            raise ValueError(f'not a settings code: {text!r}')
+        i += 1
+    cfg = RunConfig(levers=levers, ramp=ramp)
+    if code(cfg) != text.strip():
+        raise ValueError(f'not a settings code as code() writes it: {text!r}')
+    return cfg
+
+
 def _base_codes():
     """Codes of the first menu (D20) and the paper's runs: not computed again."""
     out = {code(RunConfig()), code(RunConfig(preset='pathway', preset_level='moderate')),
@@ -69,7 +99,7 @@ def runs():
     base, seen, out = _base_codes(), set(), []
 
     def add(group, levers):
-        c = RunConfig(levers=levers)
+        c = RunConfig(levers=levers)                # by 2035, the adopted ramp
         k = code(c)
         if k in base or k in seen:
             return
@@ -88,7 +118,21 @@ def runs():
     for L in LEVERS:
         for s in CUSTOM_VALUES:
             add('custom', {L: TowardTL(tl_share=s) if L in BLEND_LEVERS else s})
+    for k in requested_codes():                     # from usage counts; computed in a run of their own
+        c = parse(k)
+        if k not in base and k not in seen:
+            seen.add(k)
+            out.append((k, 'requested', c))
     return tuple(out)
+
+
+def requested_codes():
+    """The codes in menu_ext/requested.txt (one per line, '#' comments), in file order; () if there is none."""
+    p = _path(REQUESTED)
+    if not os.path.exists(p):
+        return ()
+    with open(p, encoding='utf-8') as f:
+        return tuple(x.strip() for x in f if x.strip() and not x.startswith('#'))
 
 
 # ---------------------------------------------------------------- lookup (app) ----

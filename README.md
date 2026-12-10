@@ -133,7 +133,7 @@ Settings to choose in the content settings:
 - **With 3 GB or more**, leave it on. Only one uncertainty run goes at a time on the host, across all sessions and worker processes (`miletus/mc_queue.py`). Others wait in line, see their place and an estimate, and start by themselves.
 - **Max worker processes:** each worker process needs about 0.25 GiB. On the 1 GB plan, 2 workers fit (about 0.5 GiB together); they keep pages responsive while one session computes, but share the one CPU. With 4 GB, keep it at 4 or fewer, so that the one uncertainty run (about 2.3 GB) always fits beside them. The default is 10.
 - The queue keeps its files in the system temporary folder. To use another folder, set `MILETUS_QUEUE_DIR`.
-- **Visit counts:** the app counts anonymous visits and feature use with GoatCounter (site `gerasimos`; no cookies, no personal data; see About, Privacy). To turn this off, for example on a fork or a test server, set `MILETUS_ANALYTICS=off`. Visits from localhost are never counted.
+- **Visit counts:** the app counts anonymous visits and feature use with GoatCounter (site `gerasimos`; no cookies, no personal data; see About, Privacy). Each run also sends one event `run_combo/<settings code>`: the ramp and the lever levels only (for example `run_combo/by2035.L1m.L3t`), nothing else (D36). To turn this off, for example on a fork or a test server, set `MILETUS_ANALYTICS=off`. Visits from localhost are never counted.
 - **Pause when idle:** after 3 minutes without input the page closes its session and shows "Paused to save resources — click to continue". With no session open, Posit stops the app after its idle timeout (5 s), so an open but unused tab costs no awake time. The same overlay replaces the grey screen when the server closes the connection (timeout, redeploy). A click reloads the page: the page address always holds the current settings, in the share-link encoding. Saved runs for Compare live in the session and are not restored; the overlay says so. Set `MILETUS_IDLE_MINUTES` to change the 3 minutes; 0 turns the pause off.
 - **Reference values** (More results) are hidden until their primary sources are verified (CHANGELOG backlog). `MILETUS_REFERENCE_VALUES=on` shows them, with a note that the comparison is indicative only.
 
@@ -142,6 +142,14 @@ The app shows no Python error text to users. Errors go to the server log.
 ### Approximate uncertainty bands (tested, not shown)
 
 Runs without an exact band could take a band scaled from the nearest exact one (D35). The method, the validation set and the decision rule were fixed before validation; the validation on GitHub Actions (`scripts/validate_approx_bands.py`, `.github/workflows/approx-bands.yml`, the full 5 000-draw Monte Carlo) failed the rule in every sub-case, so the app shows no approximate band. The results are in `precomputed/nz/validation/VALIDATION.md`.
+
+### Bands for the combinations people run
+
+Each run sends the anonymous event `run_combo/<settings code>` (the ramp and the lever levels only; `miletus/menu_ext.py`, `code()`). To give the most-run combinations without a band an exact one:
+
+1. In GoatCounter (site `gerasimos`), Settings → Export → CSV, and download the export.
+2. List the top ones without an exact band (it runs each to check): `python scripts/missing_bands.py export.csv --top 50`. Add `--write` to append them to `precomputed/nz/data/pathways/menu_ext/requested.txt`, then commit that file to a branch.
+3. On that branch: Actions → **Monte Carlo menu, extended** → Run workflow, groups `requested`. It computes only those runs (the paper's method, 5 000 draws, with their Shapley split), keeps every other band as it is, and commits the new files to the branch. Open a pull request from it.
 
 ### Static fallback page
 
