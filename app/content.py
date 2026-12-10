@@ -13,8 +13,8 @@ from schema import tnum
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLE = os.path.join(REPO, 'packs', 'nz', 'data', 'reports', 'LEVERS_TABLE_MAIN')
-BASED_ON = ('the analysis in Christoforatos & Pickering (2027), “Keeping housing within a 2 °C carbon budget is '
-            'challenging, even at the theoretical limit” (working title), currently under review.')
+BASED_ON = ('the analysis in Christoforatos & Pickering (in preparation), “Keeping housing within a 2 °C carbon budget '
+            'is challenging, even at the theoretical limit” (working title).')
 
 
 # ---------------------------------------------------------------- the paper's Table 1 ----
@@ -236,7 +236,7 @@ HOW_IT_WORKS = (
      'emissions committed after 2050. The budget is a fixed yearly share of a 2\u00a0\u00b0C budget, not a '
      'remaining-budget path.'),
 )
-PAPER_LINK = ('The paper: Christoforatos & Pickering (2027), under review; the model and its documentation are in the '
+PAPER_LINK = ('The paper: Christoforatos & Pickering (in preparation); the model and its documentation are in the '
               'model repository.', 'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz')
 FEEDBACK = ('Found a problem or have an idea? Open an issue on GitHub.',
             'https://github.com/GerasimosChristoforatos/miletus/issues')

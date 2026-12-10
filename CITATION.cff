@@ -46,7 +46,7 @@ references:
         affiliation: "University of Waikato"
   - type: article
     title: "Keeping housing within a 2 °C carbon budget is challenging, even at the theoretical limit"
-    notes: "Working title; under review."
+    notes: "Working title; in preparation."
     authors:
       - family-names: Christoforatos
         given-names: Gerasimos
@@ -55,5 +55,4 @@ references:
       - family-names: Pickering
         given-names: Kim
         affiliation: "University of Waikato"
-    year: 2027
-    status: submitted
+    status: in-preparation

@@ -56,7 +56,7 @@ def test_about_texts():
         'Employment, under the Āmiomio Aotearoa project – Circular Economy for the Wellbeing of New Zealand hosted by '
         'The University of Waikato (UOWX 2004), and the Building Research Levy.')
     assert T.LICENCE == 'Code: MIT licence. Data and outputs: CC BY 4.0.'
-    assert 'Christoforatos & Pickering (2027)' in T.BASED_ON and 'under review' in T.BASED_ON
+    assert 'Christoforatos & Pickering (in preparation)' in T.BASED_ON and 'under review' not in T.BASED_ON
     assert [u for _, u in T.ABOUT_LINKS][:2] == ['https://github.com/GerasimosChristoforatos/miletus',
                                                  'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz']
     assert not _has_paper(T.ABOUT_WHAT + T.BASED_ON + T.REFERENCES_NOTE + T.LEVERS_HELP)
