@@ -85,6 +85,29 @@ def _mc_job(settings, sid):
                 MC_STATE['running'] = None
 
 
+def select_band(r, cfg, od=None):
+    """(summary band for the run's reporting window and budget, annual band, source) or (None, annual band or None,
+    'none' | 'precomputed_2050_only'). od: the on-demand Monte Carlo result of the run's draws (mc.draws_key), if any.
+    Precomputed bands cover 2026-2050 only (AR and AtP); the on-demand Monte Carlo gives every window and your budget
+    (window totals per draw, mc.window_band), drawn exactly as a precomputed band."""
+    end = cfg.window_end
+    if r.uncertainty is not None and end == 2050 and cfg.budget != 'user':
+        return r.uncertainty, r.uncertainty_annual, r.mc_band_source
+    if od is not None:
+        band = MC.window_band(od['windows'], end, W.user_budget_window(cfg, end))
+        return band, od['annual'].drop(columns='run'), 'on_demand'
+    if r.uncertainty is not None:
+        return (r.uncertainty if end == 2050 else None), r.uncertainty_annual, 'precomputed_2050_only'
+    return None, None, 'none'
+
+
+def display_name(r, number=None):
+    """'Reference', the published run's name (validated runs), or 'Custom run N'."""
+    if r.setting == 'validated':
+        return T.published_name(r.run_label)
+    return f'Custom run {number}' if number else 'Custom run'
+
+
 @functools.lru_cache(maxsize=1)
 def reference_and_tl():
     return run(RunConfig()), run(RunConfig(levers={L: 'tl' for L in LEVERS}))
@@ -343,6 +366,7 @@ page_results = ui.nav_panel(
                       'setting, the model and data versions and the notes on this run; the run can be repeated '
                       'from it. Every chart has a camera button (top right) to download it as PNG.')),
         ui.card(ui.card_header('All results'), ui.output_ui('table')),
+        ui.card(ui.card_header('Settings of this run'), ui.output_ui('settings_all')),
         class_='mt-3'))
 
 page_compare = ui.nav_panel(
@@ -413,6 +437,7 @@ def server(input, output, session):
     ondemand = reactive.value({})              # {share key: on-demand Monte Carlo result}, this session
     upload = reactive.value(None)              # your budget file: dict(values, attachment) or dict(error)
     seq = [0]
+    custom_no = {}                             # {share key: N} of the custom runs of this session (Custom run N)
 
     def inputs():
         return {k: input[k]() for k in M.INPUTS}
@@ -646,7 +671,11 @@ def server(input, output, session):
         pre, pre_src = C.precomputed_shapley(cfg), 'paper'
         if pre is None:
             pre, pre_src = C.menu_shapley(cfg), 'miletus'
-        return dict(r=r, cfg=cfg, single=single, wf=wf, shap_pre=pre, shap_src=pre_src,
+        number = None
+        if r.setting != 'validated':
+            k = SH.encode(cfg)
+            number = custom_no.setdefault(k, len(custom_no) + 1)
+        return dict(r=r, cfg=cfg, single=single, wf=wf, shap_pre=pre, shap_src=pre_src, name=display_name(r, number),
                     seconds=time.perf_counter() - t)
 
     def need():
@@ -662,21 +691,7 @@ def server(input, output, session):
             await session.send_custom_message('set_url', SH.encode(res['cfg']))
 
     def band_of(res):
-        """(summary band for the run's reporting window and budget, annual band, source) or (None, annual band or None,
-        'none' | 'precomputed_2050_only'). Precomputed bands cover 2026-2050 only (AR and AtP); the on-demand Monte
-        Carlo gives every window and your budget (window totals per draw, mc.window_band)."""
-        r, cfg = res['r'], res['cfg']
-        end = cfg.window_end
-        if r.uncertainty is not None and end == 2050 and cfg.budget != 'user':
-            return r.uncertainty, r.uncertainty_annual, r.mc_band_source
-        od = ondemand().get(MC.draws_key(cfg))
-        if od is not None:
-            band = MC.window_band(od['windows'], end, W.user_budget_window(cfg, end))
-            return band, od['annual'].drop(columns='run'), 'on_demand'
-        if r.uncertainty is not None:
-            band = r.uncertainty if end == 2050 else None    # your budget: the carbon ranges hold, no LoE share
-            return band, r.uncertainty_annual, 'precomputed_2050_only'
-        return None, None, 'none'
+        return select_band(res['r'], res['cfg'], ondemand().get(MC.draws_key(res['cfg'])))
 
     @render.ui
     def summary():
@@ -688,7 +703,7 @@ def server(input, output, session):
         r = res['r']
         v = W.view(r)
         own = '' if v['LoE']['user'] is None else f' · LoE yours {v["LoE"]["user"]:.2f}'
-        return ui.span(ui.strong(r.run_label), f' · {v["carbon_kt"]:,.0f} kt CO2e {v["years"]} · LoE AR '
+        return ui.span(ui.strong(res['name']), f' · {v["carbon_kt"]:,.0f} kt CO2e {v["years"]} · LoE AR '
                        f'{v["LoE"]["AR"]:.2f} · LoE AtP {v["LoE"]["AtP"]:.2f}{own}',
                        ui.span(f'  ({res["seconds"]:.2f} s)', class_='text-muted small'), class_='run-summary')
 
@@ -742,7 +757,16 @@ def server(input, output, session):
         if res is None:
             return None
         band, _, _ = band_of(res)
-        return ui.div(T.verdict(res['r'], input.annual_budget(), band), class_='verdict alert alert-light border')
+        r = res['r']
+        rows = T.settings_rows(res['cfg']) or [('Settings', 'the Reference: no lever, every option at its default')]
+        tip = ui.tags.table(*[ui.tags.tr(ui.tags.td(k, class_='pe-2'), ui.tags.td(v)) for k, v in rows],
+                            class_='run-settings small')
+        head = ui.h4(res['name'], ' ', ui.tooltip(ui.span('ⓘ', class_='run-info', tabindex='0',
+                                                          **{'aria-label': 'Settings of this run'}),
+                                                  tip, placement='bottom'), class_='run-name mb-2')
+        custom = r.setting != 'validated'
+        return ui.div(head, T.verdict(r, input.annual_budget(), band, name=res['name'] if custom else None),
+                      class_='verdict alert alert-light border')
 
     @render.ui
     def flags():
@@ -1009,8 +1033,11 @@ def server(input, output, session):
         rows = [ui.tags.tr(ui.tags.th('Lever'), ui.tags.th('Carbon saved (kt)'), ui.tags.th('Share'))]
         rows += [ui.tags.tr(ui.tags.td(f'{x.player} {x.name}'), ui.tags.td(f'{x.reduction:,.0f}'),
                             ui.tags.td(f'{100 * x.share_of_total:.1f} %')) for x in d.itertuples()]
-        return ui.div(fig_html(CH.shapley(df)), ui.tags.table(*rows, class_='table table-sm w-auto'),
-                      help_('Precomputed offline.' if secs is None else f'Computed in {secs:.1f} s.'))
+        return ui.layout_columns(
+            ui.div(fig_html(CH.shapley(df))),
+            ui.div(ui.tags.table(*rows, class_='table table-sm w-auto'),
+                   help_('Precomputed offline.' if secs is None else f'Computed in {secs:.1f} s.')),
+            col_widths={'sm': (12, 12), 'lg': (7, 5)})
 
     @render.ui
     def table():
@@ -1026,6 +1053,22 @@ def server(input, output, session):
         return ui.div(ui.tags.table(*rows, class_='table table-sm table-hover w-auto'),
                       help_('Hover a result for its meaning. The diagnostics and the re-occupation mechanics '
                             'are in the CSV download.'))
+
+    @render.ui
+    def settings_all():
+        res = need()
+        if res is None:
+            return None
+        d = REC.settings(res['cfg'])
+        rows = [ui.tags.tr(ui.tags.th('Setting'), ui.tags.th('Value'))]
+        for k, v in d.items():
+            if k == 'user_budget_kt' and v:
+                v = ', '.join(f'{y}: {x:g}' for y, x in v.items())
+            rows.append(ui.tags.tr(ui.tags.td(k, title=T.neutral(DESC.get(k, ''))),
+                                   ui.tags.td('–' if v in (None, {}, '') else str(v), class_='small')))
+        return ui.div(ui.tags.table(*rows, class_='table table-sm w-auto'),
+                      help_('Every setting of the run, as the run record and the share link hold it. Hover a '
+                            'setting for its meaning.'))
 
     # ---- share and save ----
     def page_url(cfg):
@@ -1058,7 +1101,7 @@ def server(input, output, session):
                                  type='warning', duration=6)
             return
         ui.modal_show(ui.modal(
-            ui.input_text('save_name', 'Name this run', value=res['r'].run_label[:40]),
+            ui.input_text('save_name', 'Name this run', value=res['name'][:40]),
             title='Save this run', easy_close=True,
             footer=ui.TagList(ui.modal_button('Cancel'),
                               ui.input_action_button('save_ok', 'Save', class_='btn-primary'))))
@@ -1069,7 +1112,7 @@ def server(input, output, session):
         res = need()
         if res is None:
             return
-        name = (input.save_name() or res['r'].run_label).strip()[:40] or res['r'].run_label
+        name = (input.save_name() or res['name']).strip()[:40] or res['name']
         names = [n for n, _ in saved()]
         if name in names:
             name = f'{name} ({len(names) + 1})'

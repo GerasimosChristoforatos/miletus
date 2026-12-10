@@ -161,6 +161,10 @@ defaults:
                     padding: 0.5rem 0; }
         .run-summary { font-size: 0.95rem; }
         .verdict { font-size: 1.125rem; line-height: 1.5; }
+        .run-name { font-size: 1.25rem; font-weight: 600; }
+        .run-info { font-size: 1rem; color: #595959; cursor: help; }
+        .tooltip-inner { max-width: 420px; text-align: left; }
+        .run-settings td { padding: 0.1rem 0.25rem; vertical-align: top; color: inherit; }
         .flag { margin-bottom: 0.5rem; }
         .lever-levels td { padding-top: 0.25rem; padding-bottom: 0.25rem; }
         .alert { box-shadow: none; }

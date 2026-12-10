@@ -433,3 +433,82 @@ def verdict(r, budget, band=None, name=None):
         pr = q['probability_LoE_at_most_1']
         s += f' Across the uncertainty, it is within the budget in {100 * pr:.0f} % of 5,000 draws.'
     return s
+
+
+# ---------------------------------------------------------------- run names and settings (Step 4c) ----
+LEVEL_TITLE = {'moderate': 'Moderate', 'ambitious': 'Ambitious', 'tl': 'TL', 'reference': 'Reference'}
+SCENARIO_TITLE = {'LOW': 'low replacement', 'HIGH': 'high replacement', 'VHIGH': 'very high replacement'}
+
+
+def published_name(label):
+    """The display name of a published run from its run label: 'REF' -> 'Reference', 'pathway-moderate-by2045' ->
+    'Moderate Pathway, by 2045', 'S1-tl' -> 'S1 Avoid, TL', 'L4-tl' -> 'L4 Dwelling size, TL', 'TL' -> 'Theoretical
+    Limit (TL)'."""
+    import levers as LV
+    if label == 'REF':
+        return 'Reference'
+    if label in SCENARIO_TITLE:
+        return f'Reference, {SCENARIO_TITLE[label]}'
+    parts = label.split('-')
+    ramp = next((p for p in parts if p.startswith('by')), None)
+    parts = [p for p in parts if not p.startswith('by')]
+    tail = f', by {ramp[2:]}' if ramp else ''
+    if parts == ['TL']:
+        return 'Theoretical Limit (TL)' + tail
+    what, level = parts[0], LEVEL_TITLE.get(parts[1], parts[1]) if len(parts) > 1 else ''
+    if what == 'pathway':
+        return ('Theoretical Limit (TL)' if parts[1] == 'tl' else f'{level} Pathway') + tail
+    if what in LV.STRATEGY_NAMES:
+        return f'{what} {LV.STRATEGY_NAMES[what].split()[0]}, {level}{tail}'
+    if what in LV.LEVER_NAMES:
+        return f'{what} {LV.LEVER_NAMES[what]}, {level}{tail}'
+    return label
+
+
+def _level_text(L, x):
+    if isinstance(x, str):
+        return LEVEL_TITLE[x]
+    if isinstance(x, dict) or hasattr(x, 'tl_share'):
+        s = x['tl_share'] if isinstance(x, dict) else x.tl_share
+        return f'Custom: {100 * s:.4g} % of the way to TL'
+    return f'Custom: λ = {float(x):.4g} (Reference to Ambitious)'
+
+
+def settings_rows(cfg):
+    """[(setting, value)]: the levers that are on and every option not at its default (compact; for the (i) of a
+    run). Empty: the Reference settings."""
+    import levers as LV
+    from miletus.config import RunConfig
+    d = RunConfig()
+    rows = []
+    levels = cfg.lever_levels()
+    raw = dict(cfg.levers)
+    for L, x in levels.items():
+        rows.append((f'{L} {LV.LEVER_NAMES[L]}', _level_text(L, raw.get(L, x))))
+    if levels and cfg.ramp_name() is not None:
+        r = cfg.ramp if isinstance(cfg.ramp, str) else f'by{cfg.ramp}'
+        rows.append(('Levers at full strength', f'by {r[2:]}'))
+    if cfg.replacement != d.replacement:
+        rows.append(('Replacement', 'constant rate ' + str(cfg.constant_rate_pct) + ' %/yr'
+                     if cfg.replacement == 'CONST' else SCENARIO_TITLE[cfg.replacement]))
+    if cfg.completion_rate != d.completion_rate:
+        rows.append(('Completion rate', f'{cfg.completion_rate:g}'))
+    if cfg.completion_lag_months != d.completion_lag_months:
+        rows.append(('Months to completion', f'{cfg.completion_lag_months}'))
+    for t, m in cfg.factor_multipliers.items():
+        if not m.is_default():
+            rows.append((f'Carbon factors, {t}', f'A1–A3 ×{m.a1_a3:g}, A4–A5 ×{m.a4_a5:g}, B2/B4 ×{m.b2_b4:g}'))
+    if not cfg.decarbonisation:
+        rows.append(('Decarbonisation', 'off (2025 technology)'))
+    if not cfg.absorption_is_default():
+        a = cfg.absorption_name()
+        rows.append(('Overbuild taken up', 'never' if a == 'never' else f'by {a[2:]}'))
+    if cfg.budget != d.budget:
+        rows.append(('Budget', {'AtP': 'ability to pay', 'user': 'your own'}[cfg.budget]))
+    if cfg.user_budget_total_kt is not None:
+        rows.append(('Your budget', f'{cfg.user_budget_total_kt:,.0f} kt 2026–2050, spread evenly'))
+    if cfg.user_budget_kt is not None:
+        rows.append(('Your budget', f'by year, {sum(cfg.user_budget_kt.values()):,.0f} kt 2026–2050'))
+    if cfg.window_end != d.window_end:
+        rows.append(('Reporting window', f'2026–{cfg.window_end}'))
+    return rows
