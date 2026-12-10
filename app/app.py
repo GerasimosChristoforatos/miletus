@@ -25,6 +25,7 @@ from shiny import App, reactive, render, ui                     # noqa: E402
 
 import charts as CH                                             # noqa: E402
 import content as T                                             # noqa: E402
+from schema import tnum                                         # noqa: E402
 import mapping as M                                             # noqa: E402
 import schema as S                                              # noqa: E402
 from miletus import contributions as C                         # noqa: E402
@@ -50,9 +51,9 @@ STRATEGY_LABEL = {'S1': 'Avoid (L1–L5)', 'S2': 'Switch (L6–L8)', 'S3': 'Impr
 LEVEL_NAMES = {'reference': 'Reference', 'moderate': 'Moderate', 'ambitious': 'Ambitious', 'tl': 'TL'}
 MAX_SAVED = 4
 BAND_SOURCE_TEXT = {
-    'paper': 'Uncertainty: the published Monte Carlo (5,000 draws).',
-    'miletus_precomputed': 'Uncertainty: computed by Miletus with the published method (5,000 draws, precomputed).',
-    'on_demand': 'Uncertainty: computed by Miletus with the published method (5,000 draws, in this session).',
+    'paper': 'Uncertainty: the published Monte Carlo (5\u202f000 draws).',
+    'miletus_precomputed': 'Uncertainty: computed by Miletus with the published method (5\u202f000 draws, precomputed).',
+    'on_demand': 'Uncertainty: computed by Miletus with the published method (5\u202f000 draws, in this session).',
 }
 PLAY_ICON = ui.HTML('<svg class="icon-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" '
                     'focusable="false"><path d="M2 1.2v9.6L10.4 6z" fill="currentColor"/></svg>')
@@ -169,8 +170,8 @@ def fmt(name, v):
     if u == 'ratio':
         return f'{v:.2f}'
     if abs(v) >= 100:
-        return f'{v:,.0f}'
-    return f'{v:,.2f}'
+        return f'{tnum(v)}'
+    return f'{tnum(v, 2)}'
 
 
 def native_text(L, level):
@@ -578,7 +579,7 @@ def server(input, output, session):
             return ui.div(up['error'], class_='invalid-feedback d-block')
         v = up['values']
         src = up['attachment']['filename'] if up.get('attachment') else 'the shared link'
-        return ui.div(f'Read from {src}: {len(v)} years, {sum(v.values()):,.0f} kt in 2026–2050.', class_='form-text')
+        return ui.div(f'Read from {src}: {len(v)} years, {tnum(sum(v.values()))} kt in 2026–2050.', class_='form-text')
 
     @render.download_button(filename='miletus_budget_template.csv')
     def dl_template():
@@ -877,8 +878,8 @@ def server(input, output, session):
         items = []
         if f['ar_budget_changed']:
             a = f['ar_budget']
-            items.append(f'The acquired-rights budget changed: {a["default_B_AR_kt_2026_2050"]:,.0f} → '
-                         f'{a["B_AR_kt_2026_2050"]:,.0f} kt CO2e (2026–2050), because '
+            items.append(f'The acquired-rights budget changed: {tnum(a["default_B_AR_kt_2026_2050"])} → '
+                         f'{tnum(a["B_AR_kt_2026_2050"])} kt CO2e (2026–2050), because '
                          f'{", ".join(a["reasons"])} changed the history it is built from.')
         for o in f['outside_paper_range']:
             items.append(f'{o["option"]} = {o["value"]} is outside the tested range ({o["tested"]}).')
@@ -930,11 +931,11 @@ def server(input, output, session):
         if v['B_kt']['user'] is not None:
             boxes.append(ui.value_box('LoE, your budget', '–' if v['LoE']['user'] is None
                                       else fmt('LoE_AR', v['LoE']['user']),
-                                      ui.p(f'ratio, budget {v["B_kt"]["user"]:,.0f} kt {mc("LoE_user")}'.strip())))
+                                      ui.p(f'ratio, budget {tnum(v["B_kt"]["user"])} kt {mc("LoE_user")}'.strip())))
             widths.append(2)
         if v['committed'] is not None:
             lo, hi = v['committed']
-            boxes.append(ui.value_box('Committed after 2050', f'{lo:,.0f}–{hi:,.0f}',
+            boxes.append(ui.value_box('Committed after 2050', f'{tnum(lo)}–{tnum(hi)}',
                                       ui.p('kt CO2e, range (not in the total)')))
             widths.append(3 if len(widths) == 3 else 2)
         boxes.append(box(f'New floor area {v["years"]}', 'floor_area_Mm2', v['floor_area_Mm2'], 'Mm2'))
@@ -1027,8 +1028,8 @@ def server(input, output, session):
         if src not in ('none', 'precomputed_2050_only'):
             q = band['carbon_kt']
             return ui.div(ui.p(BAND_SOURCE_TEXT[src]),
-                          ui.p(f'Carbon {v["years"]}: median {q["p50"]:,.0f} kt, 90 % range {q["p5"]:,.0f}–'
-                               f'{q["p95"]:,.0f} kt. The band is drawn on the annual chart and as the error bar on '
+                          ui.p(f'Carbon {v["years"]}: median {tnum(q["p50"])} kt, 90 % range {tnum(q["p5"])}–'
+                               f'{tnum(q["p95"])} kt. The band is drawn on the annual chart and as the error bar on '
                                'the cumulative chart.', class_='small'),
                           ui.download_button('dl_band', 'Uncertainty band (CSV)', class_='btn-sm'), note)
         ok, why = MC.method_allows(cfg)
@@ -1054,10 +1055,10 @@ def server(input, output, session):
                 f'The precomputed band covers 2026–2050 (drawn on the annual chart); for {v["years"]}'
                 + (' and your own budget' if cfg.budget == 'user' else '') + ' it needs the full Monte Carlo.')
         return ui.div(
-            ui.p(head + ' The full Monte Carlo runs the 5,000 published draws with the published method; the app '
+            ui.p(head + ' The full Monte Carlo runs the 5\u202f000 published draws with the published method; the app '
                  'stays usable meanwhile.'),
             ui.input_task_button('mc_go', f'Run full uncertainty (≈ {max(1, round(secs / 60))} min)',
-                                 label_busy='Running the 5,000 draws…', class_='btn-sm'),
+                                 label_busy='Running the 5\u202f000 draws…', class_='btn-sm'),
             ui.input_action_button('mc_cancel', 'Cancel', class_='btn-sm btn-outline-secondary ms-2')
             if busy else None,
             ui.output_ui('mc_progress'), note)
@@ -1074,7 +1075,7 @@ def server(input, output, session):
                          'when it ends.')
         j, n = st['progress']
         pct = 0 if not n else 100 * j / n
-        label = 'Preparing the draws…' if not n else f'{j:,} of {n:,} draws'
+        label = 'Preparing the draws…' if not n else f'{tnum(j)} of {tnum(n)} draws'
         return ui.div(ui.div(ui.div(class_='progress-bar', role='progressbar', style=f'width:{pct:.0f}%'),
                              class_='progress my-2', style='height:10px'), help_(label))
 
@@ -1149,7 +1150,7 @@ def server(input, output, session):
             return (f'Exact Shapley split, precomputed for this run ({src}). '
                     'Order-free; the step-by-step chart depends on order.')
         n = C.shapley_run_count(res['cfg'])
-        return f'{n:,} runs, about {max(1, round(n * 0.022))} s. Order-free; the step-by-step chart depends on order.'
+        return f'{tnum(n)} runs, about {max(1, round(n * 0.022))} s. Order-free; the step-by-step chart depends on order.'
 
     @reactive.effect
     @reactive.event(input.shapley_go)
@@ -1173,7 +1174,7 @@ def server(input, output, session):
         df, secs = s
         d = df[df['metric'] == 'carbon_kt']
         rows = [ui.tags.tr(ui.tags.th('Lever'), ui.tags.th('Carbon saved (kt)'), ui.tags.th('Share'))]
-        rows += [ui.tags.tr(ui.tags.td(f'{x.player} {x.name}'), ui.tags.td(f'{x.reduction:,.0f}'),
+        rows += [ui.tags.tr(ui.tags.td(f'{x.player} {x.name}'), ui.tags.td(f'{tnum(x.reduction)}'),
                             ui.tags.td(f'{100 * x.share_of_total:.1f} %')) for x in d.itertuples()]
         return ui.layout_columns(
             ui.div(fig_html(CH.shapley(df))),

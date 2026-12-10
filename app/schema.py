@@ -76,3 +76,12 @@ def unit(name):
 def shown(name):
     f = fields().get(name)
     return f is not None and f.shown
+
+
+THIN = '\u202f'
+
+
+def tnum(v, digits=0):
+    """A number as the pages show it: the thousands separated by a narrow no-break space (U+202F, a thin space that
+    never breaks a number across lines). CSV downloads keep plain numbers (miletus/record.py)."""
+    return f'{v:,.{digits}f}'.replace(',', THIN)

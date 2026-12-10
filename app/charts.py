@@ -9,6 +9,7 @@ import tomllib
 import plotly.graph_objects as go
 
 import schema as S
+from schema import tnum
 from miletus import window as W
 
 import plotly.io as pio
@@ -35,6 +36,7 @@ pio.templates['miletus'] = go.layout.Template(layout=dict(
     yaxis=dict(gridcolor=GRID, linecolor=GRID, zerolinecolor=MUTED, tickfont=dict(color=INK), automargin=True, title=dict(standoff=12)),
     legend=dict(orientation='h', y=-0.18, x=0, font=dict(size=12)),
     hoverlabel=dict(font=dict(family=FONT['family'], size=13), bgcolor='white', bordercolor=GRID),
+    separators='.\u202f',                 # thousands as a narrow no-break space (U+202F, a thin space that never breaks a number), as on the pages
     margin=dict(l=72, r=24, t=56, b=48)))
 TEMPLATE = 'miletus'
 STRATEGY_OF = {'L1': 'avoid', 'L2': 'avoid', 'L3': 'avoid', 'L4': 'avoid', 'L5': 'avoid',
@@ -377,7 +379,7 @@ def compare_cumulative_bands(runs, end=2050):
         fig.add_trace(go.Bar(x=x, y=ys, name=label, marker_color=band_colour(disp),
                              hovertemplate=f'{label}: ' + '%{y:,.0f} kt<extra></extra>'))
     tot = [W.view(r, end)['carbon_kt'] for _, r in runs]
-    fig.add_trace(go.Scatter(x=x, y=tot, mode='markers+text', text=[f'{t:,.0f}' for t in tot], textposition='top center',
+    fig.add_trace(go.Scatter(x=x, y=tot, mode='markers+text', text=[f'{tnum(t)}' for t in tot], textposition='top center',
                              marker=dict(symbol='line-ew-open', size=26, color=INK, line=dict(width=2)),
                              name='Total', hovertemplate='Total: %{y:,.0f} kt<extra></extra>'))
     fig.update_layout(barmode='relative', hovermode='closest')
