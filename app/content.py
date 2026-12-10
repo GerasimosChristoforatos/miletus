@@ -450,7 +450,7 @@ def scenario_config(key, window_end=2050):
     return RunConfig(levers={L: level for L in LEVERS} if level else {}, window_end=window_end)
 
 
-def _settings_key(cfg):
+def settings_key(cfg):
     """Every setting of a run except the reporting window, with the levers as the levels in force."""
     from miletus import record as REC
     d = REC.settings(cfg)
@@ -462,14 +462,14 @@ def _settings_key(cfg):
 
 @functools.lru_cache(maxsize=1)
 def _scenario_keys():
-    return {_settings_key(scenario_config(k)): name for k, (name, _) in SCENARIOS.items()}
+    return {settings_key(scenario_config(k)): name for k, (name, _) in SCENARIOS.items()}
 
 
 def scenario_name(cfg):
     """'Reference', 'Moderate Pathway', 'Ambitious Pathway' or 'Theoretical Limit' when every setting (levers,
     adoption, replacement, overbuild absorption, completion rate and lag, carbon multipliers, decarbonisation, budget)
     equals that published scenario; the reporting window does not count. None otherwise."""
-    return _scenario_keys().get(_settings_key(cfg))
+    return _scenario_keys().get(settings_key(cfg))
 
 
 # ---------------------------------------------------------------- the verdict ----

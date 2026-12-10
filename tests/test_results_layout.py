@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
 import miletus.core  # noqa: E402,F401
 import app as A  # noqa: E402
 import content as T  # noqa: E402
-from miletus.config import RunConfig  # noqa: E402
+from miletus.config import LEVERS, RunConfig  # noqa: E402
 from miletus.run import run  # noqa: E402
 
 
@@ -25,6 +25,20 @@ def test_display_names():
     assert A.display_name(run(RunConfig(preset='pathway', preset_level='moderate'))) == 'Moderate Pathway'
     assert A.display_name(run(RunConfig(levers={'L3': {'tl_share': 0.4}})), 3) == 'Custom run 3'
     assert A.display_name(run(RunConfig(overbuild_absorption=2040)), 1) == 'Custom run 1'
+
+
+def test_a_scenario_name_needs_every_setting_of_the_scenario():
+    """Step 4d: a run is named after a published scenario only if every setting equals it; the reporting window does
+    not count. The Reference with a published absorption timing (a validated sensitivity) is a custom run."""
+    assert T.scenario_name(RunConfig(window_end=2035)) == 'Reference'
+    assert T.scenario_name(T.scenario_config('tl', window_end=2030)) == 'Theoretical Limit'
+    assert T.scenario_name(RunConfig(levers={L: 'ambitious' for L in LEVERS})) == 'Ambitious Pathway'
+    for cfg in (RunConfig(overbuild_absorption='by2030'), RunConfig(overbuild_absorption='never'),
+                RunConfig(budget='AtP'), RunConfig(replacement='HIGH'), RunConfig(completion_rate=0.96),
+                RunConfig(decarbonisation=False), RunConfig(levers={L: 'moderate' for L in LEVERS}, ramp='by2045'),
+                RunConfig(levers={'L4': 'tl'}), RunConfig(user_budget_total_kt=3000, budget='user')):
+        assert T.scenario_name(cfg) is None, cfg
+    assert A.display_name(run(RunConfig(overbuild_absorption='by2030')), 2) == 'Custom run 2'
 
 
 def test_settings_rows():

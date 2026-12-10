@@ -99,9 +99,11 @@ def select_band(r, cfg, od=None):
 
 
 def display_name(r, number=None):
-    """'Reference', the published run's name (validated runs), or 'Custom run N'."""
-    if r.setting == 'validated':
-        return T.published_name(r.run_label)
+    """'Reference', 'Moderate Pathway', 'Ambitious Pathway' or 'Theoretical Limit' when every setting equals that
+    published scenario (content.scenario_name; the reporting window does not count), else 'Custom run N'."""
+    name = T.scenario_name(r.config)
+    if name is not None:
+        return name
     return f'Custom run {number}' if number else 'Custom run'
 
 
@@ -442,7 +444,7 @@ def server(input, output, session):
     ondemand = reactive.value({})              # {share key: on-demand Monte Carlo result}, this session
     upload = reactive.value(None)              # your budget file: dict(values, attachment) or dict(error)
     seq = [0]
-    custom_no = {}                             # {share key: N} of the custom runs of this session (Custom run N)
+    custom_no = {}                             # {settings key: N} of the custom runs of this session (Custom run N)
 
     def inputs():
         return {k: input[k]() for k in M.INPUTS}
@@ -682,9 +684,8 @@ def server(input, output, session):
         if pre is None:
             pre, pre_src = C.menu_shapley(cfg), 'miletus'
         number = None
-        if r.setting != 'validated':
-            k = SH.encode(cfg)
-            number = custom_no.setdefault(k, len(custom_no) + 1)
+        if T.scenario_name(cfg) is None:
+            number = custom_no.setdefault(T.settings_key(cfg), len(custom_no) + 1)
         return dict(r=r, cfg=cfg, single=single, wf=wf, shap_pre=pre, shap_src=pre_src, name=display_name(r, number),
                     seconds=time.perf_counter() - t)
 
@@ -751,7 +752,7 @@ def server(input, output, session):
         head = ui.h4(res['name'], ' ', ui.tooltip(ui.span('ⓘ', class_='run-info', tabindex='0',
                                                           **{'aria-label': 'Settings of this run'}),
                                                   tip, placement='bottom'), class_='run-name mb-2')
-        custom = r.setting != 'validated'
+        custom = T.scenario_name(res['cfg']) is None
         return ui.div(head, T.verdict(r, input.annual_budget(), band, name=res['name'] if custom else None),
                       class_='verdict alert alert-light border')
 
