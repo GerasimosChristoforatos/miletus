@@ -248,19 +248,13 @@ run_bar = ui.div(
 page_start = ui.nav_panel(
     'Getting Started',
     ui.div(
-        ui.h2('How much carbon will New Zealand’s new homes cause, and how far can we cut it?', class_='mt-3'),
-        ui.output_ui('start_text'),
+        ui.h2(T.START_TITLE, class_='start-title mt-3'),
+        ui.p(T.START_TEXT, class_='text-block'),
+        ui.h4('How to use it', class_='mt-4'),
+        ui.tags.ol(*[ui.tags.li(ui.strong(head + ' '), text) for head, text in T.START_STEPS], class_='text-block'),
         ui.h4('How the model works', class_='mt-4'),
         ui.HTML(T.model_svg()),
-        ui.h4('How to use it', class_='mt-4'),
-        ui.tags.ol(
-            ui.tags.li(ui.strong('Choose. '), 'On the Model page, pick a ready-made run or set each '
-                       'lever yourself.'),
-            ui.tags.li(ui.strong('Run. '), 'Press Run in the bar at the top (always visible).'),
-            ui.tags.li(ui.strong('Read. '), 'The Results page opens with a one-sentence verdict, the charts and the '
-                       'notes on your run. Save up to four runs and compare them side by side; share any run with a '
-                       'link.')),
-        class_='container', style='max-width: 1250px'))
+        class_='container', style='max-width: 1450px'))
 
 page_model = ui.nav_panel(
     'Model',
@@ -723,29 +717,6 @@ def server(input, output, session):
             ui.tags.li(f'Miletus: commit {REC.miletus_version()[:7]}'
                        + (' (local changes)' if 'local changes' in REC.miletus_version() else '') + '.'),
             ui.tags.li(f'Data: pack {REC._paths.PACK}, frozen {REC.DATA_FROZEN}, SHA-256 {REC.data_sha256()[:12]}…'))
-
-    @render.ui
-    def start_text():
-        ref, tl = reference_and_tl()
-        mr, mt = ref.metrics, tl.metrics
-        p_tl = (tl.mc_band or {}).get('LoE_AR', {}).get('probability_LoE_at_most_1')
-        return ui.div(
-            ui.p('New Zealand will need hundreds of thousands of new homes by 2050. Making their materials and '
-                 'building them releases greenhouse gases now, while the world’s remaining carbon budget for 2 °C is '
-                 'running out. This platform asks how much carbon new housing in New Zealand will cause from 2026 '
-                 'to 2050, and how far policy can cut it.'),
-            ui.p('The model works year by year: (1) it turns the projected population into households; (2) it works '
-                 'out how many dwellings must be built for them, allowing for vacancy, demolition and the homes '
-                 'already there; (3) it converts dwellings into floor area; (4) it multiplies floor area by the '
-                 'carbon per m² measured in New Zealand case studies, plus the soil carbon lost and maintenance; '
-                 '(5) it compares the total with the sector’s share of the global budget. Ten levers act at '
-                 'these stages.'),
-            ui.p(f'In the Reference, new housing emits {mr["carbon_kt"]:,.0f} kt CO2e, {mr["LoE_AR"]:.1f} '
-                 f'times the acquired-rights budget. Even the Theoretical Limit, every lever at its most extreme '
-                 f'value, only just fits that budget ({mt["carbon_kt"]:,.0f} kt, {100 * mt["LoE_AR"]:.0f} % of it'
-                 + (f'; within it in {100 * p_tl:.0f} % of the uncertainty draws' if p_tl is not None else '')
-                 + f'), and it is still {mt["LoE_AtP"]:.1f} times the ability-to-pay budget.'),
-            ui.p(ui.em('Based on: ' + T.BASED_ON), class_='small text-muted'))
 
     @reactive.effect
     def _budget_choices():

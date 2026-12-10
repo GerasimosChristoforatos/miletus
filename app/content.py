@@ -322,11 +322,18 @@ def _chip(x, y, text, fill, w=None):
             f'fill="{"#FFFFFF" if dark else "#1A1A1A"}">{text}</text>'), w
 
 
+# Where each lever acts (checked against the model code, miletus/core/levers.py: L1 household size -> households;
+# L2 vacancy and L3 demolition/replacement -> dwellings to build; L4 dwelling size and L5 floor area per occupant ->
+# floor area; L6 brownfield share and L7 soil-aware allocation -> soil carbon, L8 and L10 material carbon (A1-A3),
+# L9 construction carbon (A4-A5) -> embodied carbon). The chips use the app's lever names (levers.LEVER_NAMES).
+LEVER_STAGE = (('L1',), ('L2', 'L3'), ('L4', 'L5'), ('L6', 'L7', 'L8', 'L9', 'L10'), ())
+
+
 def model_svg():
-    """Inputs (five groups) -> five stages -> results, with the ten levers where they act."""
+    """Inputs (five groups) -> five stages -> results, with the ten levers (full names) where they act."""
+    import levers as LV
     p = CH.palette()
     st = p['strategies']
-    W, H = 1250, 625
     ink, muted = CH.INK, CH.MUTED
     inputs = [('People and households', ['population projection', 'living arrangements']),
               ('Existing stock', ['dwellings, vacancy', 'demolition, replacement']),
@@ -338,63 +345,93 @@ def model_svg():
               ('3  New floor area', ['dwellings × size per dwelling']),
               ('4  Embodied carbon', ['floor area × carbon per m²', '+ soil, maintenance']),
               ('5  Boundary check', ['carbon ÷ budget = LoE'])]
-    levers = [[('L1 Household size', st['avoid'])],
-              [('L2 Vacancy', st['avoid']), ('L3 Building lifetime', st['avoid'])],
-              [('L4 Extra space', st['avoid']), ('L5 Occupancy density', st['avoid'])],
-              [('L6 Brownfield', st['switch']), ('L7 Soil', st['switch']), ('L8 Materials', st['switch']),
-               ('L9 Construction', st['improve']), ('L10 Production', st['improve'])],
-              []]
-    y0, dy, h = 52, 104, 78
-    xi, wi, xs, ws, xl = 20, 250, 340, 300, 690
-    out = [f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="How the model works" '
+    xi, wi, xs, ws, xl, xmax = 20, 250, 340, 300, 690, 1190
+    h, chip_h, gap = 78, 26, 8
+    # lay the chips out first: each stage row is as tall as its chips need
+    rows = []
+    for ids in LEVER_STAGE:
+        placed, x, line = [], xl, 0
+        for L in ids:
+            label = f'{L} {LV.LEVER_NAMES[L]}'
+            w = 14 + 7.6 * len(label)
+            if x > xl and x + w > xmax:
+                x, line = xl, line + 1
+            placed.append((x, line, label, st[{'L6': 'switch', 'L7': 'switch', 'L8': 'switch', 'L9': 'improve',
+                                               'L10': 'improve'}.get(L, 'avoid')], w))
+            x += w + gap
+        rows.append((placed, line + 1 if placed else 0))
+    heights = [max(h, n * (chip_h + gap) + gap) for _, n in rows]
+    y0, space = 52, 26
+    ys = [y0]
+    for hh in heights[:-1]:
+        ys.append(ys[-1] + hh + space)
+    xr, wr = 1220, 190
+    W, H = xr + wr + 20, ys[-1] + heights[-1] + 50
+    out = [f'<svg viewBox="0 0 {W} {H:.0f}" width="100%" role="img" aria-label="How the model works" '
            f'xmlns="http://www.w3.org/2000/svg" style="max-width:{W}px;font-family:Arial,Helvetica,sans-serif">',
            '<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
            f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{muted}"/></marker></defs>',
            f'<text x="{xi}" y="30" font-size="14" font-weight="700" fill="{muted}">INPUTS (published data)</text>',
            f'<text x="{xs}" y="30" font-size="14" font-weight="700" fill="{muted}">THE MODEL, YEAR BY YEAR 2026–2050</text>',
            f'<text x="{xl}" y="30" font-size="14" font-weight="700" fill="{muted}">LEVERS (where each acts)</text>']
-    for i, (t, ls) in enumerate(inputs):
-        y = y0 + i * dy
-        out.append(_box(xi, y, wi, h, t, ls, '#F4F4F4', '#BDBDBD'))
-        out.append(_arrow(xi + wi + 4, y + h / 2, xs - 6, y + h / 2))
-    for i, (t, ls) in enumerate(stages):
-        y = y0 + i * dy
-        out.append(_box(xs, y, ws, h, t, ls, '#FFFFFF', ink))
+    for i, ((t, ls), (si, sl)) in enumerate(zip(inputs, stages)):
+        y, hh = ys[i], heights[i]
+        mid = y + hh / 2
+        out.append(_box(xi, y, wi, hh, t, ls, '#F4F4F4', '#BDBDBD'))
+        out.append(_arrow(xi + wi + 4, mid, xs - 6, mid))
+        out.append(_box(xs, y, ws, hh, si, sl, '#FFFFFF', ink))
         if i < len(stages) - 1:
-            out.append(_arrow(xs + ws / 2, y + h + 2, xs + ws / 2, y + dy - 4))
-        x = xl
-        row_y = y + h / 2 - 13 if len(levers[i]) <= 2 else y + 4
-        for j, (lab, col) in enumerate(levers[i]):
-            if len(levers[i]) > 2 and j == 3:
-                x, row_y = xl, row_y + 36
-            chip, w = _chip(x, row_y, lab, col)
+            out.append(_arrow(xs + ws / 2, y + hh + 2, xs + ws / 2, ys[i + 1] - 4))
+        placed, n = rows[i]
+        top = mid - (n * (chip_h + gap) - gap) / 2
+        for x, line, label, col, w in placed:
+            chip, _ = _chip(x, top + line * (chip_h + gap), label, col, w)
             out.append(chip)
-            x += w + 8
-        if levers[i]:
-            out.append(f'<line x1="{xs + ws}" y1="{y + h / 2}" x2="{xl - 6}" y2="{y + h / 2}" stroke="{muted}" '
+        if placed:
+            out.append(f'<line x1="{xs + ws}" y1="{mid}" x2="{xl - 6}" y2="{mid}" stroke="{muted}" '
                        f'stroke-width="1.5" stroke-dasharray="4 4"/>')
-    # boundary check: the AR / AtP choice, then the results
-    y = y0 + 4 * dy
+    # boundary check: the budget choice, then the results
+    y, hh = ys[4], heights[4]
+    mid = y + hh / 2
     pb = p['boundaries']
-    c1, w1 = _chip(xl, y + h / 2 - 13, 'AR  acquired rights', pb['acquired_rights'])
-    c2, _ = _chip(xl + w1 + 8, y + h / 2 - 13, 'AtP  ability to pay', pb['ability_to_pay'])
-    out += [f'<line x1="{xs + ws}" y1="{y + h / 2}" x2="{xl - 6}" y2="{y + h / 2}" stroke="{muted}" '
-            f'stroke-width="1.5" stroke-dasharray="4 4"/>', c1, c2,
-            f'<text x="{xl}" y="{y + h / 2 - 22}" font-size="12" fill="{muted}">your choice of budget</text>']
-    xr, wr, yr = 1050, 185, y0 + 2 * dy - 30
-    out.append(_box(xr, yr, wr, 190, 'Results', ['carbon 2026–2050', 'LoE against AR, AtP', 'floor area, dwellings',
+    c1, w1 = _chip(xl, mid - 13, 'AR  acquired rights', pb['acquired_rights'])
+    c2, w2 = _chip(xl + w1 + 8, mid - 13, 'AtP  ability to pay', pb['ability_to_pay'])
+    c3, _ = _chip(xl + w1 + w2 + 16, mid - 13, 'your own budget', '#F4F4F4')
+    out += [f'<line x1="{xs + ws}" y1="{mid}" x2="{xl - 6}" y2="{mid}" stroke="{muted}" '
+            f'stroke-width="1.5" stroke-dasharray="4 4"/>', c1, c2, c3,
+            f'<text x="{xl}" y="{mid - 22}" font-size="12" fill="{muted}">your choice of budget</text>']
+    yr = ys[1]
+    out.append(_box(xr, yr, wr, 190, 'Results', ['carbon 2026–2050', 'LoE against the budget', 'floor area, dwellings',
                                                   'by demand band', 'each lever’s share', 'uncertainty band'],
                     '#FFF7EC', CH.run_colour('pathway-ambitious')))
-    out.append(f'<path d="M{xs + ws / 2},{y + h + 2} L{xs + ws / 2},{y + h + 22} L{xr + wr / 2},{y + h + 22} '
+    out.append(f'<path d="M{xs + ws / 2},{y + hh + 2} L{xs + ws / 2},{y + hh + 18} L{xr + wr / 2},{y + hh + 18} '
                f'L{xr + wr / 2},{yr + 196}" fill="none" stroke="{muted}" stroke-width="2" marker-end="url(#arr)"/>')
     leg = [('Avoid', st['avoid']), ('Switch', st['switch']), ('Improve', st['improve'])]
     x = xl
     for lab, col in leg:
-        out.append(f'<rect x="{x}" y="{H - 18}" width="14" height="14" rx="3" fill="{col}"/>'
-                   f'<text x="{x + 20}" y="{H - 6}" font-size="12" fill="{ink}">{lab}</text>')
+        out.append(f'<rect x="{x}" y="{H - 18:.0f}" width="14" height="14" rx="3" fill="{col}"/>'
+                   f'<text x="{x + 20}" y="{H - 6:.0f}" font-size="12" fill="{ink}">{lab}</text>')
         x += 90
     out.append('</svg>')
     return '\n'.join(out)
+
+
+# ---------------------------------------------------------------- Getting Started ----
+START_TITLE = ('Carbon emissions from New Zealand\'s newly built housing stock to 2050 and pathways to mitigate them')
+START_TEXT = ('Miletus NZ projects the whole-life embodied carbon of new residential construction in New Zealand from '
+              '2026 to 2050 and tests it against a fair-share 2 °C carbon budget. Population is translated into '
+              'households, dwellings, floor area and embodied carbon (materials, construction, maintenance and soil '
+              'carbon), using New Zealand case-study data. Ten policy levers act on these stages to build mitigation '
+              'pathways. Under current trends, new housing exceeds its acquired-rights budget almost sixfold; even the '
+              'theoretical limit only just fits.')
+START_STEPS = (
+    ('Choose.', 'On the Model page, set the levers that shape the stock\'s trajectory — household size, vacancy, '
+                'building lifetime, dwelling size, brownfield development, materials and decarbonisation — plus '
+                'adoption speed, replacement and the carbon budget.'),
+    ('Results.', 'Press Run, then open the Results page to see emissions, the budget gap and what each lever '
+                 'contributes.'),
+    ('Compare & Share.', 'Save up to four runs and compare them side by side; share any run with a link.'),
+)
 
 
 # ---------------------------------------------------------------- the verdict ----
