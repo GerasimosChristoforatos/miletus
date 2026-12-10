@@ -61,25 +61,43 @@ ALL_LEVERS = {'all_reference': 'reference', 'all_moderate': 'moderate', 'all_amb
 MC_LOCK = threading.Lock()
 MC_STATE = dict(running=None, progress=(0, 0), waiting=0)
 MC_STATE_LOCK = threading.Lock()
+MC_CANCEL = set()       # session ids whose uncertainty run is to stop: Cancel pressed, or the page closed or reloaded
+
+
+class MCCancelled(Exception):
+    pass
 
 
 def _mc_job(settings, sid):
+    """One full Monte Carlo for one session. Stops at the next 50 draws once the session asks (MC_CANCEL), so a closed
+    page frees the server for the next run; a job whose session left while it waited does not start."""
+    cancel = lambda: sid in MC_CANCEL
     with MC_STATE_LOCK:
         MC_STATE['waiting'] += 1
-    with MC_LOCK:
-        with MC_STATE_LOCK:
-            MC_STATE['waiting'] -= 1
-            MC_STATE.update(running=sid, progress=(0, 0))
-        try:
-            def prog(j, n):
-                with MC_STATE_LOCK:
-                    MC_STATE['progress'] = (j, n)
-            cfg = RunConfig(**settings)
-            summary, annual, secs, windows = MC.band(cfg, progress=prog, with_windows=True)
-            return dict(key=MC.draws_key(cfg), summary=summary, annual=annual, windows=windows, seconds=secs)
-        finally:
+    try:
+        with MC_LOCK:
             with MC_STATE_LOCK:
-                MC_STATE['running'] = None
+                MC_STATE['waiting'] -= 1
+                MC_STATE.update(running=sid, progress=(0, 0))
+            try:
+                if cancel():
+                    raise MCCancelled
+                def prog(j, n):
+                    with MC_STATE_LOCK:
+                        MC_STATE['progress'] = (j, n)
+                cfg = RunConfig(**settings)
+                try:
+                    summary, annual, secs, windows = MC.band(cfg, progress=prog, cancel=cancel, with_windows=True)
+                except RuntimeError as e:
+                    if cancel() and 'cancelled' in str(e):
+                        raise MCCancelled from e
+                    raise
+                return dict(key=MC.draws_key(cfg), summary=summary, annual=annual, windows=windows, seconds=secs)
+            finally:
+                with MC_STATE_LOCK:
+                    MC_STATE['running'] = None
+    finally:
+        MC_CANCEL.discard(sid)
 
 
 def select_band(r, cfg, od=None):
@@ -96,6 +114,19 @@ def select_band(r, cfg, od=None):
     if r.uncertainty is not None:
         return (r.uncertainty if end == 2050 else None), r.uncertainty_annual, 'precomputed_2050_only'
     return None, None, 'none'
+
+
+def unique_name(name, taken):
+    """name, or 'name (k)' with the smallest k >= 2 not taken (at most 40 characters, as a saved run's name)."""
+    if name not in taken:
+        return name
+    k = 2
+    while True:
+        tail = f' ({k})'
+        cand = name[:40 - len(tail)] + tail
+        if cand not in taken:
+            return cand
+        k += 1
 
 
 def display_name(r, number=None):
@@ -230,20 +261,20 @@ def preset_bar():
     return ui.card(
         ui.card_header('Published Scenarios'),
         help_(T.SCENARIOS_HELP),
-        ui.div(*[ui.input_action_button(k, T.SCENARIOS[key][0], class_='btn-outline-dark me-1 mb-1')
+        ui.div(*[ui.input_action_button(k, T.SCENARIOS[key][0], class_='btn-outline-dark me-1 mb-1 run-control')
                  for k, key in READY.items()]))
 
 
 def all_levers_bar():
     return ui.div(ui.span('Set all levers to: ', class_='fw-semibold me-2'),
-                  *[ui.input_action_button(k, LEVEL_NAMES[lv], class_='btn-sm btn-outline-secondary me-1')
+                  *[ui.input_action_button(k, LEVEL_NAMES[lv], class_='btn-sm btn-outline-secondary me-1 run-control')
                     for k, lv in ALL_LEVERS.items()],
                   help_('Changes the ten lever settings only; it does not run and keeps every other option.'),
                   class_='mb-3')
 
 
 run_bar = ui.div(                       # the Model page only (sticky there)
-    ui.div(ui.input_action_button('run', 'Run', class_='btn-primary me-3'),
+    ui.div(ui.input_action_button('run', 'Run', class_='btn-primary me-3 run-control'),
            ui.output_ui('run_status', inline=True),
            class_='d-flex align-items-center flex-wrap gap-1'),
     class_='run-bar')
@@ -427,7 +458,14 @@ JS = """
 Shiny.addCustomMessageHandler('invalid', function(m) {
   $('#' + m.id).toggleClass('is-invalid', !!m.on);
 });
-$(document).on('shown.bs.tab', '.navbar a[data-bs-toggle="tab"]', function() { window.scrollTo(0, 0); });
+// no double submission: while the server is working, the Run, scenario and set-all buttons wait
+$(document).on('shiny:busy', function() { $('.run-control').prop('disabled', true); });
+$(document).on('shiny:idle', function() { $('.run-control').prop('disabled', false); });
+$(document).on('shown.bs.tab', '.navbar a[data-bs-toggle="tab"]', function() {
+  window.scrollTo(0, 0);
+  const menu = document.querySelector('.navbar-collapse.show');      // on a phone: close the menu once a page is chosen
+  if (menu) bootstrap.Collapse.getOrCreateInstance(menu).hide();
+});
 Shiny.addCustomMessageHandler('set_url', function(s) {
   const url = s ? (location.pathname + '?s=' + s) : location.pathname;
   history.replaceState(null, '', url);
@@ -456,6 +494,7 @@ def server(input, output, session):
     request = reactive.value(None)             # (RunConfig or error text, sequence number): what to run next
     shap = reactive.value(None)
     saved = reactive.value([])                 # [(name, RunResult)], at most MAX_SAVED
+    mc_key = reactive.value(None)              # the draws key (mc.draws_key) of this session's running uncertainty run
     ondemand = reactive.value({})              # {share key: on-demand Monte Carlo result}, this session
     upload = reactive.value(None)              # your budget file: dict(values, attachment) or dict(error)
     seq = [0]
@@ -466,8 +505,11 @@ def server(input, output, session):
         return {k: input[k]() for k in M.INPUTS}
 
     def ask(cfg, go_results=False):
-        seq[0] += 1
-        request.set((cfg, seq[0]))
+        with reactive.isolate():
+            cur = request()
+        if not (cur is not None and isinstance(cfg, RunConfig) and cur[0] == cfg):    # the same settings: not run again
+            seq[0] += 1
+            request.set((cfg, seq[0]))
         if go_results:
             ui.update_navset('nav', selected='Results')
 
@@ -889,16 +931,39 @@ def server(input, output, session):
         res = need()
         if res is None:
             return
+        if mc_task.status() == 'running':
+            return
+        MC_CANCEL.discard(session.id)
+        mc_key.set(MC.draws_key(res['cfg']))
         mc_task.invoke(REC.settings(res['cfg']), session.id)
 
     @reactive.effect
+    @reactive.event(input.mc_cancel)
+    def _mc_cancel():
+        if mc_task.status() == 'running':
+            MC_CANCEL.add(session.id)
+
+    @session.on_ended
+    def _mc_session_ended():
+        MC_CANCEL.add(session.id)       # a running or waiting job of this page stops; the next in line starts
+
+    @reactive.effect
     def _mc_done():
-        if mc_task.status() == 'success':
+        st = mc_task.status()
+        if st == 'success':
             out = mc_task.result()
             with reactive.isolate():
                 ondemand.set({**ondemand(), out['key']: out})
-        elif mc_task.status() == 'error':
-            ui.notification_show('The uncertainty run failed; please try again.', type='error', duration=10)
+                mc_key.set(None)
+        elif st == 'error':
+            with reactive.isolate():
+                mc_key.set(None)
+            try:
+                mc_task.result()
+            except MCCancelled:
+                ui.notification_show('The uncertainty run was cancelled.', type='message', duration=5)
+            except Exception:
+                ui.notification_show('The uncertainty run failed; please try again.', type='error', duration=10)
 
     @render.ui
     def uncertainty():
@@ -924,6 +989,14 @@ def server(input, output, session):
                           help_(f'The Monte Carlo varies population, dwelling size, the completion rate, '
                                 f'the carbon factors and the replacement path together; it cannot be run with the '
                                 f'same method when {why}.'))
+        busy = mc_task.status() == 'running'
+        if busy and mc_key() != MC.draws_key(cfg):
+            return ui.div(ui.p('No uncertainty band for this run yet.'),
+                          help_('An uncertainty run for another of your runs is in progress. When it ends, come back '
+                                'to this run to start its own; or cancel the other one.'),
+                          ui.input_action_button('mc_cancel', 'Cancel the other uncertainty run',
+                                                 class_='btn-sm btn-outline-secondary'),
+                          ui.output_ui('mc_progress'))
         secs = MC.estimated_seconds()
         head = ('No precomputed band for this run.' if src == 'none' else
                 f'The precomputed band covers 2026–2050 (drawn on the annual chart); for {v["years"]}'
@@ -933,6 +1006,8 @@ def server(input, output, session):
                  'stays usable meanwhile.'),
             ui.input_task_button('mc_go', f'Run full uncertainty (≈ {max(1, round(secs / 60))} min)',
                                  label_busy='Running the 5,000 draws…', class_='btn-sm'),
+            ui.input_action_button('mc_cancel', 'Cancel', class_='btn-sm btn-outline-secondary ms-2')
+            if busy else None,
             ui.output_ui('mc_progress'), note)
 
     @render.ui
@@ -1129,8 +1204,7 @@ def server(input, output, session):
             return
         name = (input.save_name() or res['name']).strip()[:40] or res['name']
         names = [n for n, _ in saved()]
-        if name in names:
-            name = f'{name} ({len(names) + 1})'
+        name = unique_name(name, names)
         saved.set(saved() + [(name, res['r'])])
         ui.modal_remove()
         ui.notification_show(f'Saved “{name}”. See it on the Compare page.', duration=4)
@@ -1242,3 +1316,7 @@ def server(input, output, session):
 
 
 app = App(app_ui, server, static_assets={'/plotly': PLOTLY_JS, '/www': os.path.join(APP_DIR, 'www')})
+# A public app shows no Python error text: any unexpected failure in an output gives this
+# plain message (the full traceback still goes to the server log).
+app.sanitize_errors = True
+app.sanitize_error_msg = 'Something went wrong while drawing this part. Change a setting or press Run again.'

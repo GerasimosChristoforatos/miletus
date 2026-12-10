@@ -71,11 +71,11 @@ CONTROLS = {
     'share_btn': 'shows the share link', 'save_btn': 'saves the run for comparison',
     'save_name': 'name of a saved run', 'save_ok': 'saves the run for comparison',
     'compare_clear': 'removes the saved runs', 'cmp_pick': 'saved run to rename or remove',
-    'cmp_name': 'new name of a saved run', 'cmp_rename': 'renames a saved run', 'cmp_remove': 'removes a saved run', 'goto_results': 'opens the Results page', 'mc_go': 'starts the full Monte Carlo for the run',
+    'cmp_name': 'new name of a saved run', 'cmp_rename': 'renames a saved run', 'cmp_remove': 'removes a saved run', 'goto_results': 'opens the Results page', 'mc_go': 'starts the full Monte Carlo for the run', 'mc_cancel': 'stops the running full Monte Carlo',
 }
 # controls the server adds to the page only when they apply (the Shapley button: runs without a precomputed split;
 # the save dialog; the remove button once runs are saved; the uncertainty button for runs without a band)
-SERVER_RENDERED = ('shapley_go', 'save_name', 'save_ok', 'mc_go', 'goto_results')
+SERVER_RENDERED = ('shapley_go', 'save_name', 'save_ok', 'mc_go', 'mc_cancel', 'goto_results')
 
 
 NATIVE_TOL = 0.005        # display units (percentage points): an entry within it of an end is that end exactly

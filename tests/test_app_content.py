@@ -108,3 +108,20 @@ def test_a_page_entry_is_refused_never_rounded_or_filled_in(key, value):
     message naming the field; it is never truncated (2.5 months -> 2) or replaced."""
     with pytest.raises(ValueError, match='enter a'):
         M.config_from_inputs({**M.defaults(), key: value})
+
+
+def test_saved_run_names_stay_unique_and_short():
+    """Compare renames and removes a saved run by its name: two saved runs must never share one."""
+    A = app_module()
+    taken = ['Reference', 'Reference (2)', 'Reference (3)']
+    assert A.unique_name('Moderate Pathway', taken) == 'Moderate Pathway'
+    assert A.unique_name('Reference', taken) == 'Reference (4)'
+    long = 'x' * 40
+    got = A.unique_name(long, [long])
+    assert got != long and len(got) <= 40 and got.endswith(' (2)')
+
+
+def test_the_public_app_shows_no_python_error_text():
+    A = app_module()
+    assert A.app.sanitize_errors is True
+    assert 'Traceback' not in A.app.sanitize_error_msg and A.app.sanitize_error_msg
