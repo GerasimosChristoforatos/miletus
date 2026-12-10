@@ -1,0 +1,4 @@
+# Posit Connect Cloud looks for requirements.txt in the folder of the primary file (docs/fallback/index.qmd) before the
+# repository root. This page has no code cells (engine: markdown): Quarto renders it from the committed _numbers.md and
+# SVG figures, so no Python package is needed. This file keeps Connect Cloud from installing the app's environment
+# (the root requirements.txt) for a static page.
