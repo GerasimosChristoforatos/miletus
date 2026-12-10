@@ -430,8 +430,6 @@ page_about = ui.nav_panel(
     'About',
     ui.div(
         ui.img(src='www/miletus-logo.svg', alt='Miletus', class_='about-logo'),
-        ui.h3(T.edition_title(), class_='mt-3'),
-        ui.p(ui.strong(T.edition_line())),
         ui.p(T.ABOUT_WHAT),
         ui.h5('Based on'),
         ui.p(T.BASED_ON[0].upper() + T.BASED_ON[1:]),

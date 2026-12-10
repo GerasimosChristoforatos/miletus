@@ -199,11 +199,6 @@ def edition_title():
     return f'Miletus {edition()[0]}'
 
 
-def edition_line():
-    code, name = edition()
-    return f'Miletus {code} — the {name} edition of Miletus.'
-
-
 # ---------------------------------------------------------------- About ----
 ABOUT_WHAT = ('Miletus is an open platform to explore how much embodied carbon new housing in New Zealand will cause '
               'from 2026 to 2050, and how policy levers can bring it within a fair-share carbon budget. It runs the '

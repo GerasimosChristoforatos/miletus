@@ -60,4 +60,3 @@ def test_values_carry_their_level_references():
 def test_edition_from_the_pack():
     assert T.edition() == ('NZ', 'New Zealand')
     assert T.edition_title() == 'Miletus NZ'
-    assert T.edition_line() == 'Miletus NZ — the New Zealand edition of Miletus.'
