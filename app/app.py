@@ -814,7 +814,7 @@ def server(input, output, session):
             return None
         band, _, _ = band_of(res)
         r = res['r']
-        rows = T.settings_rows(res['cfg']) or [('Settings', 'the Reference: no lever, every option at its default')]
+        rows = T.settings_rows(res['cfg'])
         tip = ui.tags.table(*[ui.tags.tr(ui.tags.td(k, class_='pe-2'), ui.tags.td(v)) for k, v in rows],
                             class_='run-settings small')
         head = ui.h4(res['name'], ' ', ui.tooltip(ui.span('ⓘ', class_='run-info', tabindex='0',

@@ -550,16 +550,17 @@ def _level_text(L, x):
 
 
 def settings_rows(cfg):
-    """[(setting, value)]: the levers that are on and every option not at its default (compact; for the (i) of a
-    run). Empty: the Reference settings."""
+    """[(setting, value)]: every lever with its level (those not set: Reference), then every other option not at its
+    default (for the (i) of a run)."""
     import levers as LV
     from miletus.config import RunConfig
     d = RunConfig()
     rows = []
     levels = cfg.lever_levels()
     raw = dict(cfg.levers)
-    for L, x in levels.items():
-        rows.append((f'{L} {LV.LEVER_NAMES[L]}', _level_text(L, raw.get(L, x))))
+    for L in LV.LEVER_NAMES:
+        x = levels.get(L)
+        rows.append((f'{L} {LV.LEVER_NAMES[L]}', 'Reference' if x is None else _level_text(L, raw.get(L, x))))
     if levels and cfg.ramp_name() is not None:
         r = cfg.ramp if isinstance(cfg.ramp, str) else f'by{cfg.ramp}'
         rows.append(('Levers at full strength', f'by {r[2:]}'))

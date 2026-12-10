@@ -42,12 +42,15 @@ def test_a_scenario_name_needs_every_setting_of_the_scenario():
 
 
 def test_settings_rows():
-    assert T.settings_rows(RunConfig()) == []
+    names = __import__('levers').LEVER_NAMES
+    ref = T.settings_rows(RunConfig())
+    assert ref == [(f'{L} {n}', 'Reference') for L, n in names.items()]      # every lever, also at Reference
     rows = dict(T.settings_rows(RunConfig(levers={'L3': {'tl_share': 0.4}, 'L2': 0.3}, ramp=2040,
                                           overbuild_absorption='never', window_end=2035, budget='AtP')))
     assert rows['L3 ' + __import__('levers').LEVER_NAMES['L3']] == 'Custom: 40 % of the way to TL'
     assert rows['Levers at full strength'] == 'by 2040' and rows['Overbuild taken up'] == 'never'
     assert rows['Reporting window'] == '2026–2035' and rows['Budget'] == 'ability to pay'
+    assert rows['L1 ' + names['L1']] == 'Reference' and len([k for k in rows if k[:1] == 'L' and k[1].isdigit()]) == 10
 
 
 def test_page_has_the_settings_card_and_name():
