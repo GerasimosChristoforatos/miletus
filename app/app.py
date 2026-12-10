@@ -53,12 +53,9 @@ BAND_SOURCE_TEXT = {
     'miletus_precomputed': 'Uncertainty: computed by Miletus with the published method (5,000 draws, precomputed).',
     'on_demand': 'Uncertainty: computed by Miletus with the published method (5,000 draws, in this session).',
 }
-READY = {   # the published scenarios of the Model page (they keep the user's other options)
-    'p_ref': ('Reference', {}),
-    'p_mod': ('Moderate Pathway', LV.pathway_levers(LV.PATHWAY, 'moderate')),
-    'p_amb': ('Ambitious Pathway', LV.pathway_levers(LV.PATHWAY, 'ambitious')),
-    'p_tl': ('Theoretical Limit (TL)', {L: 'tl' for L in LEVERS}),
-}
+READY = {   # the published scenarios of the Model page: button id -> scenario key (content.SCENARIOS)
+    'p_ref': 'reference', 'p_mod': 'moderate', 'p_amb': 'ambitious', 'p_tl': 'tl'}
+ALL_LEVERS = {'all_reference': 'reference', 'all_moderate': 'moderate', 'all_ambitious': 'ambitious', 'all_tl': 'tl'}
 
 # ---- full Monte Carlo on demand: one job at a time in this server process; others wait their turn ----
 MC_LOCK = threading.Lock()
@@ -207,14 +204,13 @@ def lever_row(L):
                      ui.tags.td(T.level_meaning(L, lv), class_='text-muted'))
           for lv in ('reference', 'moderate', 'ambitious', 'tl')],
         class_='table table-sm small mb-1 lever-levels')
-    notes = [ui.div(f'{lv}: {t} {refs}') for lv, t, refs in T.lever_notes(L)]
+    tip = f'{info["what"]} ({info["strategy"]})'
     return ui.card(
-        ui.card_header(ui.span(f'{L} {LV.LEVER_NAMES[L]}'),
-                       ui.span(f'  {info["strategy"]} · acts on: {info["what"]}', class_='fw-normal text-muted small')),
+        ui.card_header(ui.span(f'{L} {LV.LEVER_NAMES[L]}'), ' ',
+                       ui.tooltip(ui.span('ⓘ', class_='run-info', tabindex='0',
+                                          **{'aria-label': f'What {L} changes'}), tip, placement='right')),
         ui.input_radio_buttons(f'lv_{L}', None, M.LEVEL_CHOICES, selected=DEF[f'lv_{L}'], inline=True),
         levels,
-        ui.div(ui.span('Sources: ', class_='fw-semibold'), T.lever_refs(L), ' (list on the About page)', *notes,
-               class_='small text-muted mb-1'),
         ui.panel_conditional(f"input.lv_{L} === 'custom'", *custom),
         class_='mb-2')
 
@@ -231,9 +227,17 @@ def mult_grid():
 def preset_bar():
     return ui.card(
         ui.card_header('Published Scenarios'),
-        ui.div(*[ui.input_action_button(k, lab, class_='btn-outline-dark me-1 mb-1') for k, (lab, _) in READY.items()]),
-        help_('A ready-made run sets the levers and runs at once; your other options (adoption, replacement, '
-              'construction, carbon, budget) are kept.'))
+        help_(T.SCENARIOS_HELP),
+        ui.div(*[ui.input_action_button(k, T.SCENARIOS[key][0], class_='btn-outline-dark me-1 mb-1')
+                 for k, key in READY.items()]))
+
+
+def all_levers_bar():
+    return ui.div(ui.span('Set all levers to: ', class_='fw-semibold me-2'),
+                  *[ui.input_action_button(k, LEVEL_NAMES[lv], class_='btn-sm btn-outline-secondary me-1')
+                    for k, lv in ALL_LEVERS.items()],
+                  help_('Changes the ten lever settings only; it does not run and keeps every other option.'),
+                  class_='mb-3')
 
 
 run_bar = ui.div(
@@ -261,7 +265,7 @@ page_model = ui.nav_panel(
     ui.div(
         preset_bar(),
         ui.accordion(
-            ui.accordion_panel('Levers', help_(T.LEVERS_HELP), *[lever_row(L) for L in LEVERS]),
+            ui.accordion_panel('Levers', all_levers_bar(), help_(T.LEVERS_HELP), *[lever_row(L) for L in LEVERS]),
             ui.accordion_panel(
                 'Overbuild Absorption',
                 ui.input_radio_buttons('absorb_choice', 'The 2026 overbuild surplus is taken up',
@@ -522,15 +526,11 @@ def server(input, output, session):
                 return '; '.join(x['msg'] for x in e.errors())
             return str(e)
 
-    def with_levers(levels):
-        """The current options with these levers (a ready-made run keeps the user's other options)."""
-        cur = config_now()
-        if isinstance(cur, str):
-            cur = RunConfig()
-        d = REC.settings(cur)
-        d.pop('preset_level', None)
-        d.update(preset='none', levers=dict(levels))
-        return RunConfig(**d)
+    def scenario_config(key):
+        """A published scenario with every setting reset to it; the reporting window (a reporting choice, not a
+        setting of the scenario) is kept."""
+        win = input.window_end()
+        return T.scenario_config(key, window_end=int(win) if win else 2050)
 
     # ---- the first run: a shared link, else the Reference ----
     @reactive.effect
@@ -557,18 +557,27 @@ def server(input, output, session):
     def _run():
         ask(config_now())
 
-    def preset(levels):
-        cfg = with_levers(levels)
-        set_controls(cfg)
-        ask(cfg)
-
-    for key, (_, levels) in READY.items():
-        def make_ready(key=key, levels=levels):
+    for bid, key in READY.items():
+        def make_ready(bid=bid, key=key):
             @reactive.effect
-            @reactive.event(input[key])
+            @reactive.event(input[bid])
             def _ready():
-                preset(levels)
+                cfg = scenario_config(key)
+                set_controls(cfg)
+                ask(cfg)
         make_ready()
+
+    for bid, level in ALL_LEVERS.items():
+        def make_all(bid=bid, level=level):
+            @reactive.effect
+            @reactive.event(input[bid])
+            def _all():
+                for L in LEVERS:
+                    ui.update_radio_buttons(f'lv_{L}', selected=level)
+                    if L in LN.ONE_NUMBER:
+                        session.send_input_message(f'nat_{L}', {'value': ''})
+                lam_override.set({})
+        make_all()
 
     # ---- custom levers: the slider (λ for L2, % of the way to TL for the others, D21) and native units ----
     for L in LEVERS:

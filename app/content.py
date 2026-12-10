@@ -434,6 +434,44 @@ START_STEPS = (
 )
 
 
+# ---------------------------------------------------------------- published scenarios ----
+SCENARIOS_HELP = ('Run the four scenarios exactly as published. Each button resets every setting — levers, adoption, '
+                  'replacement, overbuild absorption, completion rate and lag, carbon factors and budget — to that '
+                  'scenario and runs it.')
+# key -> (name, lever level of every lever, or None for no lever); every other setting at its default
+SCENARIOS = {'reference': ('Reference', None), 'moderate': ('Moderate Pathway', 'moderate'),
+             'ambitious': ('Ambitious Pathway', 'ambitious'), 'tl': ('Theoretical Limit', 'tl')}
+
+
+def scenario_config(key, window_end=2050):
+    """The RunConfig of a published scenario (every setting at the scenario's value) with this reporting window."""
+    from miletus.config import LEVERS, RunConfig
+    level = SCENARIOS[key][1]
+    return RunConfig(levers={L: level for L in LEVERS} if level else {}, window_end=window_end)
+
+
+def _settings_key(cfg):
+    """Every setting of a run except the reporting window, with the levers as the levels in force."""
+    from miletus import record as REC
+    d = REC.settings(cfg)
+    for k in ('window_end', 'preset', 'preset_level', 'levers'):
+        d.pop(k, None)
+    d['levels'] = {L: (x if isinstance(x, str) else repr(x)) for L, x in sorted(cfg.lever_levels().items())}
+    return repr(sorted(d.items(), key=lambda kv: kv[0]))
+
+
+@functools.lru_cache(maxsize=1)
+def _scenario_keys():
+    return {_settings_key(scenario_config(k)): name for k, (name, _) in SCENARIOS.items()}
+
+
+def scenario_name(cfg):
+    """'Reference', 'Moderate Pathway', 'Ambitious Pathway' or 'Theoretical Limit' when every setting (levers,
+    adoption, replacement, overbuild absorption, completion rate and lag, carbon multipliers, decarbonisation, budget)
+    equals that published scenario; the reporting window does not count. None otherwise."""
+    return _scenario_keys().get(_settings_key(cfg))
+
+
 # ---------------------------------------------------------------- the verdict ----
 BUDGET_NAME = {'AR': 'acquired-rights', 'AtP': 'ability-to-pay', 'user': 'your own'}
 

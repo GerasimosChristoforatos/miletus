@@ -40,9 +40,8 @@ def check_paper(r, name):
 @pytest.mark.parametrize('key,name', [('p_ref', 'REF'), ('p_mod', 'pathway-moderate'),
                                       ('p_amb', 'pathway-ambitious'), ('p_tl', 'TL')])
 def test_ready_made_buttons_give_the_paper_run(key, name):
-    """Step 4b: the four ready-made runs (they replace the Start page's "Try this", removed) give the paper's runs."""
-    _, levels = app_module().READY[key]
-    r = run(RunConfig(levers=levels))
+    """The four Published Scenarios buttons (Step 4d: every setting reset to the scenario) give the paper's runs."""
+    r = run(T.scenario_config(app_module().READY[key]))
     assert r.run_label == name
     check_paper(r, name)
     assert r.mc_band_source in ('paper', 'miletus_precomputed', 'none')

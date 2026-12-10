@@ -61,8 +61,10 @@ VIA_LEVERS = ('preset', 'preset_level')
 # the page's other inputs: buttons and helpers that set no RunConfig field themselves
 CONTROLS = {
     'run': 'starts a run', 'shapley_go': 'computes the Shapley split of the last run',
-    'p_ref': 'preset: sets the lever controls and runs', 'p_mod': 'preset: sets the lever controls and runs',
-    'p_amb': 'preset: sets the lever controls and runs', 'p_tl': 'preset: sets the lever controls and runs',
+    'p_ref': 'published scenario: resets every setting and runs', 'p_mod': 'published scenario: resets every setting and runs',
+    'p_amb': 'published scenario: resets every setting and runs', 'p_tl': 'published scenario: resets every setting and runs',
+    'all_reference': 'sets every lever control', 'all_moderate': 'sets every lever control',
+    'all_ambitious': 'sets every lever control', 'all_tl': 'sets every lever control',
     'annual_budget': 'display: budget line on the annual chart', 'bands_what': 'display: demand-band chart measure',
     'share_btn': 'shows the share link', 'save_btn': 'saves the run for comparison',
     'save_name': 'name of a saved run', 'save_ok': 'saves the run for comparison',
