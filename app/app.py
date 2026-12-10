@@ -38,6 +38,7 @@ from miletus import record as REC                               # noqa: E402
 from miletus import budget_file as BFILE                        # noqa: E402
 from miletus import share as SH                                 # noqa: E402
 from miletus import window as W                                 # noqa: E402
+from miletus import more_results as MR                          # noqa: E402
 from miletus import views as V                                  # noqa: E402
 from miletus.config import (ABSORPTION_END_MAX, ABSORPTION_END_MIN, BLEND_LEVERS, COMPLETION_LAG_MAX, COMPLETION_LAG_MIN, COMPLETION_RATE_MAX, COMPLETION_RATE_MIN,  # noqa: E402
                             CONST_RATE_MAX_PCT, CONST_RATE_MIN_PCT, LEVERS, MULTIPLIER_MAX, MULTIPLIER_MIN,
@@ -427,6 +428,8 @@ page_results = panel(
                       'from it. Every chart has a camera button (top right) to download it as PNG.')),
         ui.card(ui.card_header('All results'), ui.output_ui('table')),
         ui.card(ui.card_header('Settings of this run'), ui.output_ui('settings_all')),
+        ui.accordion(ui.accordion_panel('More results', ui.output_ui('more_results'), value='more'),
+                     id='more_acc', open=False, class_='mb-3'),
         class_='mt-3'))
 
 page_compare = panel(
@@ -1256,6 +1259,63 @@ def server(input, output, session):
         return ui.div(ui.tags.table(*rows, class_='table table-sm table-hover w-auto'),
                       help_('Hover a result for its meaning. The diagnostics and the re-occupation mechanics '
                             'are in the CSV download.'))
+
+    @render.ui
+    def more_results():
+        res = need()
+        if res is None:
+            return None
+        r = res['r']
+        v = W.view(r)
+        u = MR.per_unit(r, v['end'])
+
+        def n(x, d=0):
+            return '–' if x is None else tnum(x, d)
+
+        th, td = ui.tags.th, ui.tags.td
+        head = ui.tags.tr(th(''), th('Per person', ui.br(), ui.span('kg CO2e/yr', class_='fw-normal')),
+                          th('Per new dwelling, upfront', ui.br(), ui.span('t CO2e', class_='fw-normal')),
+                          th('Per new dwelling, all carbon', ui.br(), ui.span('t CO2e', class_='fw-normal')))
+        rows = [ui.tags.tr(td(ui.strong(v['years']), class_='text-nowrap'), td(n(u['period']['kg_per_person_year'])),
+                           td(n(u['period']['t_upfront_per_dwelling'], 1)), td(n(u['period']['t_per_dwelling'], 1)))]
+        rows += [ui.tags.tr(td(str(y), class_='text-nowrap'), td(n(x['kg_per_person_year'])), td(n(x['t_upfront_per_dwelling'], 1)),
+                            td(n(x['t_per_dwelling'], 1))) for y, x in u['years'].items()]
+        per = ui.div(
+            ui.h6('Per person and per new dwelling'),
+            ui.div(ui.tags.table(head, *rows, class_='table table-sm w-auto'), class_='table-responsive'),
+            help_('Per person: the embodied carbon of new housing divided by New Zealand\'s population (Stats NZ '
+                  'median projection, as in the model), per year. Per new dwelling: divided by the dwellings built. '
+                  'Upfront is A1–A5 and soil carbon; all carbon adds the maintenance and replacement (B2/B4) of the '
+                  'dwellings built since 2026, so in a single year it is not one dwelling\'s footprint. The period '
+                  'row sums the years of the reporting window.'))
+        p = u['period']
+        refs = MR.reference_values()
+        ours = {'A1-A5': p['a1a5_kg_per_m2'], 'A4-A5': p['a4a5_kg_per_m2']}
+        items = []
+        for row in refs:
+            if row['value'] is None:
+                continue
+            ref = MR.per_m2_reference(row)
+            shown = (f'{tnum(row["value"], 1 if row["value"] < 10 else 0)} {row["unit"]}'
+                     + (f' (= {tnum(ref)} kg CO2e/m2 over {row["reference_period_yr"]} years)'
+                        if row['unit'].endswith('/yr') else ''))
+            items.append(ui.div(
+                ui.div(ui.strong(row['label']), f' ({row["stages"].replace("-", "–")})', title=row['source']),
+                ui.div(f'Reference: {shown} · This run, {v["years"]}: {n(ours[row["stages"]])} kg CO2e/m2'),
+                ui.div(row['basis'] + '. ' + row['scope_note'], class_='small text-muted'),
+                ui.div('Source: ' + row['source'], class_='small text-muted'),
+                class_='ref-item'))
+        ref = ui.div(
+            ui.h6('Beside reference values', class_='mt-3'),
+            *items,
+            help_('This run: the carbon of the stages named, summed over the reporting window, per m2 of floor area '
+                  'built (gross floor area of the case-study dwellings). Soil carbon and B2/B4 are left out, as in '
+                  'the reference values. The references differ in country, floor-area basis and items counted '
+                  '(under each reference), so the comparison is indicative only.'),
+            ui.p('The EU method (Commission Delegated Regulation (EU) 2026/52) sets no numeric limits yet; '
+                 'whole-life limits include B6 and C, which the model does not cover, so they are not compared.',
+                 class_='small text-muted'))
+        return ui.div(per, ref)
 
     @render.ui
     def settings_all():

@@ -238,3 +238,18 @@ The paper reports the level of exceedance over 2026–2050. It does not report a
 - **Not used up:** shown as "not before 2050".
 - **Reporting window:** the year does not depend on it, because it always compares with the 2026–2050 share.
 - **Consistency:** a run with LoE below 1 never uses its share up (e.g. the Theoretical Limit under AR: LoE 0.94).
+
+## D30. More results: per person, per new dwelling, reference values; no AR6 budget sensitivity
+
+A collapsed section at the bottom of Results. It reads the run's annual series over the reporting window (miletus/more_results.py) and changes no model number.
+
+- **Per person:** kg CO2e per person and year = Σ carbon / Σ population. Population = households × household size of the run, which equals the Stats NZ median projection the AESA budgets use (P_NZ).
+- **Per new dwelling:** t CO2e = Σ carbon / Σ dwellings built (in scope), shown for the upfront part (A1–A5 and soil carbon) and for all carbon. In a single year, all carbon also holds B2/B4 of the dwellings built since 2026, so only the upfront part reads as one dwelling's footprint.
+- **Per m²:** Σ (A1–A3 + A4–A5) / Σ floor area built, and Σ A4–A5 / Σ floor area. Soil carbon and B2/B4 are left out, as in the reference values. The floor area is the gross floor area of the case studies.
+- **Reference values:** packs/nz/reference_values.csv, listed with its SHA-256 in packs/nz/sources.csv. It sits outside packs/nz/data so that the data version of runs (record.data_sha256) does not change. Contents:
+  - LETI 2020 (band C) < 500 kg CO2e/m² and 2030 (band A) < 300, A1–A5, UK, GIA.
+  - Denmark BR18 A4–A5 limit 1.5 kg CO2e/m²/yr over 50 years = 75 kg CO2e/m².
+  - The EU note: Delegated Regulation (EU) 2026/52 sets no numeric limits, and whole-life limits include B6 and C, so they are not compared.
+  - Every row is marked "to verify against the primary text" by the author.
+  - The scope differences (country, GIA against GFA, items counted) are shown under each value.
+- **Budget sensitivity with IPCC AR6 WG1 SPM.2 budgets: not done.** The paper's budget chain does not start from a global remaining budget. It starts from a static annual safe operating space (6.81 × 10¹² kg CO2e/yr for 2 °C; Bjørn & Hauschild 2015), shared down by AR (Horup et al. 2025) and AtP (Hjalsted et al. 2021). Putting SPM.2 budgets through that chain would need a new conversion step that the paper does not have.

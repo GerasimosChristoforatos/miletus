@@ -164,6 +164,7 @@ defaults:
         .bslib-value-box { border: 1px solid #E0E0E0; box-shadow: none !important; }
         .used-up { font-size: 1.5rem; font-weight: 600; line-height: 1.25; }
         .used-up-key { font-size: 0.85rem; font-weight: 500; color: #595959; display: inline-block; min-width: 2.8rem; }
+        .ref-item { border-top: 1px solid #dee2e6; padding: 0.5rem 0; }
         .run-bar { position: sticky; top: 0; z-index: 1020; background: #FFFFFF; border-bottom: 1px solid #E0E0E0;
                     padding: 0.5rem 0; }
         .run-summary { font-size: 0.95rem; }
