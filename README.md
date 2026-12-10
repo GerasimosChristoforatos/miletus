@@ -128,7 +128,7 @@ Memory, measured with a clean install from `requirements.txt`:
 
 Settings to choose in the content settings:
 
-- **On a 1 GB plan**, set the environment variable `MILETUS_ONDEMAND_MC=off`. The page then says the full uncertainty run is not offered on that server. The precomputed uncertainty bands are still shown.
+- **On-demand uncertainty: on locally, off when deployed.** When you run Miletus on your own computer it is on (the default). On the hosted app (Posit Connect Cloud, 1 GB), set `MILETUS_ONDEMAND_MC=off`. The page then shows no button and no queue. The precomputed bands are still shown (published scenarios, every single lever, strategy and pathway at the named levels). For any other combination it says: "Uncertainty band not available for this combination. Published scenarios and single-lever settings have precomputed bands."
 - **With 3 GB or more**, leave it on. Only one uncertainty run goes at a time on the host, across all sessions and worker processes (`miletus/mc_queue.py`). Others wait in line, see their place and an estimate, and start by themselves.
 - **Max worker processes:** each worker process needs about 250 MB. With 4 GB, keep it at 4 or fewer, so that the one uncertainty run (about 2.3 GB) always fits beside them. The default is 10.
 - The queue keeps its files in the system temporary folder. To use another folder, set `MILETUS_QUEUE_DIR`.

@@ -81,8 +81,9 @@ ANALYTICS = os.environ.get('MILETUS_ANALYTICS', 'on').strip().lower() not in ('o
 GC_ENDPOINT = 'https://gerasimos.goatcounter.com/count'
 GC_SCRIPT = '//gc.zgo.at/count.js'
 ONDEMAND_MC = os.environ.get('MILETUS_ONDEMAND_MC', 'on').strip().lower() not in ('off', '0', 'false', 'no')
-ONDEMAND_OFF_TEXT = ('The full uncertainty run is not offered on this server (it needs about 2.5 GB of memory). '
-                     'Run Miletus on your own computer for it (README: Run the app).')
+# Hosted (MILETUS_ONDEMAND_MC=off): no button and no queue; where no precomputed band exists, this note.
+ONDEMAND_OFF_TEXT = ('Uncertainty band not available for this combination. Published scenarios and single-lever '
+                     'settings have precomputed bands.')
 MC_SESSION = {}         # session id -> dict(ticket, phase 'waiting' | 'running', progress (done, total)), this process
 MC_CANCEL = set()       # session ids whose uncertainty run is to stop: Cancel pressed, or the page closed or reloaded
 
@@ -1048,7 +1049,8 @@ def server(input, output, session):
         if src in ('none', 'precomputed_2050_only'):
             ok, why = MC.method_allows(res['cfg'])
             if ok and not ONDEMAND_MC:
-                items.append('No uncertainty band for this run. ' + ONDEMAND_OFF_TEXT)
+                if src == 'none':
+                    items.append(ONDEMAND_OFF_TEXT)
             else:
                 items.append('No uncertainty band yet for this run: you can compute one below (about '
                              f'{MC.estimated_seconds() / 60:.0f} min).' if ok else
@@ -1189,8 +1191,9 @@ def server(input, output, session):
         cfg = res['cfg']
         v = W.view(res['r'])
         note = help_('Precomputed uncertainty bands cover 2026–2050 and the acquired-rights and ability-to-pay '
-                     'budgets only. For a shorter reporting window, or the share of draws within your own budget, '
-                     'run the full uncertainty: it gives the window total of every draw.')
+                     'budgets only.' + (' For a shorter reporting window, or the share of draws within your own '
+                                        'budget, run the full uncertainty: it gives the window total of every draw.'
+                                        if ONDEMAND_MC else ''))
         if src not in ('none', 'precomputed_2050_only'):
             q = band['carbon_kt']
             return ui.div(ui.p(BAND_SOURCE_TEXT[src]),
@@ -1205,9 +1208,9 @@ def server(input, output, session):
                                 f'the carbon factors and the replacement path together; it cannot be run with the '
                                 f'same method when {why}.'))
         if not ONDEMAND_MC:
-            head = ('No precomputed band for this run.' if src == 'none' else
-                    'The precomputed band covers 2026–2050 (drawn on the annual chart).')
-            return ui.div(ui.p(head + ' ' + ONDEMAND_OFF_TEXT), note)
+            if src == 'none':
+                return ui.div(ui.p(ONDEMAND_OFF_TEXT), note)
+            return ui.div(ui.p('The precomputed band covers 2026–2050 (drawn on the annual chart).'), note)
         busy = mc_task.status() == 'running'
         if busy and mc_key() != MC.draws_key(cfg):
             return ui.div(ui.p('No uncertainty band for this run yet.'),
