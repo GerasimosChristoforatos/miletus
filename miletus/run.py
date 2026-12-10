@@ -301,8 +301,9 @@ def _menu():
 
 def menu_band(cfg: RunConfig, run_name: str):
     """The Monte Carlo menu band of a run (D20), or (None, None): the run must be in the menu (a single lever, a
-    strategy, a Pathway or TL, by 2030, 2035 or 2045) with every option the draws set at its default (the replacement
-    path, the completion rate and lag, the carbon factors, decarbonisation; mc.method_allows)."""
+    strategy, a Pathway or TL, by 2030, 2035 or 2045) or in the extended menu (D36, miletus/menu_ext.py: lever pairs,
+    within-strategy combinations, custom values 0.25/0.5/0.75, by 2035) with every option the draws set at its default
+    (the replacement path, the completion rate and lag, the carbon factors, decarbonisation; mc.method_allows)."""
     d = RunConfig()
     default = (cfg.replacement == d.replacement and cfg.completion_rate == d.completion_rate
                and cfg.completion_lag_months == d.completion_lag_months and cfg.multipliers_are_default()
@@ -312,8 +313,9 @@ def menu_band(cfg: RunConfig, run_name: str):
         return None, None
     key = run_name.replace('-', '_')
     rows = S[S['run'] == key]
-    if rows.empty:
-        return None, None
+    if rows.empty:                                  # the extended menu (D36): index, parts loaded when first needed
+        from miletus import menu_ext
+        return menu_ext.band(cfg)
     cols = ['mean', 'p5', 'p25', 'p50', 'p75', 'p95', 'probability_LoE_at_most_1']
     band = {r['quantity']: {c: (None if pd.isna(r[c]) else float(r[c])) for c in cols} for _, r in rows.iterrows()}
     return band, A[A['run'] == key].drop(columns='run').reset_index(drop=True)

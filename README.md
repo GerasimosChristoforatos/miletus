@@ -123,8 +123,9 @@ Memory, measured with a clean install from `requirements.txt`:
 
 | What | Memory (resident, per worker process) |
 |---|---|
-| The app started, no session (`MILETUS_ONDEMAND_MC=off`) | 0.23 GiB |
-| Peak: five sessions at once, each with a 10-lever run, the exact Shapley split (1,024 runs) and Compare with 3 runs | 0.25 GiB |
+| The app started, no session (`MILETUS_ONDEMAND_MC=off`) | 0.22 GiB |
+| Five sessions at once, each with a 10-lever run, the exact Shapley split (1,024 runs) and Compare with 3 runs | 0.24 GiB |
+| Peak: then five more sessions, each with a run of the extended menu (a pair, Avoid, Switch, two custom values), so that every file of the extended menu is loaded (about 26 MB of it) | 0.26 GiB |
 | The full uncertainty run on demand (5,000 draws, about 1 min) | about 2.3 GB, in a separate worker process that ends with the run |
 
 Settings to choose in the content settings:
