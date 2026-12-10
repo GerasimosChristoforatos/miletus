@@ -59,6 +59,11 @@ READY = {   # the published scenarios of the Model page: button id -> scenario k
 ALL_LEVERS = {'all_reference': 'reference', 'all_moderate': 'moderate', 'all_ambitious': 'ambitious', 'all_tl': 'tl'}
 
 # ---- full Monte Carlo on demand: one job at a time in this server process; others wait their turn ----
+# MILETUS_ONDEMAND_MC=off (a host with too little memory: the worker needs about 2.5 GB) does not offer the full
+# Monte Carlo; the page says so. The precomputed bands are shown either way.
+ONDEMAND_MC = os.environ.get('MILETUS_ONDEMAND_MC', 'on').strip().lower() not in ('off', '0', 'false', 'no')
+ONDEMAND_OFF_TEXT = ('The full uncertainty run is not offered on this server (it needs about 2.5 GB of memory). '
+                     'Run Miletus on your own computer for it (README: Run the app).')
 MC_LOCK = threading.Lock()
 MC_STATE = dict(running=None, progress=(0, 0), waiting=0)
 MC_STATE_LOCK = threading.Lock()
@@ -839,9 +844,12 @@ def server(input, output, session):
         _, _, src = band_of(res)
         if src in ('none', 'precomputed_2050_only'):
             ok, why = MC.method_allows(res['cfg'])
-            items.append('No uncertainty band yet for this run: you can compute one below (about '
-                         f'{MC.estimated_seconds() / 60:.0f} min).' if ok else
-                         f'Uncertainty band not available for this run: {why}.')
+            if ok and not ONDEMAND_MC:
+                items.append('No uncertainty band for this run. ' + ONDEMAND_OFF_TEXT)
+            else:
+                items.append('No uncertainty band yet for this run: you can compute one below (about '
+                             f'{MC.estimated_seconds() / 60:.0f} min).' if ok else
+                             f'Uncertainty band not available for this run: {why}.')
         if f['miletus_option_used']:
             items.append('Miletus option used: ' + '; '.join(f['miletus_options']) + '.')
         if r.setting == 'validated':
@@ -923,7 +931,7 @@ def server(input, output, session):
     @reactive.event(input.mc_go)
     def _mc_go():
         res = need()
-        if res is None:
+        if res is None or not ONDEMAND_MC:
             return
         if mc_task.status() == 'running':
             return
@@ -988,6 +996,10 @@ def server(input, output, session):
                           help_(f'The Monte Carlo varies population, dwelling size, the completion rate, '
                                 f'the carbon factors and the replacement path together; it cannot be run with the '
                                 f'same method when {why}.'))
+        if not ONDEMAND_MC:
+            head = ('No precomputed band for this run.' if src == 'none' else
+                    'The precomputed band covers 2026–2050 (drawn on the annual chart).')
+            return ui.div(ui.p(head + ' ' + ONDEMAND_OFF_TEXT), note)
         busy = mc_task.status() == 'running'
         if busy and mc_key() != MC.draws_key(cfg):
             return ui.div(ui.p('No uncertainty band for this run yet.'),

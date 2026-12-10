@@ -105,6 +105,35 @@ python3.11 -m venv .venv
 
 Then open http://localhost:8000 in your browser. Press Ctrl+C in the terminal to stop the app.
 
+## Deploy (Posit Connect Cloud)
+
+The app deploys from this GitHub repository as it is; nothing else needs to be added.
+
+- **Primary file:** `app/app.py`.
+- **Python:** 3.11 (the default in the Python version menu at deployment).
+- **Dependencies:** `requirements.txt` at the repository root; Connect Cloud reads it from there.
+
+Steps:
+
+1. Sign in at connect.posit.cloud and press **Publish**, then choose **Shiny**.
+2. Choose this repository and the branch `main`.
+3. Choose `app/app.py` as the primary file and Python 3.11, then press **Publish**.
+
+Memory, measured with a clean install from `requirements.txt`:
+
+| What | Peak memory |
+|---|---|
+| The app with normal use (any run, contributions, Compare) | about 250 MB per worker process |
+| The full uncertainty run on demand (5,000 draws, about 1 min) | about 2.3 GB, in a separate worker process that ends with the run |
+
+Settings to choose in the content settings:
+
+- **On a 1 GB plan**, set the environment variable `MILETUS_ONDEMAND_MC=off`. The page then says the full uncertainty run is not offered on that server. The precomputed uncertainty bands are still shown.
+- **With 3 GB or more**, leave it on. Each worker process runs one uncertainty run at a time and queues the others.
+- **Max worker processes:** set it to the number of uncertainty runs the memory allows at once (about 2.5 GB each, plus about 250 MB per worker). The default is 10.
+
+The app shows no Python error text to users. Errors go to the server log.
+
 ## Run the tests
 
 Python 3.11 with the pinned versions:

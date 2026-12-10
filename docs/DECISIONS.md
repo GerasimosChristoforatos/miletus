@@ -209,3 +209,23 @@ before this change name the old repository; GitHub redirects the old address to 
    no material split of L8 is assumed.
 4. D23: no uncertainty band for absorption timings other than by 2035 (the Monte Carlo setup and saved Reference draws
    are built with 2035); a rebuild per timing is not done.
+
+## D28. The on-demand uncertainty run in a worker process; a switch for small hosts
+
+Measured with a clean install from `requirements.txt`:
+
+- Normal use peaks at about 250 MB.
+- The full Monte Carlo on demand peaks at about 2.3 GB. Almost all of it is the paper's carbon-factor bootstrap (`pathways_mc.bootstrap_factors`): the event kernels are 4,000 replicates by case by year by year, 1.14 GB as float64.
+
+The paper code stays as it is. Storing the kernels at lower precision would change the numbers.
+
+Instead:
+
+1. The job runs `mc.band` unchanged in a separate worker process (`miletus/mc_job.py`).
+   - The memory goes back to the system when the job ends.
+   - If the host has too little memory, only the worker is stopped. The app and all other sessions continue, and the user gets a plain message.
+   - The worker's results were checked bit-identical to `mc.band` in the app process: the summary, the annual series and every window's draws, for the 2035 window.
+2. `mc.n_draws` counts the saved draws from the draws file. Before, it built the whole setup, so the app process grew to 2.3 GB just by showing the button.
+3. `MILETUS_ONDEMAND_MC=off` turns the full Monte Carlo off on hosts with less than about 2.5 GB.
+   - The page then says plainly that it is not offered on that server.
+   - No other value takes its place. The precomputed bands are shown as before.
