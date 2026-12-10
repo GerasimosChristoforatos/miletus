@@ -139,6 +139,10 @@ Settings to choose in the content settings:
 
 The app shows no Python error text to users. Errors go to the server log.
 
+### Approximate uncertainty bands (tested, not shown)
+
+Runs without an exact band could take a band scaled from the nearest exact one (D35). The method, the validation set and the decision rule were fixed before validation; the validation on GitHub Actions (`scripts/validate_approx_bands.py`, `.github/workflows/approx-bands.yml`, the full 5 000-draw Monte Carlo) failed the rule in every sub-case, so the app shows no approximate band. The results are in `precomputed/nz/validation/VALIDATION.md`.
+
 ### Static fallback page
 
 `docs/fallback/index.qmd` is a one-page summary for when the hosted app is paused: the four published scenarios (key numbers and two figures), what Miletus does, and how to cite it. Every number comes from the model's locked outputs: `scripts/build_fallback.py` checks their SHA-256 and refuses to write anything if one differs.
