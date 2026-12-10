@@ -55,7 +55,7 @@ def test_about_texts():
         'The authors acknowledge funding from two sources: the New Zealand Ministry of Business, Innovation and '
         'Employment, under the Āmiomio Aotearoa project – Circular Economy for the Wellbeing of New Zealand hosted by '
         'The University of Waikato (UOWX 2004), and the Building Research Levy.')
-    assert T.LICENCE == 'Code: MIT licence. Data and outputs: CC BY 4.0.'
+    assert T.LICENCE == "Code: MIT. Miletus's own outputs and derived data: CC BY 4.0. Third-party input data keep their original licences (listed in docs/MODEL_MAP.md)."
     assert 'Christoforatos & Pickering (in preparation)' in T.BASED_ON and 'under review' not in T.BASED_ON
     assert [u for _, u in T.ABOUT_LINKS][:2] == ['https://github.com/GerasimosChristoforatos/miletus',
                                                  'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz']

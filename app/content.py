@@ -253,7 +253,8 @@ def changelog():
 
 REFERENCES_NOTE = ('The sources of the lever levels, numbered in order of first appearance (L1 to L10); the same number '
                    'marks the same source on every page. Entries as in the model’s reference list (version 5.0.0).')
-LICENCE = 'Code: MIT licence. Data and outputs: CC BY 4.0.'
+LICENCE = ('Code: MIT. Miletus\'s own outputs and derived data: CC BY 4.0. Third-party input data keep their original '
+           'licences (listed in docs/MODEL_MAP.md).')
 ACKNOWLEDGEMENTS = ('The authors acknowledge funding from two sources: the New Zealand Ministry of Business, Innovation '
                     'and Employment, under the Āmiomio Aotearoa project – Circular Economy for the Wellbeing of New '
                     'Zealand hosted by The University of Waikato (UOWX 2004), and the Building Research Levy.')

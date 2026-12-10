@@ -212,5 +212,9 @@ is published. Its DOI will be added here.
 
 ## Licence
 
-Code: MIT (`LICENSE`; the paper code keeps its own MIT notice in `miletus/core/LICENSE`). Data: see
-`packs/nz/LICENSE-DATA` and `packs/nz/sources.csv`.
+Code: MIT. Miletus's own outputs and derived data: CC BY 4.0. Third-party input data keep their original licences (listed in docs/MODEL_MAP.md).
+
+* `LICENSE`: MIT. The model code in `miletus/core/` keeps its own MIT notice (`miletus/core/LICENSE`).
+* `LICENSE-DATA`: CC BY 4.0 for Miletus's own outputs and derived data (what it covers is listed there).
+* Files copied unchanged from the model keep the model's data licence (`packs/nz/LICENSE-DATA`,
+  `precomputed/nz/LICENSE-DATA`). Third-party input data, file by file: `packs/nz/sources.csv`.

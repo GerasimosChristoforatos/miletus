@@ -48,4 +48,4 @@ Christoforatos & Pickering (in preparation).
 Cite Miletus: Christoforatos, G., & Pickering, K. (2026). *Miletus NZ* (version 1.0.0) [Software].
 <https://github.com/GerasimosChristoforatos/miletus> (see CITATION.cff).
 
-*Code: MIT licence. Data and outputs: CC BY 4.0.*
+*Code: MIT. Miletus's own outputs and derived data: CC BY 4.0. Third-party input data keep their original licences (listed in docs/MODEL_MAP.md).*

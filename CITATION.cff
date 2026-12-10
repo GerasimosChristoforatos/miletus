@@ -12,7 +12,8 @@ abstract: >-
   to 2050, and how ten policy levers (Avoid, Switch, Improve) can bring it within a fair-share carbon budget.
   It runs the published model housing-carbon-pathways-nz (version 5.0.0) unchanged, reproduces its four published
   scenarios exactly, and marks every setting outside the published analysis as exploratory.
-  It is free to use, its code is open under the MIT licence and its data and outputs under CC BY 4.0.
+  It is free to use; its code is open under the MIT licence, its own outputs and derived data under CC BY 4.0, and
+  third-party input data keep their original licences.
   The authors acknowledge funding from two sources: the New Zealand Ministry of Business, Innovation and Employment,
   under the Āmiomio Aotearoa project – Circular Economy for the Wellbeing of New Zealand hosted by The University of
   Waikato (UOWX 2004), and the Building Research Levy.
