@@ -2,6 +2,14 @@
 
 A release that changes any published or computed result is marked **Results change**. Such a release always raises the version, and the version is stated in every run record.
 
+## 1.1.0 (2026-12-10)
+
+1.1.0: exact uncertainty bands for lever pairs, within-strategy combinations and halfway slider values; sole-author citation for Miletus.
+
+- **Uncertainty:** exact Monte Carlo bands (the published method, 5 000 draws) also for every pair of levers and every combination within a strategy group (Avoid L1–L5, Switch L6–L8, Improve L9–L10) at moderate, ambitious or TL, and for each lever at a custom value of 0.25, 0.5 or 0.75, the others at Reference, by 2035 (decision D36). No published number changes.
+- **Usage counts:** each run counts its lever levels and adoption timing anonymously (no other setting), so the combinations people run most can get exact bands next.
+- **Citation:** Miletus NZ is cited with one author, in the same form as the model.
+
 ## 1.0.0 (2026-12-10)
 
 First public release.
