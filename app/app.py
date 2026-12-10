@@ -82,6 +82,12 @@ GC_ENDPOINT = 'https://gerasimos.goatcounter.com/count'
 GC_SCRIPT = '//gc.zgo.at/count.js'
 # Pause after this many minutes without input (closes the session, so an idle page keeps no server awake); 0: never.
 IDLE_MINUTES = float(os.environ.get('MILETUS_IDLE_MINUTES', '3'))
+# Reference values in More results (packs/nz/reference_values.csv): hidden until their primary sources are verified;
+# MILETUS_REFERENCE_VALUES=on shows them (CHANGELOG backlog).
+REFERENCE_VALUES = MR.reference_values_shown()
+REFERENCE_CAVEAT = ('Indicative only. Miletus counts the building items covered by its case-study LCAs and reports per '
+                    'm² of gross floor area; LETI targets use gross internal area and include fittings and services. '
+                    'Lower values here mainly reflect narrower scope, not better performance.')
 ONDEMAND_MC = os.environ.get('MILETUS_ONDEMAND_MC', 'on').strip().lower() not in ('off', '0', 'false', 'no')
 # Hosted (MILETUS_ONDEMAND_MC=off): no button and no queue; where no precomputed band exists, this note.
 ONDEMAND_OFF_TEXT = ('Uncertainty band not available for this combination. Published scenarios and single-lever '
@@ -1440,6 +1446,8 @@ def server(input, output, session):
                   'Upfront is A1–A5 and soil carbon; all carbon adds the maintenance and replacement (B2/B4) of the '
                   'dwellings built since 2026, so in a single year it is not one dwelling\'s footprint. The period '
                   'row sums the years of the reporting window.'))
+        if not REFERENCE_VALUES:
+            return ui.div(per)
         p = u['period']
         refs = MR.reference_values()
         ours = {'A1-A5': p['a1a5_kg_per_m2'], 'A4-A5': p['a4a5_kg_per_m2']}
@@ -1460,6 +1468,7 @@ def server(input, output, session):
         ref = ui.div(
             ui.h6('Beside reference values', class_='mt-3'),
             *items,
+            ui.p(REFERENCE_CAVEAT, class_='small fw-semibold'),
             help_('This run: the carbon of the stages named, summed over the reporting window, per m2 of floor area '
                   'built (gross floor area of the case-study dwellings). Soil carbon and B2/B4 are left out, as in '
                   'the reference values. The references differ in country, floor-area basis and items counted '

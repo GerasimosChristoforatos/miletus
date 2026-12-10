@@ -135,6 +135,7 @@ Settings to choose in the content settings:
 - The queue keeps its files in the system temporary folder. To use another folder, set `MILETUS_QUEUE_DIR`.
 - **Visit counts:** the app counts anonymous visits and feature use with GoatCounter (site `gerasimos`; no cookies, no personal data; see About, Privacy). To turn this off, for example on a fork or a test server, set `MILETUS_ANALYTICS=off`. Visits from localhost are never counted.
 - **Pause when idle:** after 3 minutes without input the page closes its session and shows "Paused to save resources — click to continue". With no session open, Posit stops the app after its idle timeout (5 s), so an open but unused tab costs no awake time. The same overlay replaces the grey screen when the server closes the connection (timeout, redeploy). A click reloads the page: the page address always holds the current settings, in the share-link encoding. Saved runs for Compare live in the session and are not restored; the overlay says so. Set `MILETUS_IDLE_MINUTES` to change the 3 minutes; 0 turns the pause off.
+- **Reference values** (More results) are hidden until their primary sources are verified (CHANGELOG backlog). `MILETUS_REFERENCE_VALUES=on` shows them, with a note that the comparison is indicative only.
 
 The app shows no Python error text to users. Errors go to the server log.
 

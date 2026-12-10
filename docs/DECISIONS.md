@@ -289,3 +289,7 @@ The paper's own population uncertainty is in its Monte Carlo (boundaries.py also
   - **Idle:** after 3 minutes without input (`MILETUS_IDLE_MINUTES`), the page closes its session and shows a light overlay. The pause is skipped while an uncertainty run is going on.
   - **Lost connection:** when the server closes the connection, the same overlay replaces Shiny's grey screen.
   - **Resume:** a click reloads and restores the settings, and the run is redone. Saved runs are not restored; the overlay says so.
+
+## D34. Reference values hidden for this release
+
+The reference values of D30 (LETI, Danish BR18) are hidden from More results until their primary sources are verified. `MILETUS_REFERENCE_VALUES=on` shows them; the default is off. packs/nz/reference_values.csv and the display code are kept. When shown, a note says the comparison is indicative only: the scope (items counted, gross floor area against gross internal area, fittings and services) is narrower, so lower values mainly reflect that, not better performance. CHANGELOG.md lists the verification in its backlog.
