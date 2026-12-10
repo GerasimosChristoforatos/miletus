@@ -139,7 +139,7 @@ def menu_shapley(cfg: RunConfig):
     d = RunConfig()
     if not (cfg.replacement == d.replacement and cfg.completion_rate == d.completion_rate
             and cfg.completion_lag_months == d.completion_lag_months and cfg.multipliers_are_default()
-            and cfg.decarbonisation):
+            and cfg.decarbonisation and cfg.absorption_is_default()):
         return None
     df = _shapley_menu()
     if df is None:

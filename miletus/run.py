@@ -81,6 +81,10 @@ def projection_settings(cfg: RunConfig, for_ar_base=False):
         s['COMPLETION_LAG_MONTHS'] = int(cfg.completion_lag_months)
     if not cfg.decarbonisation and not for_ar_base:
         s.update(PW_FROZEN)
+    if not cfg.absorption_is_default() and not for_ar_base:
+        # D23: the paper's own setting (Sensitivity.py '2026 overbuild' rows); the AR base is built from past
+        # building only (boundaries: 'future building only' for these rows), so it never enters for_ar_base
+        s['OVERBUILD_ABSORPTION_END'] = cfg.absorption_end()
     return s
 
 
@@ -297,7 +301,7 @@ def menu_band(cfg: RunConfig, run_name: str):
     d = RunConfig()
     default = (cfg.replacement == d.replacement and cfg.completion_rate == d.completion_rate
                and cfg.completion_lag_months == d.completion_lag_months and cfg.multipliers_are_default()
-               and cfg.decarbonisation)
+               and cfg.decarbonisation and cfg.absorption_is_default())
     S, A = _menu()
     if not default or S is None:
         return None, None

@@ -19,6 +19,10 @@ TYPOLOGIES = ('Detached', 'Townhouses', 'Apartments')
 STAGES = ('A1-A3', 'A4-A5', 'B2,B4')
 NAMED_RAMPS = ('by2030', 'by2035', 'by2045')
 RAMP_END_MIN, RAMP_END_MAX = 2028, 2050
+# overbuild absorption (D23): the model's logistic rule absorbs the 2026 surplus by 2035; the paper's sensitivity
+# evaluated by 2030, by 2045 and never (Sensitivity.py, '2026 overbuild' rows); other end years are Miletus options
+NAMED_ABSORPTION = ('by2030', 'by2035', 'by2045', 'never')
+ABSORPTION_END_MIN, ABSORPTION_END_MAX = 2028, 2045
 # allowed ranges (Step 1 proposal, see the Step 1 report: decisions needed)
 COMPLETION_RATE_MIN, COMPLETION_RATE_MAX = 0.85, 1.0
 COMPLETION_LAG_MIN, COMPLETION_LAG_MAX = 0, 24
@@ -93,6 +97,12 @@ class RunConfig(BaseModel):
     ramp: Union[Literal['by2030', 'by2035', 'by2045'], int] = Field(
         'by2035', description='When the levers reach full strength. by2035 is the paper default (RECC). A year '
                               f'{RAMP_END_MIN}-{RAMP_END_MAX} gives the same S-curve ending that year.')
+    overbuild_absorption: Union[Literal['by2030', 'by2035', 'by2045', 'never'], int] = Field(
+        'by2035', description='When the dwellings built in 2026 beyond demand (the overbuild surplus, fixed by the stock '
+                              'data) are taken up. by2035 is the model rule (logistic, D23); by2030, by2045 and never '
+                              'are the published sensitivity cases. never: the surplus stays vacant and new building is '
+                              f'not reduced. A year {ABSORPTION_END_MIN}-{ABSORPTION_END_MAX} gives the same logistic '
+                              'curve ending that year (a Miletus option).')
     # ---- option 3: carbon factors --------------------------------------------------------------
     factor_multipliers: Dict[Literal['Detached', 'Townhouses', 'Apartments'], FactorMultipliers] = Field(
         default_factory=dict,
@@ -123,6 +133,16 @@ class RunConfig(BaseModel):
             raise ValueError('ramp must be by2030, by2035, by2045 or a year')
         if isinstance(v, int) and not RAMP_END_MIN <= v <= RAMP_END_MAX:
             raise ValueError(f'ramp end year must be between {RAMP_END_MIN} and {RAMP_END_MAX}, got {v}')
+        return v
+
+    @field_validator('overbuild_absorption', mode='before')
+    @classmethod
+    def _absorption(cls, v):
+        if isinstance(v, bool):
+            raise ValueError('overbuild_absorption must be by2030, by2035, by2045, never or a year')
+        if isinstance(v, int) and not ABSORPTION_END_MIN <= v <= ABSORPTION_END_MAX:
+            raise ValueError(f'overbuild absorption end year must be between {ABSORPTION_END_MIN} and '
+                             f'{ABSORPTION_END_MAX}, got {v}')
         return v
 
     @field_validator('levers', mode='before')
@@ -178,6 +198,19 @@ class RunConfig(BaseModel):
         """The paper's ramp name (None for the adopted by2035), or 'byYYYY' for a custom end year."""
         r = self.ramp if isinstance(self.ramp, str) else f'by{self.ramp}'
         return None if r == 'by2035' else r
+
+    def absorption_end(self):
+        """projection.OVERBUILD_ABSORPTION_END of the run: the end year, or None (never absorbed)."""
+        a = self.overbuild_absorption
+        return None if a == 'never' else (a if isinstance(a, int) else int(a[2:]))
+
+    def absorption_is_default(self):
+        return self.absorption_end() == 2035
+
+    def absorption_name(self):
+        """'by2030', 'by2045', 'never', 'byYYYY' (a Miletus end year), or None for the model rule (by 2035)."""
+        e = self.absorption_end()
+        return None if e == 2035 else ('never' if e is None else f'by{e}')
 
     def constant_rate(self):
         """The constant rate as a fraction per year: the decimal entered (in %) divided by 100 in decimal arithmetic,

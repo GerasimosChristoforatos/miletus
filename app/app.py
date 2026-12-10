@@ -33,7 +33,7 @@ from miletus import mc as MC                                    # noqa: E402
 from miletus import record as REC                               # noqa: E402
 from miletus import share as SH                                 # noqa: E402
 from miletus import views as V                                  # noqa: E402
-from miletus.config import (BLEND_LEVERS, COMPLETION_LAG_MAX, COMPLETION_LAG_MIN, COMPLETION_RATE_MAX, COMPLETION_RATE_MIN,  # noqa: E402
+from miletus.config import (ABSORPTION_END_MAX, ABSORPTION_END_MIN, BLEND_LEVERS, COMPLETION_LAG_MAX, COMPLETION_LAG_MIN, COMPLETION_RATE_MAX, COMPLETION_RATE_MIN,  # noqa: E402
                             CONST_RATE_MAX_PCT, CONST_RATE_MIN_PCT, LEVERS, MULTIPLIER_MAX, MULTIPLIER_MIN,
                             RAMP_END_MAX, RAMP_END_MIN, STAGES, TYPOLOGIES, RunConfig)
 from miletus.run import run                                     # noqa: E402
@@ -260,6 +260,14 @@ page_model = ui.nav_panel(
                                                    DEF['const_rate'])),
                 help_(T.neutral(DESC['replacement'])), help_(T.neutral(DESC['constant_rate_pct']))),
             ui.accordion_panel(
+                'Housing stock',
+                ui.input_radio_buttons('absorb_choice', 'The 2026 overbuild surplus is taken up',
+                                       M.ABSORPTION_CHOICES, selected=DEF['absorb_choice']),
+                ui.panel_conditional("input.absorb_choice === 'year'",
+                                     ui.input_numeric('absorb_year', 'Year', DEF['absorb_year'],
+                                                      min=ABSORPTION_END_MIN, max=ABSORPTION_END_MAX, step=1)),
+                help_(T.neutral(DESC['overbuild_absorption'])), help_(T.ABSORPTION_HELP)),
+            ui.accordion_panel(
                 'Construction',
                 ui.input_numeric('completion_rate', 'Completion rate (share of consented floor area built)',
                                  DEF['completion_rate'], min=COMPLETION_RATE_MIN, max=COMPLETION_RATE_MAX,
@@ -410,6 +418,8 @@ def server(input, output, session):
         ui.update_radio_buttons('ramp_choice', selected=vals['ramp_choice'])
         ui.update_numeric('ramp_year', value=vals['ramp_year'])
         ui.update_switch('decarbonisation', value=vals['decarbonisation'])
+        ui.update_radio_buttons('absorb_choice', selected=vals['absorb_choice'])
+        ui.update_numeric('absorb_year', value=vals['absorb_year'])
         ui.update_radio_buttons('budget', selected=vals['budget'])
         for t in TYPOLOGIES:
             for s in STAGES:

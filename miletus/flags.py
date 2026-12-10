@@ -23,9 +23,14 @@ from miletus.config import NAMED_RAMPS, TYPOLOGIES, RunConfig
 PAPER_COMPLETION_RATE = (0.93, 0.96)
 PAPER_COMPLETION_LAG = (0, 19)
 PAPER_RAMP_END = (2030, 2045)
+PAPER_ABSORPTION_END = (2030, 2045)       # by 2030 / by 2035 / by 2045, plus never (Sensitivity.py)
 # runs with a precomputed Monte Carlo band (precomputed/<pack>/data): the Reference (montecarlo/summary_REF.csv)
 # and the pathway Monte Carlo (pathways/montecarlo_summary.csv: the Moderate and Ambitious Pathways and TL)
 MC_BAND_RUNS = ('REF', 'pathway-moderate', 'pathway-ambitious', 'TL')
+# overbuild absorption timings the paper evaluated besides its rule (by 2035): sensitivity/reference_carbon.csv rows
+# of Sensitivity.py, on the Reference without levers (D23)
+PUBLISHED_ABSORPTION = {'by2030': 'Overbuild absorbed by 2030', 'by2045': 'Overbuild absorbed by 2045',
+                        'never': 'Overbuild never absorbed'}
 
 
 @functools.lru_cache(maxsize=1)
@@ -68,6 +73,11 @@ def outside_paper_range(cfg: RunConfig):
     if isinstance(cfg.ramp, int) and not PAPER_RAMP_END[0] <= cfg.ramp <= PAPER_RAMP_END[1]:
         out.append(dict(option='ramp', value=cfg.ramp,
                         tested=f'full strength by {PAPER_RAMP_END[0]}-{PAPER_RAMP_END[1]} (by2030, by2035, by2045)'))
+    e = cfg.absorption_end()
+    if e is not None and not PAPER_ABSORPTION_END[0] <= e <= PAPER_ABSORPTION_END[1]:
+        out.append(dict(option='overbuild_absorption', value=e,
+                        tested=f'absorbed by {PAPER_ABSORPTION_END[0]}-{PAPER_ABSORPTION_END[1]} (by2030, by2035, '
+                               'by2045) or never'))
     span = paper_multiplier_span()
     for t, m in cfg.factor_multipliers.items():
         lo, hi = span[t]
@@ -96,6 +106,9 @@ def miletus_options(cfg: RunConfig):
             out.append(f'stage-specific carbon-factor multipliers for {t} (the paper scales all stages together, D8)')
     if not cfg.decarbonisation and cfg.lever_levels():
         out.append('decarbonisation off combined with levers (the paper ran frozen technology without levers, S1-1)')
+    an = cfg.absorption_name()
+    if an is not None and an not in ('by2030', 'by2045', 'never'):
+        out.append(f'overbuild absorbed {an[:2]} {an[2:]} (the model\'s logistic rule with another end year, D23)')
     return out
 
 
@@ -105,7 +118,7 @@ def mc_band_run(cfg: RunConfig, run_label: str):
     d = RunConfig()
     other_default = (cfg.replacement == d.replacement and cfg.completion_rate == d.completion_rate
                      and cfg.completion_lag_months == d.completion_lag_months and cfg.ramp_name() is None
-                     and cfg.multipliers_are_default() and cfg.decarbonisation)
+                     and cfg.multipliers_are_default() and cfg.decarbonisation and cfg.absorption_is_default())
     return run_label if other_default and run_label in MC_BAND_RUNS else None
 
 
@@ -161,7 +174,11 @@ def setting(cfg: RunConfig, run_label: str):
     why += [f'Miletus option: {x}' for x in miletus_options(cfg)]
     other_default = (cfg.completion_rate == d.completion_rate and cfg.completion_lag_months == d.completion_lag_months
                      and cfg.multipliers_are_default() and cfg.decarbonisation and cfg.replacement != 'CONST')
-    published = (run_label, cfg.replacement) in published_runs()
+    if cfg.absorption_is_default():
+        published = (run_label, cfg.replacement) in published_runs()
+    else:   # D23: the paper evaluated the other absorption timings on the Reference only (sensitivity rows)
+        published = (cfg.absorption_name() in PUBLISHED_ABSORPTION and cfg.replacement == 'REF'
+                     and not cfg.lever_levels())
     if not why and not (published and other_default):
         why.append('a combination of settings not in the published analysis')
     return ('validated', []) if not why else ('exploratory', why)

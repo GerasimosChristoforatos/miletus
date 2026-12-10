@@ -64,6 +64,9 @@ def method_allows(cfg: RunConfig):
         why.append('carbon-factor multipliers are set (the draws bootstrap the carbon factors from the case studies)')
     if not cfg.decarbonisation:
         why.append('decarbonisation is off (the carbon-factor draws include the decarbonisation paths)')
+    if not cfg.absorption_is_default():
+        why.append('the overbuild absorption is set (the Monte Carlo setup and the saved Reference draws it is '
+                   'checked against were built with absorption by 2035)')
     return (not why), '; '.join(why)
 
 

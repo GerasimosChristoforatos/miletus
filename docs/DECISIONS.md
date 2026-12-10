@@ -111,3 +111,24 @@ Table 1's "IEA 2022" names two entries of the list (both cited for L10 at TL; bo
 "City of Oslo 2025" while its content (85 % of municipal site work) and Table 1's Sources column are the City of Oslo
 Climate Agency (2025) report, which is used; the census entry of the list names L2 only, and is also used for the
 census basis of L1 at TL ("censuses 2013–2023").
+
+## D23. Overbuild absorption as an option
+
+The surplus of 2024–2026 building over household demand (the starting surplus F1 and the 2026 market excess, both
+fixed by the stock and consent data) is unchanged; only when it is taken up becomes an option
+(`RunConfig.overbuild_absorption`). It sets the model's own setting `projection.OVERBUILD_ABSORPTION_END` and nothing
+else: by2035 (default) is the model rule (logistic, the RECC adoption window); by2030, by2045 and never are the timings
+the model's sensitivity analysis already evaluated (Sensitivity.py, the "2026 overbuild" rows; never = the surplus
+stays vacant and new building is not reduced, `OVERBUILD_ABSORPTION_END = None` with the model's constant absorption
+share 0); a year 2028–2045 gives the same logistic curve ending that year (a Miletus option). Checks
+(tests/test_absorption.py): the default is the Reference bit for bit; each evaluated timing reproduces its published
+sensitivity carbon exactly (the projection totals `Sensitivity.totals`, as the published table is computed; the
+pathway-layer headline sums the same carbon by year rather than by typology and agrees to 1e-12, by 2045 differs by
+one unit in the last place). The AR and AtP budgets do not change (the AR base is built from past building only;
+boundaries.py marks these rows "future building only"); the option is left out of the AR-base settings. Labels:
+validated for by2030, by2045 and never on the Reference without levers and with every other option at its default (the
+only runs the model published with them); exploratory with levers, another scenario or another year; years 2028–2029
+are outside the tested range. The Monte Carlo is refused with a reason: its setup (`MonteCarlo.build_setup`) reads the
+absorption setting once, and every draw's Reference is checked against the saved draws, which were built with 2035;
+supporting other timings would need a new setup and new reference draws (a decision, not done). Precomputed bands and
+Shapley splits are used only with the default.

@@ -233,6 +233,12 @@ LEVERS_HELP = ('Set each lever to a named level, or to Custom: a share of the wa
 # ---------------------------------------------------------------- material chart ----
 # The lever layer carries no material split (views.material_annual), so the chart exists only for runs without levers
 # and without carbon-factor changes.
+ABSORPTION_HELP = ('The size of the surplus is fixed by the stock and consent data (dwellings built beyond household '
+                   'demand in 2024–2026); this option only sets when it is taken up. Each surplus dwelling taken up is '
+                   'one new dwelling not built. The carbon budgets do not change (they are built from past building '
+                   'only). A run with another timing than 2035 has no uncertainty band: the Monte Carlo was set up '
+                   'with the 2035 rule. By 2030, by 2045 and never were published for the Reference without levers '
+                   'only; with levers or another year the run is exploratory.')
 MATERIAL_UNAVAILABLE = ('Material breakdown is available for runs without levers or carbon-factor changes. For other '
                         'runs, see carbon by life-cycle stage.')
 

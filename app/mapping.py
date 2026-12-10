@@ -15,6 +15,10 @@ REPLACEMENT_CHOICES = {'LOW': 'Low', 'REF': 'Reference', 'HIGH': 'High',
                        'CONST': 'Constant rate (Miletus option)'}
 RAMP_CHOICES = {'by2030': 'By 2030', 'by2035': 'By 2035 (default)', 'by2045': 'By 2045',
                 'year': 'Another year'}
+ABSORPTION_CHOICES = {'by2035': 'By 2035 (model rule, default)', 'by2030': 'By 2030 (published sensitivity)',
+                      'by2045': 'By 2045 (published sensitivity)',
+                      'never': 'Never: the surplus stays vacant, new building is not reduced (published sensitivity)',
+                      'year': 'Another year (Miletus option)'}
 BUDGET_CHOICES = {'AR': 'Acquired rights (AR)', 'AtP': 'Ability to pay (AtP)'}
 
 
@@ -39,6 +43,8 @@ INPUTS = {
     'ramp_choice': 'ramp',
     'ramp_year': 'ramp',
     'decarbonisation': 'decarbonisation',
+    'absorb_choice': 'overbuild_absorption',
+    'absorb_year': 'overbuild_absorption',
     **{mult_id(t, s): 'factor_multipliers' for t in TYPOLOGIES for s in STAGES},
     'budget': 'budget',
 }
@@ -124,6 +130,8 @@ def config_from_inputs(inp: dict, lam_override: dict | None = None) -> dict:
     if inp['replacement'] == 'CONST':
         cfg['constant_rate_pct'] = str(inp['const_rate']).strip()     # as text: kept as the decimal entered (D15)
     cfg['ramp'] = int(inp['ramp_year']) if inp['ramp_choice'] == 'year' else inp['ramp_choice']
+    cfg['overbuild_absorption'] = (int(inp['absorb_year']) if inp['absorb_choice'] == 'year'
+                                   else inp['absorb_choice'])
     mult = {}
     for t in TYPOLOGIES:
         m = {s: float(inp[mult_id(t, s)]) for s in STAGES}
@@ -143,7 +151,8 @@ def defaults() -> dict:
     out.update({f'nat_{L}': None for L in LN.ONE_NUMBER})
     out.update(replacement=d.replacement, const_rate='0.1', completion_rate=d.completion_rate,
                completion_lag_months=d.completion_lag_months, ramp_choice=d.ramp, ramp_year=2040,
-               decarbonisation=d.decarbonisation, budget=d.budget)
+               decarbonisation=d.decarbonisation, budget=d.budget, absorb_choice=d.overbuild_absorption,
+               absorb_year=2040)
     out.update({mult_id(t, s): 1.0 for t in TYPOLOGIES for s in STAGES})
     return out
 
@@ -179,6 +188,13 @@ def inputs_from_config(cfg: RunConfig):
         out['ramp_year'] = int(cfg.ramp if isinstance(cfg.ramp, int) else str(cfg.ramp)[2:])
     else:
         out['ramp_choice'] = cfg.ramp
+    a = cfg.overbuild_absorption
+    if isinstance(a, int) and f'by{a}' in ABSORPTION_CHOICES:
+        out['absorb_choice'] = f'by{a}'
+    elif isinstance(a, int):
+        out['absorb_choice'], out['absorb_year'] = 'year', a
+    else:
+        out['absorb_choice'] = a
     for t, m in (cfg.factor_multipliers or {}).items():
         d = m.model_dump(by_alias=True) if hasattr(m, 'model_dump') else dict(m)
         for s in STAGES:
