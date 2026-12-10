@@ -25,6 +25,7 @@ from shiny import App, reactive, render, ui                     # noqa: E402
 
 import charts as CH                                             # noqa: E402
 import content as T                                             # noqa: E402
+from schema import tnum                                         # noqa: E402
 import mapping as M                                             # noqa: E402
 import schema as S                                              # noqa: E402
 from miletus import contributions as C                         # noqa: E402
@@ -50,10 +51,12 @@ STRATEGY_LABEL = {'S1': 'Avoid (L1–L5)', 'S2': 'Switch (L6–L8)', 'S3': 'Impr
 LEVEL_NAMES = {'reference': 'Reference', 'moderate': 'Moderate', 'ambitious': 'Ambitious', 'tl': 'TL'}
 MAX_SAVED = 4
 BAND_SOURCE_TEXT = {
-    'paper': 'Uncertainty: the published Monte Carlo (5,000 draws).',
-    'miletus_precomputed': 'Uncertainty: computed by Miletus with the published method (5,000 draws, precomputed).',
-    'on_demand': 'Uncertainty: computed by Miletus with the published method (5,000 draws, in this session).',
+    'paper': 'Uncertainty: the published Monte Carlo (5\u202f000 draws).',
+    'miletus_precomputed': 'Uncertainty: computed by Miletus with the published method (5\u202f000 draws, precomputed).',
+    'on_demand': 'Uncertainty: computed by Miletus with the published method (5\u202f000 draws, in this session).',
 }
+PLAY_ICON = ui.HTML('<svg class="icon-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" '
+                    'focusable="false"><path d="M2 1.2v9.6L10.4 6z" fill="currentColor"/></svg>')
 READY = {   # the published scenarios of the Model page: button id -> scenario key (content.SCENARIOS)
     'p_ref': 'reference', 'p_mod': 'moderate', 'p_amb': 'ambitious', 'p_tl': 'tl'}
 ALL_LEVERS = {'all_reference': 'reference', 'all_moderate': 'moderate', 'all_ambitious': 'ambitious', 'all_tl': 'tl'}
@@ -167,8 +170,8 @@ def fmt(name, v):
     if u == 'ratio':
         return f'{v:.2f}'
     if abs(v) >= 100:
-        return f'{v:,.0f}'
-    return f'{v:,.2f}'
+        return f'{tnum(v)}'
+    return f'{tnum(v, 2)}'
 
 
 def native_text(L, level):
@@ -260,7 +263,7 @@ def preset_bar():
     return ui.card(
         ui.card_header('Published Scenarios'),
         help_(T.SCENARIOS_HELP),
-        ui.div(*[ui.input_action_button(k, T.SCENARIOS[key][0], class_='btn-outline-dark me-1 mb-1 run-control')
+        ui.div(*[ui.input_action_button(k, T.SCENARIOS[key][0], class_='btn-scenario me-1 mb-1 run-control')
                  for k, key in READY.items()]))
 
 
@@ -273,12 +276,32 @@ def all_levers_bar():
 
 
 run_bar = ui.div(                       # the Model page only (sticky there)
-    ui.div(ui.input_action_button('run', 'Run', class_='btn-primary me-3 run-control'),
+    ui.div(ui.input_action_button('run', ui.span(PLAY_ICON, 'Run'), class_='btn-primary me-3 run-control btn-run'),
            ui.output_ui('run_status', inline=True),
            class_='d-flex align-items-center flex-wrap gap-1'),
     class_='run-bar')
 
-page_start = ui.nav_panel(
+# Tab icons: small inline SVGs (16 px, the text colour), no icon library.
+_ICON_PATHS = {
+    'Getting Started': '<path d="M4 2v12"/><path d="M4 3h8l-2 3 2 3H4"/>',
+    'Model': '<path d="M2 4h12M2 8h12M2 12h12"/><circle cx="5" cy="4" r="1.5"/><circle cx="10" cy="8" r="1.5"/>'
+             '<circle cx="7" cy="12" r="1.5"/>',
+    'Results': '<path d="M2 14h12"/><path d="M4 12V8M8 12V4M12 12V6"/>',
+    'Compare': '<rect x="2" y="3" width="5" height="10" rx="1"/><rect x="9" y="3" width="5" height="10" rx="1"/>',
+    'Glossary': '<path d="M3 2.5h7a2 2 0 0 1 2 2V14H5a2 2 0 0 1-2-2z"/><path d="M3 12a2 2 0 0 1 2-2h7"/>',
+    'About': '<circle cx="8" cy="8" r="6"/><path d="M8 7v4"/><path d="M8 4.8v.2"/>',
+}
+
+
+def panel(title, *content):
+    """A page of the navbar: its tab shows the title after its icon; the tab's value is the title."""
+    svg = ('<svg class="tab-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
+           'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+           + _ICON_PATHS[title] + '</svg>')
+    return ui.nav_panel(title, *content, icon=ui.HTML(svg))
+
+
+page_start = panel(
     'Getting Started',
     ui.div(
         ui.h2(T.START_TITLE, class_='start-title mt-3'),
@@ -289,7 +312,7 @@ page_start = ui.nav_panel(
         ui.HTML(T.model_svg()),
         class_='container', style='max-width: 1450px'))
 
-page_model = ui.nav_panel(
+page_model = panel(
     'Model',
     run_bar,
     ui.div(
@@ -361,9 +384,10 @@ page_model = ui.nav_panel(
             open=['Levers'], multiple=True),
         class_='mt-3'))
 
-page_results = ui.nav_panel(
+page_results = panel(
     'Results',
     ui.div(
+        ui.output_ui('stale_note'),
         ui.div(ui.div(ui.output_ui('verdict_ui'), class_='flex-grow-1'),
                ui.div(ui.input_action_button('share_btn', 'Share link', class_='btn-sm btn-outline-secondary me-1'),
                       ui.input_action_button('save_btn', 'Save this run', class_='btn-sm btn-outline-secondary'),
@@ -375,20 +399,20 @@ page_results = ui.nav_panel(
             ui.card(ui.div(ui.input_radio_buttons('annual_budget', None, {'AR': 'Budget: acquired rights (AR)',
                                                                          'AtP': 'Budget: ability to pay (AtP)'},
                                                   selected='AR', inline=True), class_='small'),
-                    ui.output_ui('fig_annual')),
-            ui.card(ui.output_ui('fig_cumulative')), col_widths=(7, 5)),
+                    ui.output_ui('fig_annual', class_='chart-output')),
+            ui.card(ui.output_ui('fig_cumulative', class_='chart-output')), col_widths=(7, 5)),
         ui.card(ui.card_header('Uncertainty'), ui.output_ui('uncertainty')),
         ui.card(ui.card_header('Why the floor area is built: demand bands'),
                 ui.input_radio_buttons('bands_what', None, {'floor': 'Floor area', 'carbon': 'Carbon'},
                                        selected='floor', inline=True),
-                ui.layout_columns(ui.output_ui('fig_bands'), ui.output_ui('fig_shares'), col_widths=(7, 5))),
+                ui.layout_columns(ui.output_ui('fig_bands', class_='chart-output'), ui.output_ui('fig_shares', class_='chart-output'), col_widths=(7, 5))),
         ui.card(ui.card_header('Carbon by life-cycle stage and by material'),
-                ui.layout_columns(ui.output_ui('fig_stages'), ui.output_ui('fig_materials'), col_widths=(6, 6))),
+                ui.layout_columns(ui.output_ui('fig_stages', class_='chart-output'), ui.output_ui('fig_materials', class_='chart-output'), col_widths=(6, 6))),
         ui.card(ui.card_header('Lever contributions'),
-                ui.output_ui('contrib'),
+                ui.output_ui('contrib', class_='chart-output'),
                 ui.div(ui.output_ui('shapley_btn', inline=True), ui.output_text('shapley_note', inline=True),
                        class_='my-2'),
-                ui.output_ui('shapley_out')),
+                ui.output_ui('shapley_out', class_='chart-output')),
         ui.card(ui.card_header('Downloads'),
                 ui.div(ui.download_button('dl_results', 'Results (all fields, CSV)', class_='me-2 mb-1'),
                        ui.download_button('dl_annual', 'By year (CSV)', class_='me-2 mb-1'),
@@ -401,9 +425,9 @@ page_results = ui.nav_panel(
         ui.card(ui.card_header('Settings of this run'), ui.output_ui('settings_all')),
         class_='mt-3'))
 
-page_compare = ui.nav_panel(
+page_compare = panel(
     'Compare',
-    ui.div(ui.output_ui('compare'),
+    ui.div(ui.output_ui('compare', class_='chart-output'),
            ui.panel_conditional(
                "input.cmp_pick", ui.card(
                    ui.card_header('Saved runs'),
@@ -417,18 +441,25 @@ page_compare = ui.nav_panel(
                           class_='d-flex flex-wrap align-items-end gap-3'))),
            class_='mt-3'))
 
-page_glossary = ui.nav_panel(
+page_glossary = panel(
     'Glossary',
     ui.div(ui.h3('Glossary', class_='mt-3'),
            ui.tags.dl(*[x for term, text in T.GLOSSARY for x in (ui.tags.dt(term), ui.tags.dd(text, class_='mb-3'))]),
            class_='container', style='max-width: 900px'))
 
-page_about = ui.nav_panel(
+_M = REC.PAPER
+HOW_TO_CITE = (f'Cite the paper model: Christoforatos, G. (2026). New Zealand new residential floor area and embodied '
+               f'carbon, 2026–2050: projection, planetary-boundary layer (AESA) and pathways, version {_M["version"]}. '
+               f'https://github.com/{_M["repository"]} (commit {_M["commit"][:7]}). Cite the paper itself as well, '
+               'once it is published.')
+FOOTER = ui.tags.footer(
+    ui.span(T.edition_title()), ' · ', ui.span(f'model version {_M["version"]}'), ' · ',
+    ui.a('How to cite', href='#how-to-cite', class_='go-cite'), class_='app-footer')
+
+page_about = panel(
     'About',
     ui.div(
         ui.img(src='www/miletus-logo.svg', alt='Miletus', class_='about-logo'),
-        ui.h3(T.edition_title(), class_='mt-3'),
-        ui.p(ui.strong(T.edition_line())),
         ui.p(T.ABOUT_WHAT),
         ui.h5('Based on'),
         ui.p(T.BASED_ON[0].upper() + T.BASED_ON[1:]),
@@ -438,6 +469,8 @@ page_about = ui.nav_panel(
         ui.h5('References'),
         ui.tags.ol(*[ui.tags.li(ui.markdown(e)) for _, e in T.reference_entries()], class_='references'),
         help_(T.REFERENCES_NOTE),
+        ui.h5('How to cite', id='how-to-cite'),
+        ui.p(HOW_TO_CITE),
         ui.h5('Licence'),
         ui.p(T.LICENCE),
         ui.h5('Acknowledgements'),
@@ -460,10 +493,16 @@ Shiny.addCustomMessageHandler('invalid', function(m) {
 // no double submission: while the server is working, the Run, scenario and set-all buttons wait
 $(document).on('shiny:busy', function() { $('.run-control').prop('disabled', true); });
 $(document).on('shiny:idle', function() { $('.run-control').prop('disabled', false); });
-$(document).on('shown.bs.tab', '.navbar a[data-bs-toggle="tab"]', function() {
-  window.scrollTo(0, 0);
-  const menu = document.querySelector('.navbar-collapse.show');      // on a phone: close the menu once a page is chosen
-  if (menu) bootstrap.Collapse.getOrCreateInstance(menu).hide();
+$(document).on('shown.bs.tab', '.navbar a[data-bs-toggle="tab"]', function() { window.scrollTo(0, 0); });
+$(document).on('click', '.navbar a[data-bs-toggle="tab"]', function() {
+  const menu = document.querySelector('.navbar-collapse.show');      // on a phone: close the menu once a page is
+  if (menu) bootstrap.Collapse.getOrCreateInstance(menu).hide();     // chosen, also the page already shown
+});
+$(document).on('click', 'a.go-cite', function(e) {
+  e.preventDefault();
+  const t = document.querySelector('.navbar a[data-value="About"]');
+  if (t) bootstrap.Tab.getOrCreateInstance(t).show();
+  setTimeout(function() { const h = document.getElementById('how-to-cite'); if (h) h.scrollIntoView(); }, 50);
 });
 Shiny.addCustomMessageHandler('set_url', function(s) {
   const url = s ? (location.pathname + '?s=' + s) : location.pathname;
@@ -484,7 +523,7 @@ app_ui = ui.page_navbar(
                                       ui.tags.link(rel='apple-touch-icon', sizes='180x180',
                                                    href='www/apple-touch-icon.png'),
                                       ui.tags.script(src='plotly/plotly.min.js'), ui.tags.script(JS))),
-    fillable=False)
+    footer=FOOTER, fillable=False)
 
 
 # ================================================================ server ====
@@ -494,7 +533,17 @@ def server(input, output, session):
     shap = reactive.value(None)
     saved = reactive.value([])                 # [(name, RunResult)], at most MAX_SAVED
     mc_key = reactive.value(None)              # the draws key (mc.draws_key) of this session's running uncertainty run
-    ondemand = reactive.value({})              # {share key: on-demand Monte Carlo result}, this session
+    ondemand = reactive.value({})
+    wf_cache = {}                              # {content.settings_key: contributions.waterfall table} of saved runs
+
+    def waterfall_of(cfg):
+        """The step-by-step lever contributions of a saved run (None: no lever on), kept from the Results page."""
+        if not C.active_levers(cfg):
+            return None
+        k = T.settings_key(cfg)
+        if k not in wf_cache:
+            wf_cache[k] = C.waterfall(cfg)
+        return wf_cache[k]              # {share key: on-demand Monte Carlo result}, this session
     upload = reactive.value(None)              # your budget file: dict(values, attachment) or dict(error)
     seq = [0]
     user_ran = reactive.value(False)           # a run was asked for on the Model page (its status shows there)
@@ -567,7 +616,7 @@ def server(input, output, session):
             return ui.div(up['error'], class_='invalid-feedback d-block')
         v = up['values']
         src = up['attachment']['filename'] if up.get('attachment') else 'the shared link'
-        return ui.div(f'Read from {src}: {len(v)} years, {sum(v.values()):,.0f} kt in 2026–2050.', class_='form-text')
+        return ui.div(f'Read from {src}: {len(v)} years, {tnum(sum(v.values()))} kt in 2026–2050.', class_='form-text')
 
     @render.download_button(filename='miletus_budget_template.csv')
     def dl_template():
@@ -584,6 +633,34 @@ def server(input, output, session):
             if isinstance(e, ValidationError):
                 return M.validation_message(e)
             return str(e)
+
+    @reactive.calc
+    def settings_now():
+        """The settings the Model page shows now, as a RunConfig (a text: they cannot be run as they are)."""
+        up = upload()
+        try:
+            return RunConfig(**M.config_from_inputs(inputs(), lam_override(),
+                                                    None if up is None or 'error' in up else up['values']))
+        except ValueError:
+            return 'invalid'
+
+    def same_settings(a, b):
+        """Every model setting and the reporting window equal (content.settings_key: the levers by level)."""
+        return (isinstance(a, RunConfig) and isinstance(b, RunConfig) and a.window_end == b.window_end
+                and T.settings_key(a) == T.settings_key(b))
+
+    @reactive.calc
+    def stale():
+        """The Model page settings differ from those of the run shown."""
+        res = need()
+        return res is not None and not same_settings(settings_now(), res['cfg'])
+
+    @render.ui
+    def stale_note():
+        if not stale():
+            return None
+        return ui.div('Settings have changed since this run. Press Run on the Model page to update.',
+                      class_='alert alert-warning py-2 small mb-2', role='status')
 
     def scenario_config(key):
         """A published scenario with every setting reset to it; the reporting window (a reporting choice, not a
@@ -778,6 +855,8 @@ def server(input, output, session):
             return ui.span('Running…', class_='run-summary text-muted')
         if 'error' in res:
             return ui.span('Not run: ' + res['error'], class_='run-summary text-danger')
+        if stale():                                   # a setting changed since: the message no longer holds
+            return None
         return ui.span('Run complete — ', ui.input_action_link('goto_results', 'see Results'),
                        ui.span(f'  ({res["seconds"]:.2f} s)', class_='text-muted small'), class_='run-summary')
 
@@ -814,7 +893,7 @@ def server(input, output, session):
             return None
         band, _, _ = band_of(res)
         r = res['r']
-        rows = T.settings_rows(res['cfg']) or [('Settings', 'the Reference: no lever, every option at its default')]
+        rows = T.settings_rows(res['cfg'])
         tip = ui.tags.table(*[ui.tags.tr(ui.tags.td(k, class_='pe-2'), ui.tags.td(v)) for k, v in rows],
                             class_='run-settings small')
         head = ui.h4(res['name'], ' ', ui.tooltip(ui.span('ⓘ', class_='run-info', tabindex='0',
@@ -822,7 +901,7 @@ def server(input, output, session):
                                                   tip, placement='bottom'), class_='run-name mb-2')
         custom = T.scenario_name(res['cfg']) is None
         return ui.div(head, T.verdict(r, input.annual_budget(), band, name=res['name'] if custom else None),
-                      class_='verdict alert alert-light border')
+                      class_='verdict verdict-card')
 
     @render.ui
     def flags():
@@ -836,8 +915,8 @@ def server(input, output, session):
         items = []
         if f['ar_budget_changed']:
             a = f['ar_budget']
-            items.append(f'The acquired-rights budget changed: {a["default_B_AR_kt_2026_2050"]:,.0f} → '
-                         f'{a["B_AR_kt_2026_2050"]:,.0f} kt CO2e (2026–2050), because '
+            items.append(f'The acquired-rights budget changed: {tnum(a["default_B_AR_kt_2026_2050"])} → '
+                         f'{tnum(a["B_AR_kt_2026_2050"])} kt CO2e (2026–2050), because '
                          f'{", ".join(a["reasons"])} changed the history it is built from.')
         for o in f['outside_paper_range']:
             items.append(f'{o["option"]} = {o["value"]} is outside the tested range ({o["tested"]}).')
@@ -889,11 +968,11 @@ def server(input, output, session):
         if v['B_kt']['user'] is not None:
             boxes.append(ui.value_box('LoE, your budget', '–' if v['LoE']['user'] is None
                                       else fmt('LoE_AR', v['LoE']['user']),
-                                      ui.p(f'ratio, budget {v["B_kt"]["user"]:,.0f} kt {mc("LoE_user")}'.strip())))
+                                      ui.p(f'ratio, budget {tnum(v["B_kt"]["user"])} kt {mc("LoE_user")}'.strip())))
             widths.append(2)
         if v['committed'] is not None:
             lo, hi = v['committed']
-            boxes.append(ui.value_box('Committed after 2050', f'{lo:,.0f}–{hi:,.0f}',
+            boxes.append(ui.value_box('Committed after 2050', f'{tnum(lo)}–{tnum(hi)}',
                                       ui.p('kt CO2e, range (not in the total)')))
             widths.append(3 if len(widths) == 3 else 2)
         boxes.append(box(f'New floor area {v["years"]}', 'floor_area_Mm2', v['floor_area_Mm2'], 'Mm2'))
@@ -986,8 +1065,8 @@ def server(input, output, session):
         if src not in ('none', 'precomputed_2050_only'):
             q = band['carbon_kt']
             return ui.div(ui.p(BAND_SOURCE_TEXT[src]),
-                          ui.p(f'Carbon {v["years"]}: median {q["p50"]:,.0f} kt, 90 % range {q["p5"]:,.0f}–'
-                               f'{q["p95"]:,.0f} kt. The band is drawn on the annual chart and as the error bar on '
+                          ui.p(f'Carbon {v["years"]}: median {tnum(q["p50"])} kt, 90 % range {tnum(q["p5"])}–'
+                               f'{tnum(q["p95"])} kt. The band is drawn on the annual chart and as the error bar on '
                                'the cumulative chart.', class_='small'),
                           ui.download_button('dl_band', 'Uncertainty band (CSV)', class_='btn-sm'), note)
         ok, why = MC.method_allows(cfg)
@@ -1013,10 +1092,10 @@ def server(input, output, session):
                 f'The precomputed band covers 2026–2050 (drawn on the annual chart); for {v["years"]}'
                 + (' and your own budget' if cfg.budget == 'user' else '') + ' it needs the full Monte Carlo.')
         return ui.div(
-            ui.p(head + ' The full Monte Carlo runs the 5,000 published draws with the published method; the app '
+            ui.p(head + ' The full Monte Carlo runs the 5\u202f000 published draws with the published method; the app '
                  'stays usable meanwhile.'),
             ui.input_task_button('mc_go', f'Run full uncertainty (≈ {max(1, round(secs / 60))} min)',
-                                 label_busy='Running the 5,000 draws…', class_='btn-sm'),
+                                 label_busy='Running the 5\u202f000 draws…', class_='btn-sm'),
             ui.input_action_button('mc_cancel', 'Cancel', class_='btn-sm btn-outline-secondary ms-2')
             if busy else None,
             ui.output_ui('mc_progress'), note)
@@ -1033,7 +1112,7 @@ def server(input, output, session):
                          'when it ends.')
         j, n = st['progress']
         pct = 0 if not n else 100 * j / n
-        label = 'Preparing the draws…' if not n else f'{j:,} of {n:,} draws'
+        label = 'Preparing the draws…' if not n else f'{tnum(j)} of {tnum(n)} draws'
         return ui.div(ui.div(ui.div(class_='progress-bar', role='progressbar', style=f'width:{pct:.0f}%'),
                              class_='progress my-2', style='height:10px'), help_(label))
 
@@ -1108,7 +1187,7 @@ def server(input, output, session):
             return (f'Exact Shapley split, precomputed for this run ({src}). '
                     'Order-free; the step-by-step chart depends on order.')
         n = C.shapley_run_count(res['cfg'])
-        return f'{n:,} runs, about {max(1, round(n * 0.022))} s. Order-free; the step-by-step chart depends on order.'
+        return f'{tnum(n)} runs, about {max(1, round(n * 0.022))} s. Order-free; the step-by-step chart depends on order.'
 
     @reactive.effect
     @reactive.event(input.shapley_go)
@@ -1132,7 +1211,7 @@ def server(input, output, session):
         df, secs = s
         d = df[df['metric'] == 'carbon_kt']
         rows = [ui.tags.tr(ui.tags.th('Lever'), ui.tags.th('Carbon saved (kt)'), ui.tags.th('Share'))]
-        rows += [ui.tags.tr(ui.tags.td(f'{x.player} {x.name}'), ui.tags.td(f'{x.reduction:,.0f}'),
+        rows += [ui.tags.tr(ui.tags.td(f'{x.player} {x.name}'), ui.tags.td(f'{tnum(x.reduction)}'),
                             ui.tags.td(f'{100 * x.share_of_total:.1f} %')) for x in d.itertuples()]
         return ui.layout_columns(
             ui.div(fig_html(CH.shapley(df))),
@@ -1216,6 +1295,8 @@ def server(input, output, session):
         name = (input.save_name() or res['name']).strip()[:40] or res['name']
         names = [n for n, _ in saved()]
         name = unique_name(name, names)
+        if res['wf'] is not None:
+            wf_cache[T.settings_key(res['cfg'])] = res['wf']
         saved.set(saved() + [(name, res['r'])])
         ui.modal_remove()
         ui.notification_show(f'Saved “{name}”. See it on the Compare page.', duration=4)
@@ -1284,7 +1365,7 @@ def server(input, output, session):
         rows.append(ui.tags.tr(ui.tags.td('Run label'), *[ui.tags.td(r.run_label, class_='small text-muted')
                                                         for _, r in runs]))
         own = sorted({r.config.window_end for _, r in runs} - {end})
-        note = ('Every figure is for the reporting window set on the Model page, '
+        note = ('Every figure but the lever contributions is for the reporting window set on the Model page, '
                 f'{yrs}.' + (f' Some runs were run with another window ({", ".join(f"2026–{e}" for e in own)}); '
                              'they are shown here over this one.' if own else ''))
         return ui.div(
@@ -1293,9 +1374,9 @@ def server(input, output, session):
             ui.layout_columns(ui.div(fig_html(CH.compare_annual(runs, end))),
                               ui.div(fig_html(CH.compare_cumulative_bands(runs, end))),
                               col_widths={'sm': (12, 12), 'lg': (6, 6)}),
-            ui.layout_columns(ui.div(fig_html(CH.compare_loe(runs, end))),
-                              ui.div(fig_html(CH.compare_floor_area(runs, end))),
-                              col_widths={'sm': (12, 12), 'lg': (6, 6)}))
+            ui.div(fig_html(CH.compare_waterfalls([n for n, _ in runs], [waterfall_of(r.config) for _, r in runs])),
+                   help_('Lever contributions are for 2026–2050, as on the Results page; one scale for every run. '
+                         'Key: ' + ' · '.join(f'{L} {LV.LEVER_NAMES[L]}' for L in LEVERS))))
 
     # ---- downloads ----
     def _r():

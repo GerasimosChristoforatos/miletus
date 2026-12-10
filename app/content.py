@@ -9,6 +9,7 @@ import os
 import re
 
 import charts as CH
+from schema import tnum
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLE = os.path.join(REPO, 'packs', 'nz', 'data', 'reports', 'LEVERS_TABLE_MAIN')
@@ -199,11 +200,6 @@ def edition_title():
     return f'Miletus {edition()[0]}'
 
 
-def edition_line():
-    code, name = edition()
-    return f'Miletus {code} — the {name} edition of Miletus.'
-
-
 # ---------------------------------------------------------------- About ----
 ABOUT_WHAT = ('Miletus is an open platform to explore how much embodied carbon new housing in New Zealand will cause '
               'from 2026 to 2050, and how policy levers can bring it within a fair-share carbon budget. It runs the '
@@ -292,7 +288,7 @@ GLOSSARY = [
     ('Committed emissions', 'Carbon that the homes built in 2026–2050 will cause after 2050 (later maintenance and end '
      'of life). Shown as a range beside the total, not added to it.'),
     ('Monte Carlo band', 'The spread of results when the uncertain inputs (population, dwelling size, completion rate, '
-     'carbon factors, replacement) vary together over 5,000 draws; the band shows the 5–95 % and 25–75 % ranges.'),
+     'carbon factors, replacement) vary together over 5\u202f000 draws; the band shows the 5–95 % and 25–75 % ranges.'),
     ('Shapley split', 'An order-free way to share the carbon saved among levers that act together: each lever gets '
      'its average contribution over every order in which the levers could be added.'),
 ]
@@ -492,21 +488,21 @@ def verdict(r, budget, band=None, name=None):
             'REF': 'The Reference', 'TL': 'The Theoretical Limit'}.get(r.run_label, 'This run')
         if r.run_label.startswith('pathway-'):
             what = 'This pathway'
-    s = f'{what} emits {v["carbon_kt"]:,.0f} kt CO2e in {v["years"]}, '
+    s = f'{what} emits {tnum(v["carbon_kt"])} kt CO2e in {v["years"]}, '
     label = BUDGET_NAME[budget] + ' budget'
     if loe is None:
         return s + f'and {label} is zero in this window.'
     if loe > 1:
-        s += f'{loe:.1f} times {"the " if budget != "user" else ""}{label} ({b:,.0f} kt). To fit, carbon must fall a ' \
+        s += f'{loe:.1f} times {"the " if budget != "user" else ""}{label} ({tnum(b)} kt). To fit, carbon must fall a ' \
              f'further {100 * cut:.0f} %.'
     else:
-        s += (f'{100 * loe:.0f} % of {"the " if budget != "user" else ""}{label} ({b:,.0f} kt): within the budget, '
-              f'with {b - v["carbon_kt"]:,.0f} kt to spare.')
+        s += (f'{100 * loe:.0f} % of {"the " if budget != "user" else ""}{label} ({tnum(b)} kt): within the budget, '
+              f'with {tnum(b - v["carbon_kt"])} kt to spare.')
     band = band or {}
     q = band.get(f'LoE_{budget}')
     if q and q.get('probability_LoE_at_most_1') is not None:
         pr = q['probability_LoE_at_most_1']
-        s += f' Across the uncertainty, it is within the budget in {100 * pr:.0f} % of 5,000 draws.'
+        s += f' Across the uncertainty, it is within the budget in {100 * pr:.0f} % of 5\u202f000 draws.'
     return s
 
 
@@ -550,16 +546,17 @@ def _level_text(L, x):
 
 
 def settings_rows(cfg):
-    """[(setting, value)]: the levers that are on and every option not at its default (compact; for the (i) of a
-    run). Empty: the Reference settings."""
+    """[(setting, value)]: every lever with its level (those not set: Reference), then every other option not at its
+    default (for the (i) of a run)."""
     import levers as LV
     from miletus.config import RunConfig
     d = RunConfig()
     rows = []
     levels = cfg.lever_levels()
     raw = dict(cfg.levers)
-    for L, x in levels.items():
-        rows.append((f'{L} {LV.LEVER_NAMES[L]}', _level_text(L, raw.get(L, x))))
+    for L in LV.LEVER_NAMES:
+        x = levels.get(L)
+        rows.append((f'{L} {LV.LEVER_NAMES[L]}', 'Reference' if x is None else _level_text(L, raw.get(L, x))))
     if levels and cfg.ramp_name() is not None:
         r = cfg.ramp if isinstance(cfg.ramp, str) else f'by{cfg.ramp}'
         rows.append(('Levers at full strength', f'by {r[2:]}'))
@@ -581,9 +578,9 @@ def settings_rows(cfg):
     if cfg.budget != d.budget:
         rows.append(('Budget', {'AtP': 'ability to pay', 'user': 'your own'}[cfg.budget]))
     if cfg.user_budget_total_kt is not None:
-        rows.append(('Your budget', f'{cfg.user_budget_total_kt:,.0f} kt 2026–2050, spread evenly'))
+        rows.append(('Your budget', f'{tnum(cfg.user_budget_total_kt)} kt 2026–2050, spread evenly'))
     if cfg.user_budget_kt is not None:
-        rows.append(('Your budget', f'by year, {sum(cfg.user_budget_kt.values()):,.0f} kt 2026–2050'))
+        rows.append(('Your budget', f'by year, {tnum(sum(cfg.user_budget_kt.values()))} kt 2026–2050'))
     if cfg.window_end != d.window_end:
         rows.append(('Reporting window', f'2026–{cfg.window_end}'))
     return rows

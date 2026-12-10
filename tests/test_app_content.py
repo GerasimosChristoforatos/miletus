@@ -87,8 +87,8 @@ def test_verdict_states_the_run_numbers():
     m = r.metrics
     s = T.verdict(r, 'AR', r.mc_band)
     assert s.startswith('This pathway emits')
-    assert f'{m["carbon_kt"]:,.0f} kt' in s and f'{m["LoE_AR"]:.1f} times' in s
-    assert f'{100 * m["remaining_reduction_AR"]:.0f} %' in s and '5,000 draws' in s
+    assert f'{m["carbon_kt"]:,.0f} kt'.replace(',', '\u202f') in s and f'{m["LoE_AR"]:.1f} times' in s
+    assert f'{100 * m["remaining_reduction_AR"]:.0f} %' in s and '5\u202f000 draws' in s
     a = T.verdict(r, 'AtP')
     assert 'ability-to-pay' in a and f'{m["LoE_AtP"]:.1f} times' in a and 'draws' not in a
 
@@ -125,3 +125,13 @@ def test_the_public_app_shows_no_python_error_text():
     A = app_module()
     assert A.app.sanitize_errors is True
     assert 'Traceback' not in A.app.sanitize_error_msg and A.app.sanitize_error_msg
+
+
+def test_displayed_numbers_use_a_thin_space_and_csv_keeps_plain_numbers():
+    import schema as S
+    from miletus import record as REC
+    assert S.tnum(25502.821) == '25\u202f503' and S.tnum(1234.5, 2) == '1\u202f234.50' and S.tnum(950) == '950'
+    r = run(RunConfig())
+    assert '25\u202f503 kt' in T.verdict(r, 'AR', None)
+    csv = REC.results_csv(r)
+    assert '\u202f' not in csv

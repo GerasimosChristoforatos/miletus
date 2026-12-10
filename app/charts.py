@@ -9,6 +9,7 @@ import tomllib
 import plotly.graph_objects as go
 
 import schema as S
+from schema import tnum
 from miletus import window as W
 
 import plotly.io as pio
@@ -35,6 +36,7 @@ pio.templates['miletus'] = go.layout.Template(layout=dict(
     yaxis=dict(gridcolor=GRID, linecolor=GRID, zerolinecolor=MUTED, tickfont=dict(color=INK), automargin=True, title=dict(standoff=12)),
     legend=dict(orientation='h', y=-0.18, x=0, font=dict(size=12)),
     hoverlabel=dict(font=dict(family=FONT['family'], size=13), bgcolor='white', bordercolor=GRID),
+    separators='.\u202f',                 # thousands as a narrow no-break space (U+202F, a thin space that never breaks a number), as on the pages
     margin=dict(l=72, r=24, t=56, b=48)))
 TEMPLATE = 'miletus'
 STRATEGY_OF = {'L1': 'avoid', 'L2': 'avoid', 'L3': 'avoid', 'L4': 'avoid', 'L5': 'avoid',
@@ -271,6 +273,58 @@ def waterfall(df):
     return fig
 
 
+def compare_waterfalls(names, wfs):
+    """Lever contributions per saved run as small multiples: one vertical waterfall per run (as waterfall: PAS 2080
+    order, coloured by strategy, a step that raises carbon grey), side by side for two runs and two by two for three
+    or four, on one shared y-axis scale. wfs: the run's contributions.waterfall table, or None for a run without
+    levers (a short note in its panel)."""
+    from plotly.subplots import make_subplots
+    p = palette()['strategies']
+    n = len(names)
+    cols = 1 if n == 1 else 2
+    rows = 1 if n <= 2 else 2
+    fig = make_subplots(rows=rows, cols=cols, shared_yaxes='all', subplot_titles=list(names),
+                        horizontal_spacing=0.08, vertical_spacing=0.2)
+    shown = set()
+    for i, (name, df) in enumerate(zip(names, wfs)):
+        r, c = i // cols + 1, i % cols + 1
+        if df is None or len(df) < 2:
+            fig.add_trace(go.Bar(x=['No levers'], y=[0], marker_color='rgba(0,0,0,0)', showlegend=False,
+                                 hoverinfo='skip'), row=r, col=c)
+            fig.add_annotation(text='No levers in this run: nothing to split.', showarrow=False,
+                               xref=f'x{i + 1 if i else ""} domain', yref=f'y{i + 1 if i else ""} domain',
+                               x=0.5, y=0.5, font=dict(color=MUTED, size=12))
+            fig.update_xaxes(showticklabels=False, row=r, col=c)
+            continue
+        steps = df.iloc[1:]
+        start, end = float(df['carbon_kt'].iloc[0]), float(df['carbon_kt'].iloc[-1])
+        codes = ['No levers'] + [s_.step_id for s_ in steps.itertuples()] + ['All levers']
+        fig.add_trace(go.Bar(x=[codes[0], codes[-1]], y=[start, end], marker_color=INK, showlegend=False,
+                             hovertemplate=f'{name}<br>%{{x}}: %{{y:,.0f}} kt<extra></extra>'), row=r, col=c)
+        prev = start
+        for s_ in steps.itertuples():
+            now = float(s_.carbon_kt)
+            strat = STRATEGY_OF[s_.step_id]
+            label = s_.label.lstrip('+ ')
+            fig.add_trace(go.Bar(x=[s_.step_id], y=[abs(prev - now)], base=[min(prev, now)],
+                                 marker_color=p[strat] if now <= prev else MUTED, name=STRATEGY_LABEL[strat],
+                                 legendgroup=strat, showlegend=strat not in shown,
+                                 customdata=[[prev - now, now, label]],
+                                 hovertemplate=f'{name}<br>' + '%{customdata[2]}: %{customdata[0]:,.0f} kt saved, '
+                                               '%{customdata[1]:,.0f} kt left<extra></extra>'), row=r, col=c)
+            shown.add(strat)
+            prev = now
+        fig.update_xaxes(categoryorder='array', categoryarray=codes, row=r, col=c)
+    fig.update_layout(barmode='overlay', hovermode='closest', bargap=0.25)
+    fig = _layout(fig, 'Lever contributions per run, step by step (PAS 2080 order): carbon 2026–2050', None,
+                  380 if rows == 1 else 640)
+    fig.update_layout(hovermode='closest', margin=dict(t=90))
+    fig.update_yaxes(rangemode='tozero')
+    for r in range(1, rows + 1):
+        fig.update_yaxes(title='kt CO2e', row=r, col=1)
+    return fig
+
+
 def compare_colours():
     p = palette()                       # four distinct palette colours (up to four saved runs)
     return [INK, p['strategies']['avoid'], p['materials']['steel'], p['strategies']['switch']]
@@ -325,7 +379,7 @@ def compare_cumulative_bands(runs, end=2050):
         fig.add_trace(go.Bar(x=x, y=ys, name=label, marker_color=band_colour(disp),
                              hovertemplate=f'{label}: ' + '%{y:,.0f} kt<extra></extra>'))
     tot = [W.view(r, end)['carbon_kt'] for _, r in runs]
-    fig.add_trace(go.Scatter(x=x, y=tot, mode='markers+text', text=[f'{t:,.0f}' for t in tot], textposition='top center',
+    fig.add_trace(go.Scatter(x=x, y=tot, mode='markers+text', text=[f'{tnum(t)}' for t in tot], textposition='top center',
                              marker=dict(symbol='line-ew-open', size=26, color=INK, line=dict(width=2)),
                              name='Total', hovertemplate='Total: %{y:,.0f} kt<extra></extra>'))
     fig.update_layout(barmode='relative', hovermode='closest')
@@ -334,40 +388,6 @@ def compare_cumulative_bands(runs, end=2050):
     span = max(max(pos + [0.0]) - min(neg + [0.0]), 1.0)
     fig = _layout(fig, f'Cumulative carbon 2026–{end} by demand band', 'kt CO2e', 420)
     fig.update_yaxes(range=[min(neg + [0.0]) - 0.05 * span, max(pos + tot + [0.0]) + 0.14 * span])
-    return fig
-
-
-def compare_loe(runs, end=2050):
-    """LoE of each saved run over 2026-end against the AR and AtP budgets (grouped bars), with the line at 1."""
-    pb = palette()['boundaries']
-    x = _names(runs)
-    views = [W.view(r, end) for _, r in runs]
-    fig = go.Figure()
-    for key, name, col in (('AR', 'Acquired rights (AR)', pb['acquired_rights']),
-                           ('AtP', 'Ability to pay (AtP)', pb['ability_to_pay'])):
-        ys = [v['LoE'][key] for v in views]
-        fig.add_trace(go.Bar(x=x, y=ys, name=name, marker_color=col, text=[f'{y:.2f}' for y in ys],
-                             textposition='outside', cliponaxis=False,
-                             hovertemplate=f'LoE {key}: ' + '%{y:.2f}<extra></extra>'))
-    fig.add_hline(y=1, line=dict(color=INK, width=1.5, dash='dash'), annotation_text='1 = the budget',
-                  annotation_position='top right', annotation_font_size=11, annotation_bgcolor='white')
-    fig.update_layout(barmode='group', hovermode='closest')
-    fig = _layout(fig, f'Level of exceedance 2026–{end}', 'LoE (carbon ÷ budget)', 380)
-    fig.update_yaxes(rangemode='tozero')
-    return fig
-
-
-def compare_floor_area(runs, end=2050):
-    """New floor area 2026-end of each saved run."""
-    x = _names(runs)
-    ys = [W.view(r, end)['floor_area_Mm2'] for _, r in runs]
-    cols = compare_colours()
-    fig = go.Figure(go.Bar(x=x, y=ys, marker_color=[cols[i % len(cols)] for i in range(len(ys))],
-                           text=[f'{y:,.1f}' for y in ys], textposition='outside', cliponaxis=False,
-                           hovertemplate='%{x}: %{y:,.2f} Mm2<extra></extra>'))
-    fig.update_layout(showlegend=False, hovermode='closest')
-    fig = _layout(fig, f'New floor area 2026–{end}', 'Mm2', 380)
-    fig.update_yaxes(rangemode='tozero')
     return fig
 
 

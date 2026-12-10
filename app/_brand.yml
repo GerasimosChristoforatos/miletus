@@ -150,7 +150,7 @@ defaults:
         .navbar-brand img.logo-wide { height: 36px; width: auto; }
         .navbar-brand img.logo-square { height: 32px; width: 32px; }
         .about-logo { height: 120px; width: auto; max-width: 100%; margin: 1.5rem 0 1rem; }
-        .tab-content a, .tab-content td, .tab-content th { overflow-wrap: anywhere; }
+        .tab-content a, .tab-content td, .tab-content th, .tab-content p, .tab-content li { overflow-wrap: anywhere; }
         @media (max-width: 420px) { .tab-content .table td, .tab-content .table th { white-space: normal; } }
         .card { box-shadow: none !important; border: 1px solid $card-border-color; margin-bottom: 1.5rem; }
         .bslib-card { --bslib-card-box-shadow: none; }
@@ -165,6 +165,11 @@ defaults:
         .run-bar { position: sticky; top: 0; z-index: 1020; background: #FFFFFF; border-bottom: 1px solid #E0E0E0;
                     padding: 0.5rem 0; }
         .run-summary { font-size: 0.95rem; }
+        .btn-scenario { background: #DCE6F0; color: #1F4E79; border: 1px solid #B9CCE0; font-weight: 500; }
+        .btn-scenario:hover, .btn-scenario:focus { background: #C9D9EA; color: #163A5B; border-color: #9FB9D6; }
+        .btn-scenario:active { background: #B9CCE0 !important; color: #163A5B !important; }
+        .btn-run { font-weight: 600; padding-left: 1rem; padding-right: 1.1rem; }
+        .icon-play { margin-right: 0.4rem; vertical-align: -0.05em; }
         .verdict { font-size: 1.125rem; line-height: 1.5; }
         .run-name { font-size: 1.25rem; font-weight: 600; }
         .run-info { font-size: 1rem; color: #595959; cursor: help; }
@@ -173,3 +178,18 @@ defaults:
         .flag { margin-bottom: 0.5rem; }
         .lever-levels td { padding-top: 0.25rem; padding-bottom: 0.25rem; }
         .alert { box-shadow: none; }
+        .verdict-card { background: #FFFFFF; border: 1px solid #E0E0E0; border-left: 4px solid #1F4E79;
+                        border-radius: 0.375rem; padding: 0.75rem 1rem; margin-bottom: 1rem; }
+        .navbar .nav-link .tab-icon { margin-right: 0.35rem; vertical-align: -0.15em; opacity: 0.85; }
+        .navbar .nav-link.active .tab-icon { opacity: 1; }
+        [data-shiny-busy-spinners] .chart-output.recalculating { --shiny-spinner-size: 24px;
+                                                                 --shiny-spinner-color: #1F4E79;
+                                                                 --shiny-spinner-delay: 0.2s; }
+        [data-shiny-busy-spinners] .chart-output.recalculating:after { display: block !important; }
+        .app-footer { border-top: 1px solid #E0E0E0; margin-top: 2.5rem; padding: 0.75rem 1rem; font-size: 0.85rem;
+                      color: #595959; text-align: center; }
+        .app-footer a { color: #1F4E79; }
+        .card, .bslib-value-box, .verdict-card { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+        .card:hover, .bslib-value-box:hover { border-color: #C3CFDB; box-shadow: 0 2px 8px rgba(31, 78, 121, 0.08) !important; }
+        .btn { transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+        .btn:hover:not(:disabled) { box-shadow: 0 1px 4px rgba(31, 78, 121, 0.18); }

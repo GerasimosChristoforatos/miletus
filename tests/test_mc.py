@@ -211,7 +211,7 @@ def test_on_demand_band_drawn_on_the_charts(sim):
     assert sum(1 for t in fig.data if getattr(t, 'fill', None) == 'tonexty') == 2      # 5-95 % and 25-75 %
     bar = CH.cumulative(r, band)
     assert bar.data[0].error_y.array is not None                                      # the 90 % range
-    assert 'of 5,000 draws' in T.verdict(r, 'AR', band)
+    assert 'of 5\u202f000 draws' in T.verdict(r, 'AR', band)
     # without the on-demand result: no summary band for the 2035 window, nothing drawn
     assert A.select_band(r, cfg, None)[2] == 'none'
     # a run with a precomputed band, 2035 window: the annual band stays, the summary needs the on-demand run
