@@ -1,0 +1,252 @@
+{
+ "method": "paper pathway Monte Carlo (pathways_mc.py), unchanged; miletus/mc.py; D20, D36",
+ "n_draws": 5000,
+ "source": "computed by Miletus with the paper's method",
+ "ramp": "by2035",
+ "workflow_run": "48651694350",
+ "runs": 1371,
+ "runs_by_group": {
+  "pairs": 402,
+  "avoid": 915,
+  "switch": 24,
+  "custom": 30
+ },
+ "parts": {
+  "ext-mc-00": {
+   "part": "ext-mc-00",
+   "n_draws": 5000,
+   "seconds": 657.6541240539999,
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V74 80-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-01": {
+   "part": "ext-mc-01",
+   "n_draws": 5000,
+   "seconds": 812.18703573,
+   "cpu_avx512": true,
+   "cpu": "CPU: INTEL(R) XEON(R) PLATINUM 8573C | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-02": {
+   "part": "ext-mc-02",
+   "n_draws": 5000,
+   "seconds": 646.572202167,
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V74 80-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-03": {
+   "part": "ext-mc-03",
+   "n_draws": 5000,
+   "seconds": 1037.020271129,
+   "cpu_avx512": false,
+   "cpu": "CPU: AMD EPYC 7763 64-Core Processor | numpy 2.4.6 AVX-512 in CPU: none; numpy X86_V4 kernels: off | paper reference level (D18): NO: exact paper locks will differ in the last digit",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-04": {
+   "part": "ext-mc-04",
+   "n_draws": 5000,
+   "seconds": 1079.66458368,
+   "cpu_avx512": false,
+   "cpu": "CPU: AMD EPYC 7763 64-Core Processor | numpy 2.4.6 AVX-512 in CPU: none; numpy X86_V4 kernels: off | paper reference level (D18): NO: exact paper locks will differ in the last digit",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-05": {
+   "part": "ext-mc-05",
+   "n_draws": 5000,
+   "seconds": 475.185205264,
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V45 96-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-06": {
+   "part": "ext-mc-06",
+   "n_draws": 5000,
+   "seconds": 502.05317859400003,
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V45 96-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-07": {
+   "part": "ext-mc-07",
+   "n_draws": 5000,
+   "seconds": 703.115663739,
+   "cpu_avx512": true,
+   "cpu": "CPU: INTEL(R) XEON(R) PLATINUM 8573C | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-08": {
+   "part": "ext-mc-08",
+   "n_draws": 5000,
+   "seconds": 647.5826182899999,
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V74 80-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-09": {
+   "part": "ext-mc-09",
+   "n_draws": 5000,
+   "seconds": 489.36929141199994,
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V45 96-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-10": {
+   "part": "ext-mc-10",
+   "n_draws": 5000,
+   "seconds": 627.232550272,
+   "cpu_avx512": true,
+   "cpu": "CPU: Intel(R) Xeon(R) 6975P-C | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.43"
+  },
+  "ext-mc-11": {
+   "part": "ext-mc-11",
+   "n_draws": 5000,
+   "seconds": 690.302081606,
+   "cpu_avx512": true,
+   "cpu": "CPU: INTEL(R) XEON(R) PLATINUM 8573C | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-12": {
+   "part": "ext-mc-12",
+   "n_draws": 5000,
+   "seconds": 960.304854967,
+   "cpu_avx512": true,
+   "cpu": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-13": {
+   "part": "ext-mc-13",
+   "n_draws": 5000,
+   "seconds": 469.68599008900003,
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V45 96-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-14": {
+   "part": "ext-mc-14",
+   "n_draws": 5000,
+   "seconds": 643.777010604,
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V74 80-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-15": {
+   "part": "ext-mc-15",
+   "n_draws": 5000,
+   "seconds": 839.6064392579999,
+   "cpu_avx512": false,
+   "cpu": "CPU: AMD EPYC 9V74 80-Core Processor | numpy 2.4.6 AVX-512 in CPU: none; numpy X86_V4 kernels: off | paper reference level (D18): NO: exact paper locks will differ in the last digit",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-16": {
+   "part": "ext-mc-16",
+   "n_draws": 5000,
+   "seconds": 619.7571231259999,
+   "cpu_avx512": true,
+   "cpu": "CPU: Intel(R) Xeon(R) 6975P-C | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.43"
+  },
+  "ext-mc-17": {
+   "part": "ext-mc-17",
+   "n_draws": 5000,
+   "seconds": 813.5512507070001,
+   "cpu_avx512": true,
+   "cpu": "CPU: INTEL(R) XEON(R) PLATINUM 8573C | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-18": {
+   "part": "ext-mc-18",
+   "n_draws": 5000,
+   "seconds": 487.09881987299997,
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V45 96-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+  },
+  "ext-mc-19": {
+   "part": "ext-mc-19",
+   "n_draws": 5000,
+   "seconds": 675.372149821,
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V74 80-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-shapley-0": {
+   "part": "ext-shapley-0",
+   "seconds": 132.603124516,
+   "cpu_avx512": true,
+   "cpu": "CPU: INTEL(R) XEON(R) PLATINUM 8573C | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-shapley-1": {
+   "part": "ext-shapley-1",
+   "seconds": 155.234108361,
+   "cpu_avx512": true,
+   "cpu": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-shapley-2": {
+   "part": "ext-shapley-2",
+   "seconds": 130.12938105,
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V74 80-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "ext-shapley-3": {
+   "part": "ext-shapley-3",
+   "seconds": 137.099266706,
+   "cpu_avx512": true,
+   "cpu": "CPU: AMD EPYC 9V74 80-Core Processor | numpy 2.4.6 AVX-512 in CPU: AVX512F, AVX512CD, AVX512VL, AVX512BW, AVX512DQ; numpy X86_V4 kernels: on | paper reference level (D18): yes",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
+  }
+ }
+}
