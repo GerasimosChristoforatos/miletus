@@ -17,8 +17,8 @@ import pytest
 
 import miletus.core  # noqa: F401
 import naming as N  # noqa: E402
-from miletus import cpu, mc
-from miletus.config import RunConfig
+from miletus import contributions, cpu, mc, menu_ext
+from miletus.config import RunConfig, TowardTL
 from miletus.run import run
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -39,10 +39,20 @@ def read(name):
     return pd.read_csv(os.path.join(PATHWAYS, name), float_precision='round_trip')
 
 
+# A sample of the extended menu (D36), one run of each group, checked against the stored files.
+# by2035.L1t.L3m was computed on a runner without AVX-512 (part ext-mc-15): checked to 1e-12 on an AVX-512 machine.
+EXT_SAMPLE = ('by2035.L1m.L2t', 'by2035.L1t.L3m', 'by2035.L1a.L3t.L5m', 'by2035.L6m.L7a.L8t', 'by2035.L3s0.5',
+              'by2035.L2x0.5')
+EXT_DIR = os.path.join(PATHWAYS, 'menu_ext')
+EXT_BUILT = os.path.exists(os.path.join(EXT_DIR, 'index.csv'))
+
+
 @pytest.fixture(scope='module')
 def sim():
     cfgs = dict(PAPER)
     cfgs[MENU_RUN] = dict(B.menu())[MENU_RUN]
+    if EXT_BUILT:
+        cfgs.update({k: menu_ext.parse(k) for k in EXT_SAMPLE})
     return mc.simulate({k: (c.lever_levels(), c.ramp_name()) for k, c in cfgs.items()})
 
 
@@ -101,6 +111,82 @@ def test_full_mc_reproduces_the_menu_band(sim):
             assert np.array_equal(g, w, equal_nan=True)
         else:
             np.testing.assert_allclose(g, w, rtol=B.TOL, atol=0)
+
+
+# ---- the extended menu (D36) ----
+
+def _ext(kind, group):
+    return pd.read_csv(os.path.join(EXT_DIR, f'{kind}_{group}.csv.gz'), float_precision='round_trip')
+
+
+@pytest.mark.skipif(not EXT_BUILT, reason='the extended menu is not built yet (.github/workflows/mc-menu-extended.yml)')
+@pytest.mark.parametrize('k', EXT_SAMPLE)
+def test_full_mc_reproduces_the_extended_menu_band(sim, k):
+    info = B.ext_info(json.load(open(os.path.join(EXT_DIR, 'menu_ext.json'))))
+    group = menu_ext.index()[k]
+    groups = menu_ext.BASE_GROUPS if group in menu_ext.BASE_GROUPS else ('requested',)
+    part = info['groups'][group]['parts'][B.ext_part_of(k, groups)]
+    same_cpu = part['cpu_avx512'] == cpu.reference_capable()
+    S, A = _ext('summary', group), _ext('annual', group)
+    got = N.columns(pd.DataFrame(mc.summary_rows(k, sim[k])))
+    want = S[S['run'] == k].reset_index(drop=True)
+    assert len(want) and list(got['quantity']) == list(want['quantity'])
+    ga = N.columns(pd.DataFrame(mc.annual_rows(k, sim[k])))
+    wa = A[A['run'] == k].reset_index(drop=True)
+    assert list(ga.columns) == list(wa.columns) and list(ga['year']) == list(wa['year'])
+    for g, w in [(got[c], want[c]) for c in COLS] + [(ga.iloc[:, 2:], wa.iloc[:, 2:])]:
+        g, w = np.asarray(g, float), np.asarray(w, float)
+        if same_cpu:
+            assert np.array_equal(g, w, equal_nan=True)
+        else:
+            np.testing.assert_allclose(g, w, rtol=B.TOL, atol=0)
+
+
+@pytest.mark.skipif(not EXT_BUILT, reason='the extended menu is not built yet')
+def test_extended_menu_covers_its_runs_and_manifest():
+    info = B.ext_info(json.load(open(os.path.join(EXT_DIR, 'menu_ext.json'))))
+    runs = menu_ext.runs()
+    assert info['n_draws'] == 5000 and info['runs'] == len(runs) == len(menu_ext.index())
+    assert {k: g for k, g, _ in runs} == menu_ext.index()
+    for g in menu_ext.BASE_GROUPS:
+        assert info['groups'][g]['workflow_run']
+        assert set(_ext('summary', g)['run']) == {k for k, x, _ in runs if x == g}
+    rows = {r['file']: r['sha256'] for r in csv.DictReader(open(os.path.join(PRE, 'MANIFEST.csv')))}
+    for f in sorted(os.listdir(EXT_DIR)):
+        with open(os.path.join(EXT_DIR, f), 'rb') as fh:
+            assert rows[f'data/pathways/menu_ext/{f}'] == hashlib.sha256(fh.read()).hexdigest(), f
+
+
+@pytest.mark.skipif(not EXT_BUILT, reason='the extended menu is not built yet')
+def test_extended_menu_shapley_split_recomputed():
+    k = 'by2035.L1m.L2t'
+    want = _ext('shapley', 'pairs')
+    want = want[want['run'] == k].drop(columns='run').reset_index(drop=True)
+    got = contributions.shapley(menu_ext.parse(k))[list(want.columns)].reset_index(drop=True)
+    assert list(got['metric']) == list(want['metric']) and list(got['player']) == list(want['player'])
+    np.testing.assert_allclose(got[['reduction', 'share_of_total']].to_numpy(float),
+                               want[['reduction', 'share_of_total']].to_numpy(float), rtol=B.TOL, atol=1e-9)
+
+
+@pytest.mark.skipif(not EXT_BUILT, reason='the extended menu is not built yet')
+@pytest.mark.parametrize('kwargs, source', [
+    (dict(levers={'L1': 'moderate', 'L2': 'tl'}, ramp='by2035'), 'miletus_precomputed'),
+    (dict(levers={'L4': TowardTL(tl_share=0.5)}), 'miletus_precomputed'),
+    (dict(levers={'L2': 0.5}), 'miletus_precomputed'),                     # L2 on its λ scale
+    (dict(levers={'L4': TowardTL(tl_share=0.26)}), 'none'),                # a custom value must match exactly
+    (dict(levers={'L4': 0.5}), 'none'),                                    # λ on L4: not a menu value
+    (dict(levers={'L1': 'moderate', 'L2': 'tl'}, ramp='by2030'), 'none'),  # extended runs are by 2035 only
+    (dict(levers={'L1': 'moderate', 'L6': 'tl', 'L9': 'tl'}), 'none'),      # across strategy groups
+    (dict(levers={'L1': 'moderate', 'L2': 'tl'}, completion_rate=0.95), 'none'),
+])
+def test_run_serves_the_extended_menu(kwargs, source):
+    cfg = RunConfig(**kwargs)
+    r = run(cfg)
+    assert r.mc_band_source == source and (r.uncertainty is None) is (source == 'none')
+    if source != 'none':
+        assert list(r.uncertainty_annual['year']) == list(range(2026, 2051))
+        if len(cfg.lever_levels()) > 1:
+            assert not contributions.menu_shapley(cfg).empty
 
 
 # ---- the menu files ----
@@ -199,7 +285,7 @@ def test_on_demand_band_drawn_on_the_charts(sim):
     import app as A
     import charts as CH
     import content as T
-    cfg = RunConfig(levers={'L4': 'ambitious', 'L9': 'tl'}, window_end=2035)   # no precomputed band
+    cfg = RunConfig(levers={'L4': 'ambitious', 'L6': 'tl', 'L9': 'tl'}, window_end=2035)  # no precomputed band
     r = run(cfg)
     assert r.uncertainty is None
     name = 'pathway_moderate'                       # any simulated run's draws serve to check the drawing
