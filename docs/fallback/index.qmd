@@ -45,7 +45,7 @@ Cite the paper model: Christoforatos, G. (2026). *New Zealand new residential fl
 <https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz> (commit f8d21fb). The paper:
 Christoforatos & Pickering (2027), under review.
 
-Cite Miletus: Christoforatos, G., & Pickering, K. (2026). *Miletus: an open platform to explore the embodied carbon of new housing against a fair-share carbon budget* (version 1.0.0) [Software].
+Cite Miletus: Christoforatos, G., & Pickering, K. (2026). *Miletus NZ* (version 1.0.0) [Software].
 <https://github.com/GerasimosChristoforatos/miletus> (see CITATION.cff).
 
 *Code: MIT licence. Data and outputs: CC BY 4.0.*

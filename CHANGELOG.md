@@ -2,7 +2,7 @@
 
 A release that changes any published or computed result is marked **Results change**. Such a release always raises the version, and the version is stated in every run record.
 
-## 1.0.0 (2026-12)
+## 1.0.0 (2026-12-10)
 
 First public release.
 
@@ -12,7 +12,7 @@ First public release.
   - the level of exceedance (LoE) under acquired rights and ability to pay, and the year the budget share is used up;
   - demand bands, life-cycle stages, materials and lever contributions (step by step and Shapley);
   - per person and per new dwelling, and reference values.
-- **Uncertainty:** published Monte Carlo bands, and a full Monte Carlo on demand (one run at a time on the server).
+- **Uncertainty:** exact Monte Carlo bands (5 000 draws, the published method) for the published scenarios and, precomputed, for every single lever, strategy and Pathway at moderate, ambitious and TL, with the levers at full strength by 2030, 2035 or 2045. Other runs can compute a band with the full Monte Carlo when the app runs locally; the hosted app does not offer it. Approximate bands for other runs were tested and did not pass validation, so none is shown.
 - **Compare:** saved runs side by side.
 - **Sharing and downloads:** share links, CSV downloads and the run record.
 
