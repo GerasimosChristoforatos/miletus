@@ -138,12 +138,23 @@ def cumulative(r, band=None):
     if v['B_kt']['user'] is not None:
         fig.add_trace(go.Bar(x=[f'Your budget<br>{yrs}'], y=[v['B_kt']['user']], marker_color=INK,
                              name='Your budget', hovertemplate='%{y:,.0f} kt'))
+    n_main = len(fig.data)
     if v['committed'] is not None:
+        # committed after 2050: a column at the midpoint of its range, the range as an error bar labelled "range";
+        # set apart from the 2026-2050 columns by a dashed rule (it is not part of the total)
         lo, hi = v['committed']
-        fig.add_trace(go.Bar(x=['Committed<br>after 2050'], y=[hi - lo], base=[lo],
-                             marker=dict(color=palette()['life_cycle_stages']['committed_c1_c4'], line=dict(color=MUTED)),
-                             name='Committed after 2050 (range)',
-                             hovertemplate=f'{lo:,.0f} – {hi:,.0f} kt<extra></extra>'))
+        mid = (lo + hi) / 2.0
+        x = 'Committed<br>after 2050'
+        fig.add_trace(go.Bar(x=[x], y=[mid], marker=dict(color=palette()['life_cycle_stages']['committed_c1_c4'],
+                                                       line=dict(color=MUTED, width=1)),
+                             error_y=dict(type='data', symmetric=False, array=[hi - mid], arrayminus=[mid - lo],
+                                          color=INK, thickness=1.5, width=10),
+                             name='Committed after 2050', customdata=[[lo, hi]],
+                             hovertemplate='Committed after 2050: midpoint %{y:,.0f} kt, range %{customdata[0]:,.0f}'
+                                           '–%{customdata[1]:,.0f} kt (not in the total)<extra></extra>'))
+        fig.add_annotation(x=x, y=hi, text='range', showarrow=False, xshift=30, yshift=0, font=dict(size=11, color=MUTED))
+        fig.add_shape(type='line', xref='x', yref='paper', x0=n_main - 0.5, x1=n_main - 0.5, y0=0, y1=1,
+                      line=dict(color=MUTED, width=1, dash='dash'))
     fig.update_layout(showlegend=False, barmode='overlay', hovermode='closest')
     return _layout(fig, 'Cumulative carbon and budgets', 'kt CO2e')
 
@@ -260,10 +271,15 @@ def waterfall(df):
     return fig
 
 
-def compare_annual(runs):
-    """Annual carbon of saved runs on one chart. runs: [(name, RunResult)]."""
+def compare_colours():
     p = palette()                       # four distinct palette colours (up to four saved runs)
-    cols = [INK, p['strategies']['avoid'], p['materials']['steel'], p['strategies']['switch']]
+    return [INK, p['strategies']['avoid'], p['materials']['steel'], p['strategies']['switch']]
+
+
+def compare_annual(runs, end=2050):
+    """Annual carbon of saved runs on one chart, the years after the reporting window 2026-end shaded.
+    runs: [(name, RunResult)]."""
+    cols = compare_colours()
     fig = go.Figure()
     for i, (name, r) in enumerate(runs):
         fig.add_trace(go.Scatter(x=r.annual['year'], y=r.annual['carbon_kt'], mode='lines+markers', name=name,
@@ -274,7 +290,85 @@ def compare_annual(runs):
         pb = palette()['boundaries']
         fig.add_trace(go.Scatter(x=a['year'], y=a['B_AR_kt'], mode='lines', name='Budget, acquired rights',
                                  line=dict(color=pb['acquired_rights'], width=2)))
+        top = int(a['year'].max())
+        if end < top:
+            fig.add_vrect(x0=end + 0.5, x1=top + 0.5, fillcolor=MUTED, opacity=0.12, line_width=0,
+                          annotation_text=f'after the window (2026–{end})', annotation_position='top left',
+                          annotation_font_size=11)
     return _layout(fig, 'Annual embodied carbon of the saved runs', 'kt CO2e per year', 420)
+
+
+def _names(runs):
+    return [n if len(n) <= 18 else n[:17] + '…' for n, _ in runs]
+
+
+def compare_cumulative_bands(runs, end=2050):
+    """Cumulative carbon 2026-end of each saved run, stacked by demand band (the Results colours); negative bands
+    below zero, so the stack nets to the run's carbon. runs: [(name, RunResult)]."""
+    from miletus import views as V
+    x = _names(runs)
+    per = []
+    for _, r in runs:
+        d = V.display_bands(r.bands_annual)
+        d = d[(d['year'] >= 2026) & (d['year'] <= end)]
+        per.append(d.groupby(['display', 'label'], sort=False)['carbon_kt'].sum())
+    fig = go.Figure()
+    seen = []
+    for g in per:
+        for k in g.index:
+            if k not in seen:
+                seen.append(k)
+    for disp, label in seen:
+        ys = [float(g.get((disp, label), 0.0)) for g in per]
+        if all(abs(y) < 1e-9 for y in ys):
+            continue
+        fig.add_trace(go.Bar(x=x, y=ys, name=label, marker_color=band_colour(disp),
+                             hovertemplate=f'{label}: ' + '%{y:,.0f} kt<extra></extra>'))
+    tot = [W.view(r, end)['carbon_kt'] for _, r in runs]
+    fig.add_trace(go.Scatter(x=x, y=tot, mode='markers+text', text=[f'{t:,.0f}' for t in tot], textposition='top center',
+                             marker=dict(symbol='line-ew-open', size=26, color=INK, line=dict(width=2)),
+                             name='Total', hovertemplate='Total: %{y:,.0f} kt<extra></extra>'))
+    fig.update_layout(barmode='relative', hovermode='closest')
+    pos = [sum(max(0.0, float(g.get(k, 0.0))) for k in seen) for g in per]
+    neg = [sum(min(0.0, float(g.get(k, 0.0))) for k in seen) for g in per]
+    span = max(max(pos + [0.0]) - min(neg + [0.0]), 1.0)
+    fig = _layout(fig, f'Cumulative carbon 2026–{end} by demand band', 'kt CO2e', 420)
+    fig.update_yaxes(range=[min(neg + [0.0]) - 0.05 * span, max(pos + tot + [0.0]) + 0.14 * span])
+    return fig
+
+
+def compare_loe(runs, end=2050):
+    """LoE of each saved run over 2026-end against the AR and AtP budgets (grouped bars), with the line at 1."""
+    pb = palette()['boundaries']
+    x = _names(runs)
+    views = [W.view(r, end) for _, r in runs]
+    fig = go.Figure()
+    for key, name, col in (('AR', 'Acquired rights (AR)', pb['acquired_rights']),
+                           ('AtP', 'Ability to pay (AtP)', pb['ability_to_pay'])):
+        ys = [v['LoE'][key] for v in views]
+        fig.add_trace(go.Bar(x=x, y=ys, name=name, marker_color=col, text=[f'{y:.2f}' for y in ys],
+                             textposition='outside', cliponaxis=False,
+                             hovertemplate=f'LoE {key}: ' + '%{y:.2f}<extra></extra>'))
+    fig.add_hline(y=1, line=dict(color=INK, width=1.5, dash='dash'), annotation_text='1 = the budget',
+                  annotation_position='top right', annotation_font_size=11, annotation_bgcolor='white')
+    fig.update_layout(barmode='group', hovermode='closest')
+    fig = _layout(fig, f'Level of exceedance 2026–{end}', 'LoE (carbon ÷ budget)', 380)
+    fig.update_yaxes(rangemode='tozero')
+    return fig
+
+
+def compare_floor_area(runs, end=2050):
+    """New floor area 2026-end of each saved run."""
+    x = _names(runs)
+    ys = [W.view(r, end)['floor_area_Mm2'] for _, r in runs]
+    cols = compare_colours()
+    fig = go.Figure(go.Bar(x=x, y=ys, marker_color=[cols[i % len(cols)] for i in range(len(ys))],
+                           text=[f'{y:,.1f}' for y in ys], textposition='outside', cliponaxis=False,
+                           hovertemplate='%{x}: %{y:,.2f} Mm2<extra></extra>'))
+    fig.update_layout(showlegend=False, hovermode='closest')
+    fig = _layout(fig, f'New floor area 2026–{end}', 'Mm2', 380)
+    fig.update_yaxes(rangemode='tozero')
+    return fig
 
 
 def shapley(df):

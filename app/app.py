@@ -373,7 +373,19 @@ page_results = ui.nav_panel(
 
 page_compare = ui.nav_panel(
     'Compare',
-    ui.div(ui.output_ui('compare'), class_='mt-3'))
+    ui.div(ui.output_ui('compare'),
+           ui.panel_conditional(
+               "input.cmp_pick", ui.card(
+                   ui.card_header('Saved runs'),
+                   ui.div(ui.input_select('cmp_pick', 'Saved run', choices=[], width='260px'),
+                          ui.input_text('cmp_name', 'New name', width='260px'),
+                          ui.div(ui.input_action_button('cmp_rename', 'Rename', class_='btn-sm btn-outline-secondary me-1'),
+                                 ui.input_action_button('cmp_remove', 'Remove', class_='btn-sm btn-outline-secondary me-1'),
+                                 ui.input_action_button('compare_clear', 'Remove all',
+                                                        class_='btn-sm btn-outline-secondary'),
+                                 class_='mb-3'),
+                          class_='d-flex flex-wrap align-items-end gap-3'))),
+           class_='mt-3'))
 
 page_glossary = ui.nav_panel(
     'Glossary',
@@ -1123,6 +1135,34 @@ def server(input, output, session):
     def _clear():
         saved.set([])
 
+    @reactive.effect
+    def _cmp_choices():
+        names = [n for n, _ in saved()]
+        with reactive.isolate():
+            cur = input.cmp_pick()
+        ui.update_select('cmp_pick', choices=names, selected=cur if cur in names else (names[0] if names else None))
+
+    @reactive.effect
+    @reactive.event(input.cmp_remove)
+    def _cmp_remove():
+        pick = input.cmp_pick()
+        saved.set([(n, r) for n, r in saved() if n != pick])
+
+    @reactive.effect
+    @reactive.event(input.cmp_rename)
+    def _cmp_rename():
+        pick, new = input.cmp_pick(), (input.cmp_name() or '').strip()[:40]
+        names = [n for n, _ in saved()]
+        if not new or pick not in names:
+            ui.notification_show('Choose a saved run and type a new name.', type='warning', duration=5)
+            return
+        if new != pick and new in names:
+            ui.notification_show(f'A saved run is already called “{new}”.', type='warning', duration=5)
+            return
+        saved.set([(new if n == pick else n, r) for n, r in saved()])
+        ui.update_select('cmp_pick', selected=new)
+        ui.update_text('cmp_name', value='')
+
     @render.ui
     def compare():
         runs = saved()
@@ -1130,24 +1170,42 @@ def server(input, output, session):
             return ui.div(ui.h3('Compare runs'),
                           ui.p('No run saved yet. Run something, then press “Save this run” on the Results page '
                                f'(up to {MAX_SAVED} runs).'))
-        keys = [('carbon_kt', 'Embodied carbon 2026–2050 (kt CO2e)'), ('LoE_AR', 'LoE, acquired rights'),
-                ('LoE_AtP', 'LoE, ability to pay'), ('remaining_reduction_AR', 'Further cut needed, AR'),
-                ('floor_area_Mm2', 'New floor area (Mm2)'), ('dwellings_built', 'New dwellings')]
-        head = ui.tags.tr(ui.tags.th(''), *[ui.tags.th(n) for n, _ in runs])
-        def cell(k, r):
-            v = r.metrics[k]
-            if k.startswith('remaining_reduction') and v is not None and v <= 0:
-                return 'none: within the budget'
-            return fmt(k, v)
+        end = int(input.window_end() or 2050)
+        views = [W.view(r, end) for _, r in runs]
+        yrs = f'2026–{end}'
 
-        rows = [ui.tags.tr(ui.tags.td(lab), *[ui.tags.td(cell(k, r)) for _, r in runs]) for k, lab in keys]
-        rows.append(ui.tags.tr(ui.tags.td('Run'), *[ui.tags.td(r.run_label, class_='small text-muted')
-                                                   for _, r in runs]))
+        def num(name, v):
+            return fmt(name, v)
+
+        def cut(v):
+            return 'none: within the budget' if v is None or v <= 0 else fmt('remaining_reduction_AR', v)
+
+        rows_def = [(f'Embodied carbon {yrs} (kt CO2e)', [num('carbon_kt', v['carbon_kt']) for v in views]),
+                    ('LoE, acquired rights', [num('LoE_AR', v['LoE']['AR']) for v in views]),
+                    ('LoE, ability to pay', [num('LoE_AtP', v['LoE']['AtP']) for v in views]),
+                    ('Further cut needed, AR', [cut(v['remaining_reduction']['AR']) for v in views]),
+                    (f'New floor area {yrs} (Mm2)', [num('floor_area_Mm2', v['floor_area_Mm2']) for v in views]),
+                    (f'New dwellings {yrs}', [num('dwellings_built', v['dwellings_built']) for v in views])]
+        if any(v['B_kt']['user'] is not None for v in views):
+            rows_def.append(('LoE, own budget', ['–' if v['LoE']['user'] is None else num('LoE_AR', v['LoE']['user'])
+                                                 for v in views]))
+        head = ui.tags.tr(ui.tags.th(''), *[ui.tags.th(n) for n, _ in runs])
+        rows = [ui.tags.tr(ui.tags.td(lab), *[ui.tags.td(x) for x in vals]) for lab, vals in rows_def]
+        rows.append(ui.tags.tr(ui.tags.td('Run label'), *[ui.tags.td(r.run_label, class_='small text-muted')
+                                                        for _, r in runs]))
+        own = sorted({r.config.window_end for _, r in runs} - {end})
+        note = ('Every figure is for the reporting window set on the Model page, '
+                f'{yrs}.' + (f' Some runs were run with another window ({", ".join(f"2026–{e}" for e in own)}); '
+                             'they are shown here over this one.' if own else ''))
         return ui.div(
-            ui.h3('Compare runs'),
-            ui.tags.table(head, *rows, class_='table table-sm w-auto'),
-            fig_html(CH.compare_annual(runs)),
-            ui.input_action_button('compare_clear', 'Remove all saved runs', class_='btn-sm btn-outline-secondary'))
+            ui.h3('Compare runs'), help_(note),
+            ui.div(ui.tags.table(head, *rows, class_='table table-sm w-auto'), class_='table-responsive'),
+            ui.layout_columns(ui.div(fig_html(CH.compare_annual(runs, end))),
+                              ui.div(fig_html(CH.compare_cumulative_bands(runs, end))),
+                              col_widths={'sm': (12, 12), 'lg': (6, 6)}),
+            ui.layout_columns(ui.div(fig_html(CH.compare_loe(runs, end))),
+                              ui.div(fig_html(CH.compare_floor_area(runs, end))),
+                              col_widths={'sm': (12, 12), 'lg': (6, 6)}))
 
     # ---- downloads ----
     def _r():
