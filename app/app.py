@@ -32,6 +32,7 @@ from miletus import contributions as C                         # noqa: E402
 from miletus import levers_native as LN                         # noqa: E402
 from miletus import mc as MC                                    # noqa: E402
 from miletus import mc_job as MCJOB                             # noqa: E402
+from miletus import mc_queue as MCQ                             # noqa: E402
 from miletus import record as REC                               # noqa: E402
 from miletus import budget_file as BFILE                        # noqa: E402
 from miletus import share as SH                                 # noqa: E402
@@ -67,9 +68,7 @@ ALL_LEVERS = {'all_reference': 'reference', 'all_moderate': 'moderate', 'all_amb
 ONDEMAND_MC = os.environ.get('MILETUS_ONDEMAND_MC', 'on').strip().lower() not in ('off', '0', 'false', 'no')
 ONDEMAND_OFF_TEXT = ('The full uncertainty run is not offered on this server (it needs about 2.5 GB of memory). '
                      'Run Miletus on your own computer for it (README: Run the app).')
-MC_LOCK = threading.Lock()
-MC_STATE = dict(running=None, progress=(0, 0), waiting=0)
-MC_STATE_LOCK = threading.Lock()
+MC_SESSION = {}         # session id -> dict(ticket, phase 'waiting' | 'running', progress (done, total)), this process
 MC_CANCEL = set()       # session ids whose uncertainty run is to stop: Cancel pressed, or the page closed or reloaded
 
 
@@ -78,27 +77,24 @@ MCCancelled = MCJOB.Cancelled
 
 def _mc_job(settings, sid):
     """One full Monte Carlo for one session, in a worker process (miletus/mc_job.py: its memory, about 2.3 GB at the
-    peak, goes back to the system when it ends). Stops once the session asks (MC_CANCEL), so a closed page frees the
-    server for the next run; a job whose session left while it waited does not start."""
+    peak, goes back to the system when it ends), when its turn comes: one at a time on the host, across all sessions
+    and app processes (miletus/mc_queue.py). Stops once the session asks (MC_CANCEL: Cancel, or the page closed or
+    reloaded), whether waiting or running, so the next in line starts."""
     cancel = lambda: sid in MC_CANCEL
-    with MC_STATE_LOCK:
-        MC_STATE['waiting'] += 1
+    ticket = MCQ.join()
+    MC_SESSION[sid] = dict(ticket=ticket, phase='waiting', progress=(0, 0))
     try:
-        with MC_LOCK:
-            with MC_STATE_LOCK:
-                MC_STATE['waiting'] -= 1
-                MC_STATE.update(running=sid, progress=(0, 0))
-            try:
-                if cancel():
-                    raise MCCancelled
-                def prog(j, n):
-                    with MC_STATE_LOCK:
-                        MC_STATE['progress'] = (j, n)
-                return MCJOB.run(settings, progress=prog, cancelled=cancel)
-            finally:
-                with MC_STATE_LOCK:
-                    MC_STATE['running'] = None
+        with MCQ.Slot(ticket, cancel, MC.estimated_seconds()) as slot:
+            MC_SESSION[sid].update(phase='running')
+
+            def prog(j, n):
+                MC_SESSION[sid]['progress'] = (j, n)
+                slot.progress(j, n)
+            return MCJOB.run(settings, progress=prog, cancelled=cancel)
+    except MCQ.Cancelled:
+        raise MCCancelled from None
     finally:
+        MC_SESSION.pop(sid, None)
         MC_CANCEL.discard(sid)
 
 
@@ -1105,11 +1101,15 @@ def server(input, output, session):
         if mc_task.status() != 'running':
             return None
         reactive.invalidate_later(1.0)
-        with MC_STATE_LOCK:
-            st = dict(MC_STATE)
-        if st['running'] != session.id:
-            return help_(f'Waiting: another uncertainty run is in progress ({st["waiting"]} waiting). Yours starts '
-                         'when it ends.')
+        st = MC_SESSION.get(session.id)
+        if st is None:
+            return None
+        if st['phase'] == 'waiting':
+            k = MCQ.position(st['ticket'])
+            secs = MCQ.wait_seconds(st['ticket'], MC.estimated_seconds())
+            where = 'you are next in line' if not k else f'you are number {k + 1} in line'
+            return ui.div(f'Another uncertainty run is in progress — {where} (about {max(5, 5 * round(secs / 5))} s). '
+                          'Yours starts by itself when it is free.', class_='small mt-2', role='status')
         j, n = st['progress']
         pct = 0 if not n else 100 * j / n
         label = 'Preparing the draws…' if not n else f'{tnum(j)} of {tnum(n)} draws'
