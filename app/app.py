@@ -382,6 +382,7 @@ page_glossary = ui.nav_panel(
 page_about = ui.nav_panel(
     'About',
     ui.div(
+        ui.img(src='www/miletus-logo.svg', alt='Miletus', class_='about-logo'),
         ui.h3(T.edition_title(), class_='mt-3'),
         ui.p(ui.strong(T.edition_line())),
         ui.p(T.ABOUT_WHAT),
@@ -420,10 +421,16 @@ Shiny.addCustomMessageHandler('set_url', function(s) {
 
 app_ui = ui.page_navbar(
     page_start, page_model, page_results, page_compare, page_glossary, page_about,
-    id='nav', title=ui.tags.span(ui.img(src=LOGO, alt='Miletus'), ui.span(T.edition()[0], class_='edition-code'),
-                       ui.span('beta', class_='badge-beta')), selected='Start',
+    id='nav', title=ui.tags.span(ui.img(src=LOGO, alt='Miletus', class_='logo-wide d-none d-sm-inline'),
+                                 ui.img(src=FAVICON, alt='Miletus', class_='logo-square d-inline d-sm-none'),
+                                 ui.span(T.edition()[0], class_='edition-code'),
+                                 ui.span('beta', class_='badge-beta')), selected='Start',
     window_title=f'{T.edition_title()} (beta)', theme=THEME,
-    header=ui.TagList(ui.head_content(ui.tags.link(rel='icon', type='image/svg+xml', href=FAVICON),
+    header=ui.TagList(ui.head_content(ui.tags.link(rel='icon', href='www/favicon.ico', sizes='16x16 32x32 48x48'),
+                                      ui.tags.link(rel='icon', type='image/svg+xml', href=FAVICON),
+                                      ui.tags.link(rel='icon', type='image/png', sizes='32x32', href='www/favicon-32.png'),
+                                      ui.tags.link(rel='apple-touch-icon', sizes='180x180',
+                                                   href='www/apple-touch-icon.png'),
                                       ui.tags.script(src='plotly/plotly.min.js'), ui.tags.script(JS)), run_bar),
     fillable=False)
 
