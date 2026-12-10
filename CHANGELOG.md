@@ -2,7 +2,7 @@
 
 A release that changes any published or computed result is marked **Results change**. Such a release always raises the version, and the version is stated in every run record.
 
-## 1.0.0 (2026-12)
+## 1.0.0 (2026-12-10)
 
 First public release.
 
