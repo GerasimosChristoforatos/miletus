@@ -162,6 +162,12 @@ defaults:
         .bslib-value-box .value-box-value { font-size: 2rem; font-weight: 600; line-height: 1.2; }
         .bslib-value-box .value-box-title { font-size: 0.85rem; color: #595959; text-transform: none; }
         .bslib-value-box { border: 1px solid #E0E0E0; box-shadow: none !important; }
+        .used-up { font-size: 1.5rem; font-weight: 600; line-height: 1.25; }
+        .used-up-key { font-size: 0.85rem; font-weight: 500; color: #595959; display: inline-block; min-width: 2.8rem; }
+        .ref-item { border-top: 1px solid #dee2e6; padding: 0.5rem 0; }
+        #toasts { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); z-index: 2000; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; pointer-events: none; max-width: 92vw; }
+        .m-toast { background: #1B2A4A; color: #FFFFFF; padding: 0.55rem 1rem; border-radius: 0.5rem; font-size: 0.9rem; box-shadow: 0 4px 14px rgba(0,0,0,0.18); opacity: 1; transition: opacity 0.5s ease; }
+        .m-toast.fade-out { opacity: 0; }
         .run-bar { position: sticky; top: 0; z-index: 1020; background: #FFFFFF; border-bottom: 1px solid #E0E0E0;
                     padding: 0.5rem 0; }
         .run-summary { font-size: 0.95rem; }
@@ -189,6 +195,12 @@ defaults:
         .app-footer { border-top: 1px solid #E0E0E0; margin-top: 2.5rem; padding: 0.75rem 1rem; font-size: 0.85rem;
                       color: #595959; text-align: center; }
         .app-footer a { color: #1F4E79; }
+        #app-loading { position: fixed; inset: 0; z-index: 2000; background: #FFFFFF; display: flex;
+                       flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
+                       transition: opacity 0.35s ease; }
+        #app-loading.loaded { opacity: 0; pointer-events: none; }
+        #app-loading .loading-logo { width: 320px; max-width: 70vw; height: auto; }
+        #app-loading .loading-text { color: #595959; font-size: 1rem; margin: 0; }
         .card, .bslib-value-box, .verdict-card { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
         .card:hover, .bslib-value-box:hover { border-color: #C3CFDB; box-shadow: 0 2px 8px rgba(31, 78, 121, 0.08) !important; }
         .btn { transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }

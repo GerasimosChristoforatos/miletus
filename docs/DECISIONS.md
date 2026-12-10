@@ -229,3 +229,50 @@ Instead:
 3. `MILETUS_ONDEMAND_MC=off` turns the full Monte Carlo off on hosts with less than about 2.5 GB.
    - The page then says plainly that it is not offered on that server.
    - No other value takes its place. The precomputed bands are shown as before.
+
+## D29. The year the budget share is used up (Results headline)
+
+The paper reports the level of exceedance over 2026–2050. It does not report a year in which the budget is used up. Miletus shows one, read from the run's own annual series and nothing else:
+
+- **Definition:** the first year in which the carbon emitted since 2026 reaches NZ new housing's whole 2026–2050 share under that share principle. The share is the sum of the yearly AR or AtP budgets, which equals the published 2026–2050 budget. For your own budget, it is your 2026–2050 total.
+- **Not used up:** shown as "not before 2050".
+- **Reporting window:** the year does not depend on it, because it always compares with the 2026–2050 share.
+- **Consistency:** a run with LoE below 1 never uses its share up (e.g. the Theoretical Limit under AR: LoE 0.94).
+
+## D30. More results: per person, per new dwelling, reference values; no AR6 budget sensitivity
+
+A collapsed section at the bottom of Results. It reads the run's annual series over the reporting window (miletus/more_results.py) and changes no model number.
+
+- **Per person:** kg CO2e per person and year = Σ carbon / Σ population. Population = households × household size of the run, which equals the Stats NZ median projection the AESA budgets use (P_NZ).
+- **Per new dwelling:** t CO2e = Σ carbon / Σ dwellings built (in scope), shown for the upfront part (A1–A5 and soil carbon) and for all carbon. In a single year, all carbon also holds B2/B4 of the dwellings built since 2026, so only the upfront part reads as one dwelling's footprint.
+- **Per m²:** Σ (A1–A3 + A4–A5) / Σ floor area built, and Σ A4–A5 / Σ floor area. Soil carbon and B2/B4 are left out, as in the reference values. The floor area is the gross floor area of the case studies.
+- **Reference values:** packs/nz/reference_values.csv, listed with its SHA-256 in packs/nz/sources.csv. It sits outside packs/nz/data so that the data version of runs (record.data_sha256) does not change. Contents:
+  - LETI 2020 (band C) < 500 kg CO2e/m² and 2030 (band A) < 300, A1–A5, UK, GIA.
+  - Denmark BR18 A4–A5 limit 1.5 kg CO2e/m²/yr over 50 years = 75 kg CO2e/m².
+  - The EU note: Delegated Regulation (EU) 2026/52 sets no numeric limits, and whole-life limits include B6 and C, so they are not compared.
+  - Every row is marked "to verify against the primary text" by the author.
+  - The scope differences (country, GIA against GFA, items counted) are shown under each value.
+- **Budget sensitivity with IPCC AR6 WG1 SPM.2 budgets: not done.** The paper's budget chain does not start from a global remaining budget. It starts from a static annual safe operating space (6.81 × 10¹² kg CO2e/yr for 2 °C; Bjørn & Hauschild 2015), shared down by AR (Horup et al. 2025) and AtP (Hjalsted et al. 2021). Putting SPM.2 budgets through that chain would need a new conversion step that the paper does not have.
+
+## D31. Population projection variant (Stats NZ low/high): not offered
+
+Step 4f asked for it only if the variant is a swap of the input series. It is not, so Miletus does not offer it. The vendored model (miletus/core, unchanged from the paper) shows why:
+
+- **More than the population series changes.** pathways.py takes the median for several inputs: population (`PopTotal_50th`), growth (`PopGrowth_50th`), households (`households_forecast['50th']`) and the join information (`join_info['50th']`).
+- **Household size changes with the population path.** projection.py builds the 5th/95th households with the Low/High household size of the same propensity (HH_SIZE_PAIRED, note N4), not the median size.
+- **The budgets are tied to the median population.** The AR and AtP budgets come from aesa/annual.csv with the median P_NZ, and pathways.py stops a run whose population differs from it.
+  - A variant would have to recompute the budgets with the variant population, or knowingly keep them on the median.
+  - That is a scientific choice the paper does not make.
+- **No published bands.** The Monte Carlo menu and the precomputed bands exist only for the median.
+
+The paper's own population uncertainty is in its Monte Carlo (boundaries.py also reports the 5th/95th population paths).
+
+## D32. Anonymous visit counts (GoatCounter)
+
+- **Script and site:** count.js from gc.zgo.at, sending to gerasimos.goatcounter.com. It sets no cookies and writes no browser storage (except its own opt-out switch, the address #toggle-goatcounter). About, Privacy says so. `MILETUS_ANALYTICS=off` turns it off.
+- **Counted:**
+  - Page views: the page load as `/` and each tab as `/tab/<name>`.
+  - Events: a published run (which scenario), a custom run, uncertainty run started and finished, Compare opened, share link copied, and a CSV download (which file).
+- **Never sent:** settings, results, names. Paths are set explicitly, so the page address (which holds a share link's settings) is not used as the path. count.js always adds the page's query string; Miletus sends it empty through count.js's own `get_data` hook.
+- **Frames:** `allow_frame: true`, because Posit Connect Cloud shows the app in a frame and count.js would otherwise count nothing there.
+- **Checked:** with the app in a cross-origin frame on a non-local host name, all the counts above went out with empty query strings, no cookies were set and no other host was called. Counts were intercepted in the test; none reached GoatCounter. Not checked: the live Posit Connect Cloud page (it is not deployed yet).

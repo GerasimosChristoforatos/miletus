@@ -212,6 +212,44 @@ ABOUT_LINKS = (
      'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz'),
     ('Zenodo DOI: [placeholder]', None),
 )
+HOW_IT_WORKS = (
+    ('The model chain', 'Population (the Stats NZ median projection) and household size give the households to house. '
+     'Vacancy, the replacement of demolished dwellings and market balance turn households into dwellings to build. '
+     'Dwelling size and floor area per occupant turn dwellings into floor area. Carbon factors from 16 New Zealand '
+     'case studies turn floor area into embodied carbon, year by year from 2026 to 2050. The carbon is set against '
+     'New Zealand new housing\u2019s share of a global 2\u00a0\u00b0C carbon budget.'),
+    ('Levers', 'Ten levers change one step of the chain each, from the Reference (current practice) to Moderate, '
+     'Ambitious or the Theoretical Limit, or to a custom share of the way. They follow the PAS 2080 strategies: Avoid '
+     'building floor area (L1\u2013L5), Switch to lower-carbon land and materials (L6\u2013L8), and Improve '
+     'construction and production (L9, L10). An adoption ramp sets how fast they reach full strength.'),
+    ('Budgets: AR and AtP', 'The global budget is shared down to New Zealand new housing in two ways (an absolute '
+     'environmental sustainability assessment). Acquired rights (AR) keeps the share of emissions the sector had in '
+     'the past; ability to pay (AtP) shares by wealth and gives a much smaller budget. The level of exceedance (LoE) '
+     'is the carbon divided by the budget: below 1 is within it.'),
+    ('Uncertainty', 'A Monte Carlo analysis varies the uncertain inputs together (population, dwelling size, completion '
+     'rate, carbon factors, replacement) over 5\u202f000 draws. The published runs carry their published bands; '
+     'other runs can compute a band on demand.'),
+    ('What it covers, and what not', 'Covered: materials (A1\u2013A3), transport and construction (A4\u2013A5), soil '
+     'carbon lost on the site, and maintenance and replacement (B2, B4) up to 2050. Not covered: operational energy '
+     '(B6) and benefits beyond the system (D). End of life (C) is not in the totals; it appears only in the range of '
+     'emissions committed after 2050. The budget is a fixed yearly share of a 2\u00a0\u00b0C budget, not a '
+     'remaining-budget path.'),
+)
+PAPER_LINK = ('The paper: Christoforatos & Pickering (2027), under review; the model and its documentation are in the '
+              'model repository.', 'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz')
+FEEDBACK = ('Found a problem or have an idea? Open an issue on GitHub.',
+            'https://github.com/GerasimosChristoforatos/miletus/issues')
+PRIVACY = ('Miletus uses no cookies and collects no personal data. We count anonymous visits and feature use '
+           '(GoatCounter) to improve the tool.')
+
+
+def changelog():
+    """CHANGELOG.md (repository root) as Markdown: the 'What's new' section of the About page."""
+    with open(os.path.join(REPO, 'CHANGELOG.md'), encoding='utf-8') as f:
+        text = f.read()
+    return text.split('\n', 1)[1].strip()          # without its title (the page has its own heading)
+
+
 REFERENCES_NOTE = ('The sources of the lever levels, numbered in order of first appearance (L1 to L10); the same number '
                    'marks the same source on every page. Entries as in the model’s reference list (version 5.0.0).')
 LICENCE = 'Code: MIT licence. Data and outputs: CC BY 4.0.'

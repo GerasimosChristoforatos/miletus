@@ -72,3 +72,20 @@ def view(r, end: int | None = None) -> dict:
     rr['user'] = None if not loe['user'] else 1.0 - 1.0 / loe['user']
     return dict(end=end, years=f'2026–{end}', **vals, B_kt=B, LoE=loe, remaining_reduction=rr, committed=committed,
                 budget=cfg.budget, loe=loe[cfg.budget], budget_kt=B[cfg.budget])
+
+
+def used_up_year(r, which: str):
+    """The year NZ new housing's share of the carbon budget for 2026-2050 is used up under the share principle `which`
+    ('AR', 'AtP' or 'user'): the first year in which the carbon emitted since 2026 reaches the whole 2026-2050 share
+    (the sum of the yearly budgets). None: not used up by 2050 (or no such budget). A Miletus reading of the run's
+    annual series (docs/DECISIONS.md D29); it does not depend on the reporting window."""
+    a = r.annual[(r.annual['year'] >= YEARS[0]) & (r.annual['year'] <= YEARS[-1])].sort_values('year')
+    if which == 'user':
+        total = user_budget_window(r.config, YEARS[-1])
+    else:
+        total = float(a[f'B_{which}_kt'].sum())
+    if total is None:
+        return None
+    cum = a['carbon_kt'].cumsum().to_numpy()
+    hit = (cum >= total).nonzero()[0]
+    return int(a['year'].iloc[hit[0]]) if len(hit) else None

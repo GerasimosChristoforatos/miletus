@@ -112,3 +112,22 @@ def test_a_budget_of_zero_in_the_window_gives_no_level_of_exceedance():
     assert 'is zero in this window' in T.verdict(r, 'user')
     json.loads(REC.run_record_json(r))                       # valid JSON (no Infinity)
     assert W.view(r, 2050)['LoE']['user'] > 0
+
+
+def test_budget_share_used_up_year():
+    """The year the carbon since 2026 reaches the whole 2026-2050 share (window.used_up_year, D29): the yearly budgets
+    add up to the published 2026-2050 budget; the run within its AR budget (TL, LoE 0.94) never uses it up."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
+    import content as T
+    for key, ar in (('reference', 2029), ('tl', None)):
+        r = run(T.scenario_config(key))
+        assert abs(float(r.annual['B_AR_kt'].sum()) - r.metrics['B_AR_kt']) < 1e-6
+        assert W.used_up_year(r, 'AR') == ar
+        a = r.annual.set_index('year')
+        if ar is not None:
+            cum = a['carbon_kt'].cumsum()
+            assert cum[ar] >= r.metrics['B_AR_kt'] > cum[ar - 1]
+    assert W.used_up_year(run(RunConfig(budget='user', user_budget_total_kt=1e6)), 'user') is None
+    assert W.used_up_year(run(RunConfig()), 'user') is None

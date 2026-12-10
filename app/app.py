@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import hashlib
 import os
 import sys
 import threading
@@ -20,6 +21,7 @@ for p in (APP_DIR, REPO):
         sys.path.insert(0, p)
 
 import plotly                                                   # noqa: E402
+from ruamel.yaml import YAML                                     # noqa: E402
 from pydantic import ValidationError                            # noqa: E402
 from shiny import App, reactive, render, ui                     # noqa: E402
 
@@ -32,10 +34,13 @@ from miletus import contributions as C                         # noqa: E402
 from miletus import levers_native as LN                         # noqa: E402
 from miletus import mc as MC                                    # noqa: E402
 from miletus import mc_job as MCJOB                             # noqa: E402
+from miletus import mc_queue as MCQ                             # noqa: E402
 from miletus import record as REC                               # noqa: E402
 from miletus import budget_file as BFILE                        # noqa: E402
 from miletus import share as SH                                 # noqa: E402
 from miletus import window as W                                 # noqa: E402
+from miletus import more_results as MR                          # noqa: E402
+from miletus import __version__ as MILETUS_VERSION              # noqa: E402
 from miletus import views as V                                  # noqa: E402
 from miletus.config import (ABSORPTION_END_MAX, ABSORPTION_END_MIN, BLEND_LEVERS, COMPLETION_LAG_MAX, COMPLETION_LAG_MIN, COMPLETION_RATE_MAX, COMPLETION_RATE_MIN,  # noqa: E402
                             CONST_RATE_MAX_PCT, CONST_RATE_MIN_PCT, LEVERS, MULTIPLIER_MAX, MULTIPLIER_MIN,
@@ -57,6 +62,13 @@ BAND_SOURCE_TEXT = {
 }
 PLAY_ICON = ui.HTML('<svg class="icon-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" '
                     'focusable="false"><path d="M2 1.2v9.6L10.4 6z" fill="currentColor"/></svg>')
+def asset(path):
+    """A file of app/www with ?v=<the start of its SHA-256>: a browser loads the new file after an update."""
+    full = os.path.join(os.path.dirname(os.path.abspath(__file__)), path)
+    with open(full, 'rb') as f:
+        return f'{path}?v={hashlib.sha256(f.read()).hexdigest()[:10]}'
+
+
 READY = {   # the published scenarios of the Model page: button id -> scenario key (content.SCENARIOS)
     'p_ref': 'reference', 'p_mod': 'moderate', 'p_amb': 'ambitious', 'p_tl': 'tl'}
 ALL_LEVERS = {'all_reference': 'reference', 'all_moderate': 'moderate', 'all_ambitious': 'ambitious', 'all_tl': 'tl'}
@@ -64,12 +76,14 @@ ALL_LEVERS = {'all_reference': 'reference', 'all_moderate': 'moderate', 'all_amb
 # ---- full Monte Carlo on demand: one job at a time in this server process; others wait their turn ----
 # MILETUS_ONDEMAND_MC=off (a host with too little memory: the worker needs about 2.5 GB) does not offer the full
 # Monte Carlo; the page says so. The precomputed bands are shown either way.
+# Anonymous visit counts (GoatCounter: no cookies, no personal data; About, Privacy). MILETUS_ANALYTICS=off turns it off.
+ANALYTICS = os.environ.get('MILETUS_ANALYTICS', 'on').strip().lower() not in ('off', '0', 'false', 'no')
+GC_ENDPOINT = 'https://gerasimos.goatcounter.com/count'
+GC_SCRIPT = '//gc.zgo.at/count.js'
 ONDEMAND_MC = os.environ.get('MILETUS_ONDEMAND_MC', 'on').strip().lower() not in ('off', '0', 'false', 'no')
 ONDEMAND_OFF_TEXT = ('The full uncertainty run is not offered on this server (it needs about 2.5 GB of memory). '
                      'Run Miletus on your own computer for it (README: Run the app).')
-MC_LOCK = threading.Lock()
-MC_STATE = dict(running=None, progress=(0, 0), waiting=0)
-MC_STATE_LOCK = threading.Lock()
+MC_SESSION = {}         # session id -> dict(ticket, phase 'waiting' | 'running', progress (done, total)), this process
 MC_CANCEL = set()       # session ids whose uncertainty run is to stop: Cancel pressed, or the page closed or reloaded
 
 
@@ -78,27 +92,24 @@ MCCancelled = MCJOB.Cancelled
 
 def _mc_job(settings, sid):
     """One full Monte Carlo for one session, in a worker process (miletus/mc_job.py: its memory, about 2.3 GB at the
-    peak, goes back to the system when it ends). Stops once the session asks (MC_CANCEL), so a closed page frees the
-    server for the next run; a job whose session left while it waited does not start."""
+    peak, goes back to the system when it ends), when its turn comes: one at a time on the host, across all sessions
+    and app processes (miletus/mc_queue.py). Stops once the session asks (MC_CANCEL: Cancel, or the page closed or
+    reloaded), whether waiting or running, so the next in line starts."""
     cancel = lambda: sid in MC_CANCEL
-    with MC_STATE_LOCK:
-        MC_STATE['waiting'] += 1
+    ticket = MCQ.join()
+    MC_SESSION[sid] = dict(ticket=ticket, phase='waiting', progress=(0, 0))
     try:
-        with MC_LOCK:
-            with MC_STATE_LOCK:
-                MC_STATE['waiting'] -= 1
-                MC_STATE.update(running=sid, progress=(0, 0))
-            try:
-                if cancel():
-                    raise MCCancelled
-                def prog(j, n):
-                    with MC_STATE_LOCK:
-                        MC_STATE['progress'] = (j, n)
-                return MCJOB.run(settings, progress=prog, cancelled=cancel)
-            finally:
-                with MC_STATE_LOCK:
-                    MC_STATE['running'] = None
+        with MCQ.Slot(ticket, cancel, MC.estimated_seconds()) as slot:
+            MC_SESSION[sid].update(phase='running')
+
+            def prog(j, n):
+                MC_SESSION[sid]['progress'] = (j, n)
+                slot.progress(j, n)
+            return MCJOB.run(settings, progress=prog, cancelled=cancel)
+    except MCQ.Cancelled:
+        raise MCCancelled from None
     finally:
+        MC_SESSION.pop(sid, None)
         MC_CANCEL.discard(sid)
 
 
@@ -281,23 +292,32 @@ run_bar = ui.div(                       # the Model page only (sticky there)
            class_='d-flex align-items-center flex-wrap gap-1'),
     class_='run-bar')
 
-# Tab icons: small inline SVGs (16 px, the text colour), no icon library.
+# Tab icons: inline SVGs, no icon library. One style: 2 px navy strokes with round caps and joins, and one light-blue
+# accent each. Colours from app/_brand.yml: navy = accent, light blue = one-at-a-time-low-end (palette.toml).
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '_brand.yml'), encoding='utf-8') as _f:
+    _PAL = YAML(typ='safe').load(_f)['color']['palette']
+ICON_NAVY, ICON_BLUE = _PAL['accent'], _PAL['one-at-a-time-low-end']
 _ICON_PATHS = {
-    'Getting Started': '<path d="M4 2v12"/><path d="M4 3h8l-2 3 2 3H4"/>',
-    'Model': '<path d="M2 4h12M2 8h12M2 12h12"/><circle cx="5" cy="4" r="1.5"/><circle cx="10" cy="8" r="1.5"/>'
-             '<circle cx="7" cy="12" r="1.5"/>',
-    'Results': '<path d="M2 14h12"/><path d="M4 12V8M8 12V4M12 12V6"/>',
-    'Compare': '<rect x="2" y="3" width="5" height="10" rx="1"/><rect x="9" y="3" width="5" height="10" rx="1"/>',
-    'Glossary': '<path d="M3 2.5h7a2 2 0 0 1 2 2V14H5a2 2 0 0 1-2-2z"/><path d="M3 12a2 2 0 0 1 2-2h7"/>',
-    'About': '<circle cx="8" cy="8" r="6"/><path d="M8 7v4"/><path d="M8 4.8v.2"/>',
+    'Getting Started': '<path d="M4.5 4v12l8.5-6z"/><circle cx="16.5" cy="10" r="1.9" fill="{b}" stroke="none"/>',
+    'Model': '<path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z"/><path d="M3.5 6.25L10 10l6.5-3.75M10 10v7.5"/>'
+             '<circle cx="10" cy="6.2" r="1.6" fill="{b}" stroke="none"/>',
+    'Results': '<path d="M2.5 17h15"/><rect x="3.5" y="10" width="3" height="4.5" rx="0.5"/>'
+               '<rect x="8.5" y="3" width="3" height="11.5" rx="0.5" fill="{b}"/>'
+               '<rect x="13.5" y="7" width="3" height="7.5" rx="0.5"/>',
+    'Compare': '<rect x="2.5" y="4" width="6.5" height="12" rx="1.5"/>'
+               '<rect x="11" y="4" width="6.5" height="12" rx="1.5" fill="{b}"/>',
+    'Glossary': '<path d="M10 5.5C8.5 4 6 3.5 3 4v11c3-.5 5.5 0 7 1.5 1.5-1.5 4-2 7-1.5V4c-3-.5-5.5 0-7 1.5z"/>'
+                '<path d="M10 5.5v11"/><path d="M12.5 3.3h3v6.4L14 8.5l-1.5 1.2z" fill="{b}" stroke="none"/>',
+    'About': '<circle cx="10" cy="10" r="7.5"/><path d="M10 9.2v5"/>'
+             '<circle cx="10" cy="6.2" r="1.4" fill="{b}" stroke="none"/>',
 }
 
 
 def panel(title, *content):
     """A page of the navbar: its tab shows the title after its icon; the tab's value is the title."""
-    svg = ('<svg class="tab-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
-           'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
-           + _ICON_PATHS[title] + '</svg>')
+    svg = (f'<svg class="tab-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="{ICON_NAVY}" '
+           'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+           + _ICON_PATHS[title].replace('{b}', ICON_BLUE) + '</svg>')
     return ui.nav_panel(title, *content, icon=ui.HTML(svg))
 
 
@@ -423,6 +443,8 @@ page_results = panel(
                       'from it. Every chart has a camera button (top right) to download it as PNG.')),
         ui.card(ui.card_header('All results'), ui.output_ui('table')),
         ui.card(ui.card_header('Settings of this run'), ui.output_ui('settings_all')),
+        ui.accordion(ui.accordion_panel('More results', ui.output_ui('more_results'), value='more'),
+                     id='more_acc', open=False, class_='mb-3'),
         class_='mt-3'))
 
 page_compare = panel(
@@ -459,10 +481,19 @@ FOOTER = ui.tags.footer(
 page_about = panel(
     'About',
     ui.div(
-        ui.img(src='www/miletus-logo.svg', alt='Miletus', class_='about-logo'),
+        ui.img(src=asset('www/miletus-logo.svg'), alt='Miletus', class_='about-logo'),
         ui.p(T.ABOUT_WHAT),
         ui.h5('Based on'),
         ui.p(T.BASED_ON[0].upper() + T.BASED_ON[1:]),
+        ui.h5('How Miletus works'),
+        *[ui.p(ui.strong(h + '. '), t) for h, t in T.HOW_IT_WORKS],
+        ui.p(ui.a(T.PAPER_LINK[0], href=T.PAPER_LINK[1], target='_blank', rel='noopener')),
+        ui.h5('What’s new'),
+        ui.div(ui.markdown(T.changelog()), class_='changelog'),
+        ui.h5('Feedback'),
+        ui.p(ui.a(T.FEEDBACK[0], href=T.FEEDBACK[1], target='_blank', rel='noopener')),
+        ui.h5('Privacy'),
+        ui.p(T.PRIVACY),
         ui.h5('Links'),
         ui.tags.ul(*[ui.tags.li(ui.a(lab, href=url, target='_blank', rel='noopener') if url else lab)
                      for lab, url in T.ABOUT_LINKS]),
@@ -483,6 +514,8 @@ page_about = panel(
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 BRAND = os.path.join(APP_DIR, '_brand.yml')
 THEME = ui.Theme.from_brand(BRAND)
+with open(BRAND, 'rb') as _f:                 # the theme's CSS path carries a hash of _brand.yml: a browser loads the
+    THEME.name = f'Miletus-{hashlib.sha256(_f.read()).hexdigest()[:10]}'     # new styling after an update
 _logo = THEME.brand.logo.images                             # paths relative to _brand.yml, served from app/www
 LOGO, FAVICON = (str(_logo[k].path.root.as_posix()) for k in ('wordmark', 'icon'))
 
@@ -490,6 +523,14 @@ JS = """
 Shiny.addCustomMessageHandler('invalid', function(m) {
   $('#' + m.id).toggleClass('is-invalid', !!m.on);
 });
+// the loading screen: shown from the first paint until the app has drawn its first outputs (at most 30 s)
+(function() {
+  let done = false;
+  function hide() { if (done) return; done = true; const el = document.getElementById('app-loading');
+                    if (el) { el.classList.add('loaded'); setTimeout(function() { el.remove(); }, 400); } }
+  $(document).one('shiny:idle', function() { setTimeout(hide, 150); });
+  setTimeout(hide, 30000);
+})();
 // no double submission: while the server is working, the Run, scenario and set-all buttons wait
 $(document).on('shiny:busy', function() { $('.run-control').prop('disabled', true); });
 $(document).on('shiny:idle', function() { $('.run-control').prop('disabled', false); });
@@ -504,6 +545,60 @@ $(document).on('click', 'a.go-cite', function(e) {
   if (t) bootstrap.Tab.getOrCreateInstance(t).show();
   setTimeout(function() { const h = document.getElementById('how-to-cite'); if (h) h.scrollIntoView(); }, 50);
 });
+// anonymous counts (GoatCounter). Paths are set here, never the page address: a share link's settings stay out.
+// allow_frame: the app is shown in a frame on Posit Connect Cloud, where count.js would otherwise count nothing.
+window.goatcounter = Object.assign(window.goatcounter || {}, {no_onload: true, allow_frame: true});
+const mQueue = [];
+// count.js always sends the page's query string (q); the query holds a run's settings (share link), so it is
+// sent empty: through count.js's own get_data hook, which goatcounter.url calls for every count.
+function mReady() {
+  const g = window.goatcounter; if (!g || !g.count || !g.get_data) return false;
+  if (!g.mNoQuery) { const gd = g.get_data; g.get_data = function(v) { const d = gd(v); d.q = ''; return d; };
+                     g.mNoQuery = true; }
+  return true;
+}
+function mTrack(path, title, ev) {
+  const c = {path: path, title: title || path, event: !!ev};
+  if (mReady()) window.goatcounter.count(c); else mQueue.push(c);
+}
+function mFlush() { while (mQueue.length && mReady()) window.goatcounter.count(mQueue.shift()); }
+document.addEventListener('DOMContentLoaded', function() {
+  const s = document.querySelector('script[data-goatcounter]'); if (!s) return;
+  if (window.goatcounter && window.goatcounter.count) mFlush(); else s.addEventListener('load', mFlush);
+});
+mTrack('/', 'Miletus');
+function mSlug(t) { return t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+$(document).on('shown.bs.tab', '.navbar a[data-bs-toggle="tab"]', function() {
+  const v = this.getAttribute('data-value') || '';
+  mTrack('/tab/' + mSlug(v), v);
+  if (v === 'Compare') mTrack('compare-opened', 'Compare opened', true);
+});
+Shiny.addCustomMessageHandler('track', function(m) { mTrack(m.path, m.title, true); });
+// toasts: a short message at the foot of the page that fades by itself (read out by screen readers, polite)
+function mToast(text) {
+  let box = document.getElementById('toasts');
+  if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('role', 'status');
+              box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+  const t = document.createElement('div'); t.className = 'm-toast'; t.textContent = text; box.appendChild(t);
+  setTimeout(function() { t.classList.add('fade-out'); }, 3200);
+  setTimeout(function() { t.remove(); }, 3800);
+}
+Shiny.addCustomMessageHandler('toast', function(m) { mToast(m.text); });
+$(document).on('click', '#copy_link', function() {
+  const ta = document.getElementById('share_url'); const url = ta ? ta.value : location.href;
+  function done() { mToast('Share link copied'); mTrack('share-link-copied', 'Share link copied', true); }
+  function fallback() {
+    ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    if (ok) done(); else mToast('Copying did not work here: the link is selected, copy it with Ctrl+C or ⌘C');
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, fallback);
+  else fallback();
+});
+$(document).on('click', 'a.shiny-download-link', function() {
+  const name = (this.textContent || 'file').trim();
+  mToast((/csv/i.test(name) ? 'CSV download started: ' : 'Download started: ') + name);
+  if (/csv/i.test(name)) mTrack('csv-downloaded-' + (this.id || 'file').replace(/^dl_/, ''), 'CSV downloaded: ' + name, true);
+});
 Shiny.addCustomMessageHandler('set_url', function(s) {
   const url = s ? (location.pathname + '?s=' + s) : location.pathname;
   history.replaceState(null, '', url);
@@ -512,18 +607,23 @@ Shiny.addCustomMessageHandler('set_url', function(s) {
 
 app_ui = ui.page_navbar(
     page_start, page_model, page_results, page_compare, page_glossary, page_about,
-    id='nav', title=ui.tags.span(ui.img(src=LOGO, alt='Miletus', class_='logo-wide d-none d-sm-inline'),
-                                 ui.img(src=FAVICON, alt='Miletus', class_='logo-square d-inline d-sm-none'),
+    id='nav', title=ui.tags.span(ui.img(src=asset(LOGO), alt='Miletus', class_='logo-wide d-none d-sm-inline'),
+                                 ui.img(src=asset(FAVICON), alt='Miletus', class_='logo-square d-inline d-sm-none'),
                                  ui.span(T.edition()[0], class_='edition-code'),
                                  ui.span('beta', class_='badge-beta')), selected='Getting Started',
     window_title=f'{T.edition_title()} (beta)', theme=THEME,
-    header=ui.TagList(ui.head_content(ui.tags.link(rel='icon', href='www/favicon.ico', sizes='16x16 32x32 48x48'),
-                                      ui.tags.link(rel='icon', type='image/svg+xml', href=FAVICON),
-                                      ui.tags.link(rel='icon', type='image/png', sizes='32x32', href='www/favicon-32.png'),
+    header=ui.TagList(ui.head_content(ui.tags.link(rel='icon', href=asset('www/favicon.ico'), sizes='16x16 32x32 48x48'),
+                                      ui.tags.link(rel='icon', type='image/svg+xml', href=asset(FAVICON)),
+                                      ui.tags.link(rel='icon', type='image/png', sizes='32x32', href=asset('www/favicon-32.png')),
                                       ui.tags.link(rel='apple-touch-icon', sizes='180x180',
-                                                   href='www/apple-touch-icon.png'),
-                                      ui.tags.script(src='plotly/plotly.min.js'), ui.tags.script(JS))),
-    footer=FOOTER, fillable=False)
+                                                   href=asset('www/apple-touch-icon.png')),
+                                      ui.tags.script(src=f'plotly/plotly.min.js?v={plotly.__version__}'), ui.tags.script(JS),
+                                      ui.tags.script(src=GC_SCRIPT, async_=True, **{'data-goatcounter': GC_ENDPOINT})
+                                      if ANALYTICS else None)),
+    footer=ui.TagList(FOOTER, ui.div(ui.img(src=asset(LOGO), alt='', class_='loading-logo'),
+                                     ui.p('Loading Miletus…', class_='loading-text'),
+                                     id='app-loading', role='status', **{'aria-live': 'polite'})),
+    fillable=False)
 
 
 # ================================================================ server ====
@@ -836,6 +936,30 @@ def server(input, output, session):
             return None
         return res
 
+    def toast(text):
+        """A short message that fades by itself (the page's mToast)."""
+        reactive_send('toast', dict(text=text))
+
+    def track(path, title):
+        """An anonymous feature count (GoatCounter event): no settings, no numbers, no names."""
+        reactive_send('track', dict(path=path, title=title))
+
+    def reactive_send(kind, msg):
+        asyncio.ensure_future(session.send_custom_message(kind, msg))
+
+    @reactive.effect
+    def _run_finished():
+        res = result()
+        with reactive.isolate():
+            by_user = user_ran()
+        if res is not None and 'error' not in res and by_user:
+            toast(f'Run finished: {res["name"]}.')
+            key = T.scenario_name(res['cfg'])
+            if key is None:
+                track('run-custom', 'Custom run')
+            else:
+                track('run-published-' + key.lower().replace(' ', '-'), f'Published run: {key}')
+
     @reactive.effect
     async def _url():
         res = need()
@@ -871,7 +995,7 @@ def server(input, output, session):
         m = REC.PAPER
         return ui.tags.ul(
             ui.tags.li(f'Model: {m["repository"]} version {m["version"]}, commit {m["commit"][:7]}.'),
-            ui.tags.li(f'Miletus: commit {REC.miletus_version()[:7]}'
+            ui.tags.li(f'Miletus: version {MILETUS_VERSION}, commit {REC.miletus_version()[:7]}'
                        + (' (local changes)' if 'local changes' in REC.miletus_version() else '') + '.'),
             ui.tags.li(f'Data: pack {REC._paths.PACK}, frozen {REC.DATA_FROZEN}, SHA-256 {REC.data_sha256()[:12]}…'))
 
@@ -961,24 +1085,26 @@ def server(input, output, session):
         def box(title, name, value, unit):
             return ui.value_box(title, fmt(name, value), ui.p(f'{unit} {mc(name)}'.strip()))
 
+        r = res['r']
+        principles = ['AR', 'AtP'] + (['user'] if v['B_kt']['user'] is not None else [])
+        pname = {'AR': 'acquired rights', 'AtP': 'ability to pay', 'user': 'your budget'}
+
+        def loe_box(k):
+            name = {'AR': 'LoE_AR', 'AtP': 'LoE_AtP', 'user': 'LoE_user'}[k]
+            val = '–' if v['LoE'][k] is None else fmt('LoE_AR', v['LoE'][k])
+            return ui.value_box(f'LoE, {pname[k]}', val,
+                                ui.p(f'ratio to the budget {v["years"]} {mc(name)}'.strip()))
+
+        years = {k: W.used_up_year(r, k) for k in principles}
+        used = ui.value_box(
+            'Budget share used up',
+            ui.div(*[ui.div(ui.span(f'{k if k != "user" else "Yours"} ', class_='used-up-key'),
+                            str(y) if y is not None else 'not before 2050') for k, y in years.items()],
+                   class_='used-up'),
+            ui.p('the year the carbon since 2026 reaches NZ housing\'s 2026–2050 share'))
         boxes = [box(f'Embodied carbon {v["years"]}', 'carbon_kt', v['carbon_kt'], 'kt CO2e'),
-                 box(S.label('LoE_AR'), 'LoE_AR', v['LoE']['AR'], 'ratio'),
-                 box(S.label('LoE_AtP'), 'LoE_AtP', v['LoE']['AtP'], 'ratio')]
-        widths = [3, 2, 2]
-        if v['B_kt']['user'] is not None:
-            boxes.append(ui.value_box('LoE, your budget', '–' if v['LoE']['user'] is None
-                                      else fmt('LoE_AR', v['LoE']['user']),
-                                      ui.p(f'ratio, budget {tnum(v["B_kt"]["user"])} kt {mc("LoE_user")}'.strip())))
-            widths.append(2)
-        if v['committed'] is not None:
-            lo, hi = v['committed']
-            boxes.append(ui.value_box('Committed after 2050', f'{tnum(lo)}–{tnum(hi)}',
-                                      ui.p('kt CO2e, range (not in the total)')))
-            widths.append(3 if len(widths) == 3 else 2)
-        boxes.append(box(f'New floor area {v["years"]}', 'floor_area_Mm2', v['floor_area_Mm2'], 'Mm2'))
-        widths.append(max(2, 12 - sum(widths)))
-        if len(boxes) == 6:
-            widths = [2] * 6
+                 *[loe_box(k) for k in principles], used]
+        widths = [3] + [2] * len(principles) + [12 - 3 - 2 * len(principles)]
         return ui.layout_columns(*boxes, col_widths=tuple(widths))
 
     @render.ui
@@ -1017,6 +1143,7 @@ def server(input, output, session):
         MC_CANCEL.discard(session.id)
         mc_key.set(MC.draws_key(res['cfg']))
         mc_task.invoke(REC.settings(res['cfg']), session.id)
+        track('mc-started', 'Uncertainty run started')
 
     @reactive.effect
     @reactive.event(input.mc_cancel)
@@ -1036,6 +1163,8 @@ def server(input, output, session):
             with reactive.isolate():
                 ondemand.set({**ondemand(), out['key']: out})
                 mc_key.set(None)
+            toast('Uncertainty run finished: the band is drawn.')
+            track('mc-finished', 'Uncertainty run finished')
         elif st == 'error':
             with reactive.isolate():
                 mc_key.set(None)
@@ -1105,11 +1234,15 @@ def server(input, output, session):
         if mc_task.status() != 'running':
             return None
         reactive.invalidate_later(1.0)
-        with MC_STATE_LOCK:
-            st = dict(MC_STATE)
-        if st['running'] != session.id:
-            return help_(f'Waiting: another uncertainty run is in progress ({st["waiting"]} waiting). Yours starts '
-                         'when it ends.')
+        st = MC_SESSION.get(session.id)
+        if st is None:
+            return None
+        if st['phase'] == 'waiting':
+            k = MCQ.position(st['ticket'])
+            secs = MCQ.wait_seconds(st['ticket'], MC.estimated_seconds())
+            where = 'you are next in line' if not k else f'you are number {k + 1} in line'
+            return ui.div(f'Another uncertainty run is in progress — {where} (about {max(5, 5 * round(secs / 5))} s). '
+                          'Yours starts by itself when it is free.', class_='small mt-2', role='status')
         j, n = st['progress']
         pct = 0 if not n else 100 * j / n
         label = 'Preparing the draws…' if not n else f'{tnum(j)} of {tnum(n)} draws'
@@ -1235,6 +1368,63 @@ def server(input, output, session):
                             'are in the CSV download.'))
 
     @render.ui
+    def more_results():
+        res = need()
+        if res is None:
+            return None
+        r = res['r']
+        v = W.view(r)
+        u = MR.per_unit(r, v['end'])
+
+        def n(x, d=0):
+            return '–' if x is None else tnum(x, d)
+
+        th, td = ui.tags.th, ui.tags.td
+        head = ui.tags.tr(th(''), th('Per person', ui.br(), ui.span('kg CO2e/yr', class_='fw-normal')),
+                          th('Per new dwelling, upfront', ui.br(), ui.span('t CO2e', class_='fw-normal')),
+                          th('Per new dwelling, all carbon', ui.br(), ui.span('t CO2e', class_='fw-normal')))
+        rows = [ui.tags.tr(td(ui.strong(v['years']), class_='text-nowrap'), td(n(u['period']['kg_per_person_year'])),
+                           td(n(u['period']['t_upfront_per_dwelling'], 1)), td(n(u['period']['t_per_dwelling'], 1)))]
+        rows += [ui.tags.tr(td(str(y), class_='text-nowrap'), td(n(x['kg_per_person_year'])), td(n(x['t_upfront_per_dwelling'], 1)),
+                            td(n(x['t_per_dwelling'], 1))) for y, x in u['years'].items()]
+        per = ui.div(
+            ui.h6('Per person and per new dwelling'),
+            ui.div(ui.tags.table(head, *rows, class_='table table-sm w-auto'), class_='table-responsive'),
+            help_('Per person: the embodied carbon of new housing divided by New Zealand\'s population (Stats NZ '
+                  'median projection, as in the model), per year. Per new dwelling: divided by the dwellings built. '
+                  'Upfront is A1–A5 and soil carbon; all carbon adds the maintenance and replacement (B2/B4) of the '
+                  'dwellings built since 2026, so in a single year it is not one dwelling\'s footprint. The period '
+                  'row sums the years of the reporting window.'))
+        p = u['period']
+        refs = MR.reference_values()
+        ours = {'A1-A5': p['a1a5_kg_per_m2'], 'A4-A5': p['a4a5_kg_per_m2']}
+        items = []
+        for row in refs:
+            if row['value'] is None:
+                continue
+            ref = MR.per_m2_reference(row)
+            shown = (f'{tnum(row["value"], 1 if row["value"] < 10 else 0)} {row["unit"]}'
+                     + (f' (= {tnum(ref)} kg CO2e/m2 over {row["reference_period_yr"]} years)'
+                        if row['unit'].endswith('/yr') else ''))
+            items.append(ui.div(
+                ui.div(ui.strong(row['label']), f' ({row["stages"].replace("-", "–")})', title=row['source']),
+                ui.div(f'Reference: {shown} · This run, {v["years"]}: {n(ours[row["stages"]])} kg CO2e/m2'),
+                ui.div(row['basis'] + '. ' + row['scope_note'], class_='small text-muted'),
+                ui.div('Source: ' + row['source'], class_='small text-muted'),
+                class_='ref-item'))
+        ref = ui.div(
+            ui.h6('Beside reference values', class_='mt-3'),
+            *items,
+            help_('This run: the carbon of the stages named, summed over the reporting window, per m2 of floor area '
+                  'built (gross floor area of the case-study dwellings). Soil carbon and B2/B4 are left out, as in '
+                  'the reference values. The references differ in country, floor-area basis and items counted '
+                  '(under each reference), so the comparison is indicative only.'),
+            ui.p('The EU method (Commission Delegated Regulation (EU) 2026/52) sets no numeric limits yet; '
+                 'whole-life limits include B6 and C, which the model does not cover, so they are not compared.',
+                 class_='small text-muted'))
+        return ui.div(per, ref)
+
+    @render.ui
     def settings_all():
         res = need()
         if res is None:
@@ -1266,8 +1456,9 @@ def server(input, output, session):
         url = page_url(res['cfg'])
         ui.modal_show(ui.modal(
             ui.p('This link opens Miletus with the settings of the run shown and runs it:'),
-            ui.tags.textarea(url, readonly=True, rows=3, class_='form-control', onclick='this.select()'),
-            help_('Click the link to select it, then copy it. The page address in your browser is the same link.'),
+            ui.tags.textarea(url, readonly=True, rows=3, class_='form-control', onclick='this.select()', id='share_url'),
+            ui.tags.button('Copy link', type='button', id='copy_link', class_='btn btn-sm btn-primary mt-2'),
+            help_('Or click the link to select it, then copy it. The page address in your browser is the same link.'),
             title='Share this run', easy_close=True, footer=ui.modal_button('Close')))
 
     @reactive.effect
@@ -1299,7 +1490,7 @@ def server(input, output, session):
             wf_cache[T.settings_key(res['cfg'])] = res['wf']
         saved.set(saved() + [(name, res['r'])])
         ui.modal_remove()
-        ui.notification_show(f'Saved “{name}”. See it on the Compare page.', duration=4)
+        toast(f'Saved “{name}”. See it on the Compare page.')
 
     @reactive.effect
     @reactive.event(input.compare_clear)

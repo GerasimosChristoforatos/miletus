@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use Miletus, please cite it as below, and cite the paper it is based on."
+title: "Miletus: an open platform to explore the embodied carbon of new housing against a fair-share carbon budget"
+version: 1.0.0
+date-released: 2026-12-10
+license: MIT
+repository-code: "https://github.com/GerasimosChristoforatos/miletus"
+type: software
+authors:
+  - family-names: Christoforatos
+    given-names: Gerasimos
+  - family-names: Pickering
+    given-names: K.
+references:
+  - type: article
+    title: "Keeping housing within a 2 °C carbon budget is challenging, even at the theoretical limit"
+    notes: "Working title; under review. The model: https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz (version 5.0.0)."
+    authors:
+      - family-names: Christoforatos
+        given-names: Gerasimos
+      - family-names: Pickering
+        given-names: K.
+    year: 2027
+    status: submitted
+  - type: software
+    title: "housing-carbon-pathways-nz"
+    version: 5.0.0
+    repository-code: "https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz"
+    authors:
+      - family-names: Christoforatos
+        given-names: Gerasimos

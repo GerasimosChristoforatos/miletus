@@ -129,8 +129,10 @@ Memory, measured with a clean install from `requirements.txt`:
 Settings to choose in the content settings:
 
 - **On a 1 GB plan**, set the environment variable `MILETUS_ONDEMAND_MC=off`. The page then says the full uncertainty run is not offered on that server. The precomputed uncertainty bands are still shown.
-- **With 3 GB or more**, leave it on. Each worker process runs one uncertainty run at a time and queues the others.
-- **Max worker processes:** set it to the number of uncertainty runs the memory allows at once (about 2.5 GB each, plus about 250 MB per worker). The default is 10.
+- **With 3 GB or more**, leave it on. Only one uncertainty run goes at a time on the host, across all sessions and worker processes (`miletus/mc_queue.py`). Others wait in line, see their place and an estimate, and start by themselves.
+- **Max worker processes:** each worker process needs about 250 MB. With 4 GB, keep it at 4 or fewer, so that the one uncertainty run (about 2.3 GB) always fits beside them. The default is 10.
+- The queue keeps its files in the system temporary folder. To use another folder, set `MILETUS_QUEUE_DIR`.
+- **Visit counts:** the app counts anonymous visits and feature use with GoatCounter (site `gerasimos`; no cookies, no personal data; see About, Privacy). To turn this off, for example on a fork or a test server, set `MILETUS_ANALYTICS=off`. Visits from localhost are never counted.
 
 The app shows no Python error text to users. Errors go to the server log.
 
