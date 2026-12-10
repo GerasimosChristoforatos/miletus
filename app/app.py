@@ -496,6 +496,14 @@ JS = """
 Shiny.addCustomMessageHandler('invalid', function(m) {
   $('#' + m.id).toggleClass('is-invalid', !!m.on);
 });
+// the loading screen: shown from the first paint until the app has drawn its first outputs (at most 30 s)
+(function() {
+  let done = false;
+  function hide() { if (done) return; done = true; const el = document.getElementById('app-loading');
+                    if (el) { el.classList.add('loaded'); setTimeout(function() { el.remove(); }, 400); } }
+  $(document).one('shiny:idle', function() { setTimeout(hide, 150); });
+  setTimeout(hide, 30000);
+})();
 // no double submission: while the server is working, the Run, scenario and set-all buttons wait
 $(document).on('shiny:busy', function() { $('.run-control').prop('disabled', true); });
 $(document).on('shiny:idle', function() { $('.run-control').prop('disabled', false); });
@@ -529,7 +537,10 @@ app_ui = ui.page_navbar(
                                       ui.tags.link(rel='apple-touch-icon', sizes='180x180',
                                                    href=asset('www/apple-touch-icon.png')),
                                       ui.tags.script(src=f'plotly/plotly.min.js?v={plotly.__version__}'), ui.tags.script(JS))),
-    footer=FOOTER, fillable=False)
+    footer=ui.TagList(FOOTER, ui.div(ui.img(src=asset(LOGO), alt='', class_='loading-logo'),
+                                     ui.p('Loading Miletus…', class_='loading-text'),
+                                     id='app-loading', role='status', **{'aria-live': 'polite'})),
+    fillable=False)
 
 
 # ================================================================ server ====
