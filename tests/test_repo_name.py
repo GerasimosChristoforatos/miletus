@@ -28,3 +28,12 @@ def test_the_new_name_is_used_where_the_repository_is_cited():
     assert record.PAPER['repository'] == NEW
     for rel in ('README.md', 'app/content.py', 'miletus/core/PROVENANCE.md', 'docs/MODEL_MAP.md'):
         assert NEW in (ROOT / rel).read_text(encoding='utf-8'), rel
+
+
+def test_the_source_is_cited_by_tag_and_commit():
+    """D1 closed: tag model_v5.0.0 points to commit f8d21fb; both are cited."""
+    from miletus import record
+    assert record.PAPER['tag'] == 'model_v5.0.0'
+    assert record.PAPER['commit'] == 'f8d21fb7b47f6e764067f0774b7be8b3b3a786ca'
+    prov = (ROOT / 'miletus/core/PROVENANCE.md').read_text(encoding='utf-8')
+    assert 'tag `model_v5.0.0`' in prov and 'f8d21fb7b47f6e764067f0774b7be8b3b3a786ca' in prov

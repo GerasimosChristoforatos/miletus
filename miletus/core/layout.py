@@ -1,5 +1,5 @@
 # Copied from GerasimosChristoforatos/housing-carbon-pathways-nz, release/model-v5.0.0, commit f8d21fb
-# (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
+# (tag model_v5.0.0). MIT licence: see miletus/core/LICENSE.
 # Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """Output layout of the model: where every file the pipeline writes goes.
 

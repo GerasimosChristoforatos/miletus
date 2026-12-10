@@ -4,7 +4,7 @@ One line per decision, dated. "Method rule" marks a rule Miletus adds to the pap
 
 | date | id | decision |
 |---|---|---|
-| 2026-12-09 | D1 | Paper source is v5.0.0, commit f8d21fb (branch release/model-v5.0.0); cite the hash until the author tags v5.0.0, then the tag. |
+| 2026-12-09 | D1 | Paper source is v5.0.0, commit f8d21fb (branch release/model-v5.0.0); cite the hash until the author tags v5.0.0, then the tag. **Closed 2026-12-10:** tag `model_v5.0.0` points to commit f8d21fb7b47f6e764067f0774b7be8b3b3a786ca (checked with `git ls-remote`); Miletus cites tag `model_v5.0.0` together with commit f8d21fb (PROVENANCE, core module headers, run record `paper.tag`). |
 | 2026-12-09 | D2 | Copy the paper modules into `miletus/core/` unchanged first, then change them in marked steps (`# MILETUS:`), each checked by the byte lock. |
 | 2026-12-09 | D3 | AR budget follows the paper's shared-parameter rule (`boundaries.AR_BASE_RULE`): completion rate, completion lag and carbon-factor level recompute the AR base; replacement, decarbonisation, levers and ramp keep the Reference base. Every result says whether the AR budget differs from the default, with old and new values. |
 | 2026-12-09 | D4 | Lever parameters are resolved once on the paper Reference and held for every run (as the paper's `pathways.compute` and `pathways_mc`). |
@@ -187,7 +187,7 @@ each year (Horup Eq. 1 with P_NZ(2025) shared by every draw; Hjalsted Eq. 6) and
 further number (the draw's I_base), so B_draw(t) = B_Reference(t) × P_draw(t) / P_Reference(t) × constant; checked on the
 AtP budget, whose constant is 1: the sum reproduces the saved per-draw AtP budget to 4e-16. For the 2050 window the
 on-demand band is identical to the published method's summary (tests/test_mc.py). The window is a reporting choice, not
-a model setting: it does not change the validated / exploratory label (decision reported).
+a model setting: it does not change the validated / exploratory label (approved 2026-12-10).
 
 ## D27. Model repository renamed
 
@@ -199,3 +199,13 @@ the country pack (`packs/nz/README.md`, `settings.toml`, `sources.csv`), `app/pa
 record (`miletus/record.py`, field `paper.repository`), and test and script docstrings. No script or CI step clones the
 model repository. `tests/test_repo_name.py` fails if any tracked file still contains the old name. Run records saved
 before this change name the old repository; GitHub redirects the old address to the new one.
+
+## Step 4c decisions approved (2026-12-10)
+
+1. D23: "never" (surplus not absorbed) is labelled validated for the Reference without levers, as by 2030 and by 2045
+   (published sensitivity cases); with levers or another year the run is exploratory.
+2. D26: the reporting window does not change the validated / exploratory label.
+3. D24: runs with L8 (Moderate, Ambitious, TL presets included) show the life-cycle-stage chart only, with the reason;
+   no material split of L8 is assumed.
+4. D23: no uncertainty band for absorption timings other than by 2035 (the Monte Carlo setup and saved Reference draws
+   are built with 2035); a rebuild per timing is not done.

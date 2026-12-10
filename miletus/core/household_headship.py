@@ -1,5 +1,5 @@
 # Copied from GerasimosChristoforatos/housing-carbon-pathways-nz, release/model-v5.0.0, commit f8d21fb
-# (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
+# (tag model_v5.0.0). MIT licence: see miletus/core/LICENSE.
 # Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """Age-specific household formation (headship): the evidence for the L1 at TL caveat (households per person at every
 age) and the by-age sensitivity of L1 at TL, the lowest observed census headship of each age group, or the Stats NZ

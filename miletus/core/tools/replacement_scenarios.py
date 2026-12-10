@@ -1,5 +1,5 @@
 # Copied from GerasimosChristoforatos/housing-carbon-pathways-nz, release/model-v5.0.0, commit f8d21fb
-# (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
+# (tag model_v5.0.0). MIT licence: see miletus/core/LICENSE.
 # Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """The Reference and its replacement variants (naming.SCENARIOS): Low replacement, High
 replacement and the Reference with half-lives 5 and 15 years, side by side. EVIDENCE for
