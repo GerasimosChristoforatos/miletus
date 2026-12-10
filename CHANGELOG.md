@@ -6,7 +6,7 @@ A release that changes any published or computed result is marked **Results chan
 
 First public release.
 
-- **Model:** runs the New Zealand model of Christoforatos & Pickering (model version 5.0.0) unchanged. The four published scenarios reproduce the published numbers exactly.
+- **Model:** runs the New Zealand model housing-carbon-pathways-nz (Christoforatos 2026), from the analysis in Christoforatos & Pickering (in preparation) (model version 5.0.0), unchanged. The four published scenarios reproduce the published numbers exactly.
 - **Levers:** ten levers (Avoid, Switch, Improve), with the adoption ramp, the overbuild absorption timing, your own carbon budget and a reporting window to 2030, 2035, 2040 or 2050.
 - **Results:**
   - the level of exceedance (LoE) under acquired rights and ability to pay, and the year the budget share is used up;
