@@ -1,4 +1,4 @@
-# Copied from GerasimosChristoforatos/Pathway-Paper, release/model-v5.0.0, commit f8d21fb
+# Copied from GerasimosChristoforatos/housing-carbon-pathways-nz, release/model-v5.0.0, commit f8d21fb
 # (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
 # Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """The figures of one registry, read by layout.figure (where a figure is written), the figures/ package

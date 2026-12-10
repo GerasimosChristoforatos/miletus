@@ -1,4 +1,4 @@
-# Miletus environment: the paper's pinned versions (Pathway-Paper v5.0.0 requirements.txt) plus pydantic for RunConfig.
+# Miletus environment: the paper's pinned versions (housing-carbon-pathways-nz v5.0.0 requirements.txt) plus pydantic for RunConfig.
 # Python 3.11.
 numpy==2.4.6
 pandas==3.0.6

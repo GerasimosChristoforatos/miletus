@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Source repository | `GerasimosChristoforatos/Pathway-Paper` |
+| Source repository | `GerasimosChristoforatos/housing-carbon-pathways-nz` |
 | Source version | branch `release/model-v5.0.0`, commit `f8d21fb7b47f6e764067f0774b7be8b3b3a786ca` (`runprofile.MODEL_VERSION = '5.0.0'`). To be replaced by tag `v5.0.0` once the author tags it. |
 | Licence | MIT, copyright notice in `LICENSE` (copied unchanged) |
 | Copied on | 2026-12-09 |
@@ -26,5 +26,6 @@ shows every Miletus change. Each change is marked in the code with `# MILETUS:`.
 | 2026-12-09 | `pathways_mc.py`, `mcstats.py` | copied later (Step 2, commit "Copy pathways_mc.py and mcstats.py unchanged ..."), then the three-line provenance header; no code change | none: the offline build reproduces the paper's published `pathways/montecarlo_*` files byte for byte (D16) |
 | 2026-12-09 | `levers.py` (new `Blend`, `_mix`; `lam_of`, `active`, `native`, `l9_cut`, `inputs` L1 and L10, `label`) | D21: a custom level between the Reference and TL, Reference + s (TL − Reference) on the yearly inputs | none: only reached with a `Blend` level; s = 1 equals the TL run bit for bit (`tests/test_blend.py`), byte and λ-sweep locks |
 | 2026-12-10 | `levers.py` `inputs` | D24: the L10 class terms (`corr`, as already applied) are also returned in `info['l10_corr']`, for the material split of a lever run | none: an extra output, no computation changed (byte and λ-sweep locks) |
+| 2026-12-10 | every module's first line (provenance comment), `__init__.py` docstring | D27: the source repository was renamed on GitHub; the comment now names `GerasimosChristoforatos/housing-carbon-pathways-nz`. Branch, tag and commit are unchanged | none: comments only, no code |
 
 Added by Miletus (not paper code): `__init__.py`, `_paths.py`, `_pack.py`, this file.

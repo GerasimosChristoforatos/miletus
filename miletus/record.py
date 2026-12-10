@@ -18,7 +18,7 @@ import runprofile
 
 from miletus.run import RunResult
 
-PAPER = dict(repository='GerasimosChristoforatos/Pathway-Paper', version=runprofile.MODEL_VERSION,
+PAPER = dict(repository='GerasimosChristoforatos/housing-carbon-pathways-nz', version=runprofile.MODEL_VERSION,
              commit='f8d21fb7b47f6e764067f0774b7be8b3b3a786ca',
              note='cite the commit until the author tags v5.0.0 (docs/DECISIONS.md D1)')
 DATA_FROZEN = '2026-11-22'      # packs/nz/README.md: the frozen inputs of 22 November 2026

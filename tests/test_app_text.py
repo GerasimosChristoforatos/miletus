@@ -20,7 +20,7 @@ def test_setting_labels():
 
 
 def _has_paper(text):
-    return 'paper' in text.replace('Pathway-Paper', '').lower()
+    return 'paper' in text.lower()
 
 
 def test_help_texts_are_neutral():
@@ -58,5 +58,5 @@ def test_about_texts():
     assert T.LICENCE == 'Code: MIT licence. Data and outputs: CC BY 4.0.'
     assert 'Christoforatos & Pickering (2027)' in T.BASED_ON and 'under review' in T.BASED_ON
     assert [u for _, u in T.ABOUT_LINKS][:2] == ['https://github.com/GerasimosChristoforatos/miletus',
-                                                 'https://github.com/GerasimosChristoforatos/Pathway-Paper']
+                                                 'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz']
     assert not _has_paper(T.ABOUT_WHAT + T.BASED_ON + T.REFERENCES_NOTE + T.LEVERS_HELP)

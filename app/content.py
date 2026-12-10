@@ -212,8 +212,8 @@ ABOUT_WHAT = ('Miletus is an open platform to explore how much embodied carbon n
               'European Union and the world will follow.')
 ABOUT_LINKS = (
     ('Miletus repository: GerasimosChristoforatos/miletus', 'https://github.com/GerasimosChristoforatos/miletus'),
-    ('Model repository: GerasimosChristoforatos/Pathway-Paper',
-     'https://github.com/GerasimosChristoforatos/Pathway-Paper'),
+    ('Model repository: GerasimosChristoforatos/housing-carbon-pathways-nz',
+     'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz'),
     ('Zenodo DOI: [placeholder]', None),
 )
 REFERENCES_NOTE = ('The sources of the lever levels, numbered in order of first appearance (L1 to L10); the same number '

@@ -188,3 +188,14 @@ further number (the draw's I_base), so B_draw(t) = B_Reference(t) × P_draw(t) /
 AtP budget, whose constant is 1: the sum reproduces the saved per-draw AtP budget to 4e-16. For the 2050 window the
 on-demand band is identical to the published method's summary (tests/test_mc.py). The window is a reporting choice, not
 a model setting: it does not change the validated / exploratory label (decision reported).
+
+## D27. Model repository renamed
+
+On 2026-12-10 the author renamed the model's GitHub repository to `GerasimosChristoforatos/housing-carbon-pathways-nz`.
+Its history is unchanged: the source stays commit `f8d21fb7b47f6e764067f0774b7be8b3b3a786ca` (tag `model_v5.0.0`), so no
+model code, data file, precomputed result or lock changes. Every reference in Miletus now uses the new name: the About
+page link, README, `miletus/core/PROVENANCE.md` and the provenance first line of every core module, `docs/MODEL_MAP.md`,
+the country pack (`packs/nz/README.md`, `settings.toml`, `sources.csv`), `app/palette.toml`, `requirements.txt`, the run
+record (`miletus/record.py`, field `paper.repository`), and test and script docstrings. No script or CI step clones the
+model repository. `tests/test_repo_name.py` fails if any tracked file still contains the old name. Run records saved
+before this change name the old repository; GitHub redirects the old address to the new one.

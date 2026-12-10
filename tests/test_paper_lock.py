@@ -1,4 +1,4 @@
-"""Byte-level regression lock against the paper (Pathway-Paper v5.0.0 tests/regression_lock.json).
+"""Byte-level regression lock against the paper (housing-carbon-pathways-nz v5.0.0 tests/regression_lock.json).
 
 Runs Building_factors, projection, Sensitivity and pathways from miletus/core (about 45 s) and requires every
 locked file they produce to have the paper's SHA-256 (the paper's digest rule; see scripts/paper_lock.py).

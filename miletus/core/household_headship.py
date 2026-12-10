@@ -1,4 +1,4 @@
-# Copied from GerasimosChristoforatos/Pathway-Paper, release/model-v5.0.0, commit f8d21fb
+# Copied from GerasimosChristoforatos/housing-carbon-pathways-nz, release/model-v5.0.0, commit f8d21fb
 # (to be cited as tag v5.0.0 once tagged). MIT licence: see miletus/core/LICENSE.
 # Miletus changes are marked '# MILETUS:'; see miletus/core/PROVENANCE.md.
 """Age-specific household formation (headship): the evidence for the L1 at TL caveat (households per person at every

@@ -1,4 +1,4 @@
-# Copied unchanged from GerasimosChristoforatos/Pathway-Paper v5.0.0 (commit f8d21fb), palette.toml.
+# Copied unchanged from GerasimosChristoforatos/housing-carbon-pathways-nz v5.0.0 (commit f8d21fb), palette.toml.
 # The Miletus app reads the colours from here; it does not use the opacity or the header notes on figures/style.py.
 # Figure palette. Edit any value and run `python redraw.py` to preview every figure.
 #
