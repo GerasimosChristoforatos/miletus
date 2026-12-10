@@ -1,8 +1,9 @@
 ---
 title: "Miletus NZ — the published results"
 subtitle: "Embodied carbon of new housing in New Zealand, 2026–2050, against a fair-share carbon budget"
-# Set this to the date the host's monthly allowance resets before you render and publish.
-reset-date: "SET THE DATE IN index.qmd"
+# Plain markdown (no code cells): Quarto renders it with no Python or R. Published on Posit Connect Cloud from GitHub
+# with this file as the primary file (README, Static fallback page).
+engine: markdown
 format:
   html:
     embed-resources: true
@@ -12,8 +13,8 @@ lang: en
 ---
 
 ::: {.callout-note appearance="simple"}
-The interactive tool is paused until the monthly reset on {{< meta reset-date >}}; you can also
-[run it locally](https://github.com/GerasimosChristoforatos/miletus#run-the-app).
+The interactive tool has used its free monthly hosting time and will be back at the start of the next monthly
+period (the 10th of each month). Meanwhile you can [run it locally](https://github.com/GerasimosChristoforatos/miletus#run-the-app).
 :::
 
 ## What Miletus does

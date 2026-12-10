@@ -90,8 +90,11 @@ REFERENCE_CAVEAT = ('Indicative only. Miletus counts the building items covered 
                     'Lower values here mainly reflect narrower scope, not better performance.')
 ONDEMAND_MC = os.environ.get('MILETUS_ONDEMAND_MC', 'on').strip().lower() not in ('off', '0', 'false', 'no')
 # Hosted (MILETUS_ONDEMAND_MC=off): no button and no queue; where no precomputed band exists, this note.
+# Approximate bands (scaled from the nearest computed band, D35) were tested and did not pass their validation
+# (precomputed/nz/validation/VALIDATION.md), so no approximate band is shown; the sentence says so.
 ONDEMAND_OFF_TEXT = ('Uncertainty band not available for this combination. Published scenarios and single-lever '
-                     'settings have precomputed bands.')
+                     'settings have exact precomputed bands; approximate bands scaled from them were tested and did '
+                     'not pass validation, so none is shown.')
 MC_SESSION = {}         # session id -> dict(ticket, phase 'waiting' | 'running', progress (done, total)), this process
 MC_CANCEL = set()       # session ids whose uncertainty run is to stop: Cancel pressed, or the page closed or reloaded
 
@@ -1094,15 +1097,10 @@ def server(input, output, session):
         for o in f['outside_paper_range']:
             items.append(f'{o["option"]} = {o["value"]} is outside the tested range ({o["tested"]}).')
         _, _, src = band_of(res)
-        if src in ('none', 'precomputed_2050_only'):
-            ok, why = MC.method_allows(res['cfg'])
-            if ok and not ONDEMAND_MC:
-                if src == 'none':
-                    items.append(ONDEMAND_OFF_TEXT)
-            else:
-                items.append('No uncertainty band yet for this run: you can compute one below (about '
-                             f'{MC.estimated_seconds() / 60:.0f} min).' if ok else
-                             f'Uncertainty band not available for this run: {why}.')
+        # "Uncertainty band not available" is said once, in the Uncertainty card; here only the offer to compute one
+        if ONDEMAND_MC and src in ('none', 'precomputed_2050_only') and MC.method_allows(res['cfg'])[0]:
+            items.append('No uncertainty band yet for this run: you can compute one below (about '
+                         f'{MC.estimated_seconds() / 60:.0f} min).')
         if f['miletus_option_used']:
             items.append('Miletus option used: ' + '; '.join(f['miletus_options']) + '.')
         if r.setting == 'validated':

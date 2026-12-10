@@ -139,13 +139,19 @@ Settings to choose in the content settings:
 
 The app shows no Python error text to users. Errors go to the server log.
 
+### Approximate uncertainty bands (tested, not shown)
+
+Runs without an exact band could take a band scaled from the nearest exact one (D35). The method, the validation set and the decision rule were fixed before validation; the validation on GitHub Actions (`scripts/validate_approx_bands.py`, `.github/workflows/approx-bands.yml`, the full 5 000-draw Monte Carlo) failed the rule in every sub-case, so the app shows no approximate band. The results are in `precomputed/nz/validation/VALIDATION.md`.
+
 ### Static fallback page
 
 `docs/fallback/index.qmd` is a one-page summary for when the hosted app is paused: the four published scenarios (key numbers and two figures), what Miletus does, and how to cite it. Every number comes from the model's locked outputs: `scripts/build_fallback.py` checks their SHA-256 and refuses to write anything if one differs.
 
-1. Optional: rebuild the numbers and figures with `python scripts/build_fallback.py`.
-2. In `docs/fallback/index.qmd`, set `reset-date` to the date the host's monthly allowance resets.
-3. Render the page with Quarto: `quarto render docs/fallback/index.qmd`. The result is one self-contained HTML file (`docs/fallback/index.html`), ready to publish as a document. Quarto needs no Python for this step.
+The page says the tool has used its free monthly hosting time and is back at the start of the next monthly period (the 10th of each month); there is no date to update.
+
+- **Publish on Posit Connect Cloud:** New content → GitHub → this repository and branch → primary file `docs/fallback/index.qmd`. Connect Cloud renders the page with its own Quarto (1.8). The page has no code cells (`engine: markdown`): it uses only the committed `_numbers.md` and the two SVG figures, so no Python runs at render time. `docs/fallback/requirements.txt` holds no packages; it is there so Connect Cloud does not install the app's environment from the root `requirements.txt` for a static page. The Connect Cloud documentation does not say whether a requirements file is needed for a document without code, so this was not tested on the host.
+- **Render locally (optional):** `quarto render docs/fallback/index.qmd` writes one self-contained HTML file (`docs/fallback/index.html`, not committed).
+- **Rebuild the numbers and figures (only if the locked outputs change):** `python scripts/build_fallback.py`.
 
 ## Run the tests
 

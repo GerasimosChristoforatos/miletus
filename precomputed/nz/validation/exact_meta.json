@@ -1,0 +1,369 @@
+{
+ "n_draws": 5000,
+ "seconds": 229.29540564299998,
+ "seed": 35,
+ "runs": {
+  "random_01": {
+   "settings": "L4:tl+L9:tl (by2030)",
+   "config": {
+    "ramp": "by2030",
+    "levers": {
+     "L4": "tl",
+     "L9": "tl"
+    }
+   }
+  },
+  "random_02": {
+   "settings": "L1:tl+L5:moderate+L8:tl+L10:ambitious (by2045)",
+   "config": {
+    "ramp": "by2045",
+    "levers": {
+     "L1": "tl",
+     "L5": "moderate",
+     "L8": "tl",
+     "L10": "ambitious"
+    }
+   }
+  },
+  "random_03": {
+   "settings": "L2:ambitious+L5:moderate+L6:tl+L8:moderate (by2035)",
+   "config": {
+    "levers": {
+     "L2": "ambitious",
+     "L5": "moderate",
+     "L6": "tl",
+     "L8": "moderate"
+    }
+   }
+  },
+  "random_04": {
+   "settings": "L6:ambitious+L7:ambitious (by2030)",
+   "config": {
+    "ramp": "by2030",
+    "levers": {
+     "L6": "ambitious",
+     "L7": "ambitious"
+    }
+   }
+  },
+  "random_05": {
+   "settings": "L7:ambitious+L10:ambitious (by2030)",
+   "config": {
+    "ramp": "by2030",
+    "levers": {
+     "L7": "ambitious",
+     "L10": "ambitious"
+    }
+   }
+  },
+  "random_06": {
+   "settings": "L2:tl+L8:ambitious+L10:tl (by2045)",
+   "config": {
+    "ramp": "by2045",
+    "levers": {
+     "L2": "tl",
+     "L8": "ambitious",
+     "L10": "tl"
+    }
+   }
+  },
+  "random_07": {
+   "settings": "L1:tl+L2:tl (by2030)",
+   "config": {
+    "ramp": "by2030",
+    "levers": {
+     "L1": "tl",
+     "L2": "tl"
+    }
+   }
+  },
+  "random_08": {
+   "settings": "L4:ambitious+L7:tl+L8:moderate (by2045)",
+   "config": {
+    "ramp": "by2045",
+    "levers": {
+     "L4": "ambitious",
+     "L7": "tl",
+     "L8": "moderate"
+    }
+   }
+  },
+  "random_09": {
+   "settings": "L2:tl+L3:moderate+L4:moderate (by2045)",
+   "config": {
+    "ramp": "by2045",
+    "levers": {
+     "L2": "tl",
+     "L3": "moderate",
+     "L4": "moderate"
+    }
+   }
+  },
+  "random_10": {
+   "settings": "L1:ambitious+L2:ambitious+L6:moderate+L10:ambitious (by2035)",
+   "config": {
+    "levers": {
+     "L1": "ambitious",
+     "L2": "ambitious",
+     "L6": "moderate",
+     "L10": "ambitious"
+    }
+   }
+  },
+  "random_11": {
+   "settings": "L1:tl+L2:moderate+L3:tl+L4:tl+L5:ambitious+L6:ambitious+L7:moderate+L8:tl+L9:moderate+L10:moderate (by2045)",
+   "config": {
+    "ramp": "by2045",
+    "levers": {
+     "L1": "tl",
+     "L2": "moderate",
+     "L3": "tl",
+     "L4": "tl",
+     "L5": "ambitious",
+     "L6": "ambitious",
+     "L7": "moderate",
+     "L8": "tl",
+     "L9": "moderate",
+     "L10": "moderate"
+    }
+   }
+  },
+  "random_12": {
+   "settings": "L1:ambitious+L2:moderate+L3:ambitious+L4:tl+L5:moderate+L6:moderate+L7:moderate+L8:moderate+L9:tl+L10:ambitious (by2030)",
+   "config": {
+    "ramp": "by2030",
+    "levers": {
+     "L1": "ambitious",
+     "L2": "moderate",
+     "L3": "ambitious",
+     "L4": "tl",
+     "L5": "moderate",
+     "L6": "moderate",
+     "L7": "moderate",
+     "L8": "moderate",
+     "L9": "tl",
+     "L10": "ambitious"
+    }
+   }
+  },
+  "random_13": {
+   "settings": "L1:tl+L2:moderate+L4:ambitious+L6:ambitious+L9:moderate+L10:moderate (by2035)",
+   "config": {
+    "levers": {
+     "L1": "tl",
+     "L2": "moderate",
+     "L4": "ambitious",
+     "L6": "ambitious",
+     "L9": "moderate",
+     "L10": "moderate"
+    }
+   }
+  },
+  "random_14": {
+   "settings": "L1:ambitious+L2:moderate+L3:tl+L4:tl+L5:moderate+L8:tl+L9:moderate+L10:tl (by2030)",
+   "config": {
+    "ramp": "by2030",
+    "levers": {
+     "L1": "ambitious",
+     "L2": "moderate",
+     "L3": "tl",
+     "L4": "tl",
+     "L5": "moderate",
+     "L8": "tl",
+     "L9": "moderate",
+     "L10": "tl"
+    }
+   }
+  },
+  "random_15": {
+   "settings": "L1:moderate+L2:moderate+L3:moderate+L4:moderate+L5:moderate+L6:tl+L8:moderate+L9:ambitious+L10:ambitious (by2030)",
+   "config": {
+    "ramp": "by2030",
+    "levers": {
+     "L1": "moderate",
+     "L2": "moderate",
+     "L3": "moderate",
+     "L4": "moderate",
+     "L5": "moderate",
+     "L6": "tl",
+     "L8": "moderate",
+     "L9": "ambitious",
+     "L10": "ambitious"
+    }
+   }
+  },
+  "random_16": {
+   "settings": "L1:tl+L2:ambitious+L4:ambitious+L6:moderate+L7:moderate+L8:tl+L9:tl (by2035)",
+   "config": {
+    "levers": {
+     "L1": "tl",
+     "L2": "ambitious",
+     "L4": "ambitious",
+     "L6": "moderate",
+     "L7": "moderate",
+     "L8": "tl",
+     "L9": "tl"
+    }
+   }
+  },
+  "random_17": {
+   "settings": "L2:tl+L6:ambitious+L7:moderate+L8:tl+L9:ambitious+L10:moderate (by2030)",
+   "config": {
+    "ramp": "by2030",
+    "levers": {
+     "L2": "tl",
+     "L6": "ambitious",
+     "L7": "moderate",
+     "L8": "tl",
+     "L9": "ambitious",
+     "L10": "moderate"
+    }
+   }
+  },
+  "random_18": {
+   "settings": "L3:moderate+L6:ambitious+L7:ambitious+L9:moderate+L10:ambitious (by2035)",
+   "config": {
+    "levers": {
+     "L3": "moderate",
+     "L6": "ambitious",
+     "L7": "ambitious",
+     "L9": "moderate",
+     "L10": "ambitious"
+    }
+   }
+  },
+  "random_19": {
+   "settings": "L2:moderate+L3:moderate+L4:ambitious+L5:moderate+L6:moderate+L7:moderate+L9:tl+L10:tl (by2030)",
+   "config": {
+    "ramp": "by2030",
+    "levers": {
+     "L2": "moderate",
+     "L3": "moderate",
+     "L4": "ambitious",
+     "L5": "moderate",
+     "L6": "moderate",
+     "L7": "moderate",
+     "L9": "tl",
+     "L10": "tl"
+    }
+   }
+  },
+  "random_20": {
+   "settings": "L1:tl+L3:tl+L5:ambitious+L7:ambitious+L8:moderate+L9:ambitious+L10:ambitious (by2030)",
+   "config": {
+    "ramp": "by2030",
+    "levers": {
+     "L1": "tl",
+     "L3": "tl",
+     "L5": "ambitious",
+     "L7": "ambitious",
+     "L8": "moderate",
+     "L9": "ambitious",
+     "L10": "ambitious"
+    }
+   }
+  },
+  "custom_L1_0.25": {
+   "settings": "L1:s=0.25 (by2035)",
+   "config": {
+    "levers": {
+     "L1": {
+      "tl_share": 0.25
+     }
+    }
+   }
+  },
+  "custom_L2_0.5": {
+   "settings": "L2:\u03bb=0.5 (by2035)",
+   "config": {
+    "levers": {
+     "L2": 0.5
+    }
+   }
+  },
+  "custom_L3_0.75": {
+   "settings": "L3:s=0.75 (by2035)",
+   "config": {
+    "levers": {
+     "L3": {
+      "tl_share": 0.75
+     }
+    }
+   }
+  },
+  "custom_L4_0.25": {
+   "settings": "L4:s=0.25 (by2035)",
+   "config": {
+    "levers": {
+     "L4": {
+      "tl_share": 0.25
+     }
+    }
+   }
+  },
+  "custom_L5_0.5": {
+   "settings": "L5:s=0.5 (by2035)",
+   "config": {
+    "levers": {
+     "L5": {
+      "tl_share": 0.5
+     }
+    }
+   }
+  },
+  "custom_L6_0.75": {
+   "settings": "L6:s=0.75 (by2035)",
+   "config": {
+    "levers": {
+     "L6": {
+      "tl_share": 0.75
+     }
+    }
+   }
+  },
+  "custom_L7_0.25": {
+   "settings": "L7:s=0.25 (by2035)",
+   "config": {
+    "levers": {
+     "L7": {
+      "tl_share": 0.25
+     }
+    }
+   }
+  },
+  "custom_L8_0.5": {
+   "settings": "L8:s=0.5 (by2035)",
+   "config": {
+    "levers": {
+     "L8": {
+      "tl_share": 0.5
+     }
+    }
+   }
+  },
+  "custom_L9_0.75": {
+   "settings": "L9:s=0.75 (by2035)",
+   "config": {
+    "levers": {
+     "L9": {
+      "tl_share": 0.75
+     }
+    }
+   }
+  },
+  "custom_L10_0.25": {
+   "settings": "L10:s=0.25 (by2035)",
+   "config": {
+    "levers": {
+     "L10": {
+      "tl_share": 0.25
+     }
+    }
+   }
+  }
+ },
+ "cpu_avx512": true,
+ "python": "3.11.18",
+ "numpy": "2.4.6",
+ "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+}
