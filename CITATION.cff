@@ -6,7 +6,7 @@ version: 1.0.0
 date-released: 2026-12-10
 license: MIT
 repository-code: "https://github.com/GerasimosChristoforatos/miletus"
-# url: the hosted app's address (Posit Connect Cloud) goes here once it is known; not set, so no wrong link is archived.
+url: "https://01a25f36-9fc2-a7e4-ad49-472281c3f1b4.share.connect.posit.cloud/"
 abstract: >-
   Miletus NZ is an open web tool to explore how much embodied carbon new housing in New Zealand will cause from 2026
   to 2050, and how ten policy levers (Avoid, Switch, Improve) can bring it within a fair-share carbon budget.
