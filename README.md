@@ -130,7 +130,7 @@ Memory, measured with a clean install from `requirements.txt`:
 
 Settings to choose in the content settings:
 
-- **On-demand uncertainty: on locally, off when deployed.** When you run Miletus on your own computer it is on (the default). On the hosted app (Posit Connect Cloud, 1 GB), set `MILETUS_ONDEMAND_MC=off`. The page then shows no button and no queue. The precomputed bands are still shown (published scenarios, every single lever, strategy and pathway at the named levels). For any other combination it says: "Uncertainty band not available for this combination. Published scenarios and single-lever settings have precomputed bands."
+- **On-demand uncertainty: on locally, off when deployed.** When you run Miletus on your own computer it is on (the default). On the hosted app (Posit Connect Cloud, 1 GB), set `MILETUS_ONDEMAND_MC=off`. The page then shows no button and no queue. The precomputed bands are still shown (see "Which runs carry an exact band" below). For any other combination the Uncertainty card says that no band is available and which runs have one.
 - **With 3 GB or more**, leave it on. Only one uncertainty run goes at a time on the host, across all sessions and worker processes (`miletus/mc_queue.py`). Others wait in line, see their place and an estimate, and start by themselves.
 - **Max worker processes:** each worker process needs about 0.25 GiB. On the 1 GB plan, 2 workers fit (about 0.5 GiB together); they keep pages responsive while one session computes, but share the one CPU. With 4 GB, keep it at 4 or fewer, so that the one uncertainty run (about 2.3 GB) always fits beside them. The default is 10.
 - The queue keeps its files in the system temporary folder. To use another folder, set `MILETUS_QUEUE_DIR`.
@@ -143,6 +143,19 @@ The app shows no Python error text to users. Errors go to the server log.
 ### Approximate uncertainty bands (tested, not shown)
 
 Runs without an exact band could take a band scaled from the nearest exact one (D35). The method, the validation set and the decision rule were fixed before validation; the validation on GitHub Actions (`scripts/validate_approx_bands.py`, `.github/workflows/approx-bands.yml`, the full 5 000-draw Monte Carlo) failed the rule in every sub-case, so the app shows no approximate band. The results are in `precomputed/nz/validation/VALIDATION.md`.
+
+### Which runs carry an exact band
+
+Every band is the Monte Carlo of the published model, with its method and its 5 000 draws (D7, D20, D36). With every option other than the levers, the ramp and the budget view at its default:
+
+- the published scenarios (Reference, Moderate and Ambitious Pathways, TL): the paper's own bands;
+- every single lever, strategy group (Avoid L1–L5, Switch L6–L8, Improve L9–L10) and Pathway at moderate, ambitious or TL, with the levers at full strength by 2030, 2035 or 2045 (the first menu, 123 runs; D20);
+- by 2035, with the other levers at Reference (the extended menu, 1 371 runs; D36):
+  - every pair of levers at moderate, ambitious or TL (402 runs not already above);
+  - every combination of three or more levers within one strategy group at those levels (939 runs);
+  - each lever at a custom value of 0.25, 0.5 or 0.75 (the share of the way from Reference to TL; for L2 its Reference-to-Ambitious λ), only when the value matches exactly (30 runs).
+
+Multi-lever runs among these also have their exact Shapley split precomputed. Any other run shows no band on the hosted app; run Miletus locally for a band on demand. The extended menu is stored compactly (`precomputed/nz/data/pathways/menu_ext/`: an index and one gzip CSV per group and kind), and a part is read only when a run first needs it.
 
 ### Bands for the combinations people run
 

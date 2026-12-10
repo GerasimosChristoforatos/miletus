@@ -94,9 +94,8 @@ ONDEMAND_MC = os.environ.get('MILETUS_ONDEMAND_MC', 'on').strip().lower() not in
 # Hosted (MILETUS_ONDEMAND_MC=off): no button and no queue; where no precomputed band exists, this note.
 # Approximate bands (scaled from the nearest computed band, D35) were tested and did not pass their validation
 # (precomputed/nz/validation/VALIDATION.md), so no approximate band is shown; the sentence says so.
-ONDEMAND_OFF_TEXT = ('Uncertainty band not available for this combination. Published scenarios and single-lever '
-                     'settings have exact precomputed bands; approximate bands scaled from them were tested and did '
-                     'not pass validation, so none is shown.')
+ONDEMAND_OFF_TEXT = ('Uncertainty band not available for this combination (the runs that carry one are listed below). '
+                     'Approximate bands scaled from them were tested and did not pass validation, so none is shown.')
 MC_SESSION = {}         # session id -> dict(ticket, phase 'waiting' | 'running', progress (done, total)), this process
 MC_CANCEL = set()       # session ids whose uncertainty run is to stop: Cancel pressed, or the page closed or reloaded
 
@@ -1248,8 +1247,8 @@ def server(input, output, session):
         band, annual, src = band_of(res)
         cfg = res['cfg']
         v = W.view(res['r'])
-        note = help_('Precomputed uncertainty bands cover 2026–2050 and the acquired-rights and ability-to-pay '
-                     'budgets only.' + (' For a shorter reporting window, or the share of draws within your own '
+        note = help_(T.BAND_COVERAGE + ' Precomputed uncertainty bands cover 2026–2050 and the acquired-rights '
+                     'and ability-to-pay budgets only.' + (' For a shorter reporting window, or the share of draws within your own '
                                         'budget, run the full uncertainty: it gives the window total of every draw.'
                                         if ONDEMAND_MC else ''))
         if src not in ('none', 'precomputed_2050_only'):
