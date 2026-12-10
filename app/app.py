@@ -843,7 +843,7 @@ def server(input, output, session):
         if res is None:
             return None
         df = V.material_annual(res['r'])
-        if df is None:
+        if df is None:                                  # runs with L8 (D24): the stage chart only, and why
             return help_(T.MATERIAL_UNAVAILABLE)
         return fig_html(CH.stacked_annual(df, CH.material_colours(), 'Carbon by material and year'))
 

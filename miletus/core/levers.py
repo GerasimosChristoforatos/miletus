@@ -1302,7 +1302,7 @@ def inputs(base, p, levels, ramp_name=None):
             fi[k] = l8_intensity(fi[k], base['a13_2025'], base['red13'], r6, w)
     # L10 production decarbonisation: the A1-A3 term after L8 x m(y) (no logistic weight: the scenario path is the
     # timing; m = 1 up to 2026), on construction and on the A1-A3 component of the in-window events
-    m10, q10, prod2050 = None, None, None
+    m10, q10, prod2050, corr10 = None, None, None, None    # MILETUS: D24 (corr10 kept for the material split)
     if 'L10' in lv:
         w10 = l10_weight(years)
         l10 = 'tl' if isinstance(lv['L10'], Blend) else lv['L10']     # MILETUS: D21: the TL chain, mixed below
@@ -1327,6 +1327,7 @@ def inputs(base, p, levels, ramp_name=None):
                 for k, f in corr[t].items():
                     fi['events'][t] = fi['events'][t] + np.asarray(base['events_a13_class'][t][k], float) * f[None, :]
         prod2050 = dict(m={t: float(v[-1]) for t, v in m10.items()}, c={k: float(c[-1]) for k, c in cls_eff.items()})
+        corr10 = corr                                 # MILETUS: D24: the class terms, as applied above
     # L9 construction-stage carbon
     target45 = None
     w9 = w
@@ -1353,7 +1354,7 @@ def inputs(base, p, levels, ramp_name=None):
         fi['brownfield_w'] = w
     if releases_dwellings(levels):
         fi['clip_soil_share'] = True                  # zero-building years possible in runs that release dwellings
-    info.update(hh=hh, S=S, r6=r6, m10=m10, q10=q10, prod2050=prod2050,
+    info.update(hh=hh, S=S, r6=r6, m10=m10, q10=q10, prod2050=prod2050, l10_corr=corr10,   # MILETUS: D24
                 a13=a13_path(base['a13_2025'], base['red13'], r6, w, q10),
                 a45=a45_path(base['a45_2025'], years, target45, w9, a45_mode), soil_path=soil_path,
                 a45_parts=l9_parts(base['a45_2025'], years, lv.get('L9'), w9, a45_mode))

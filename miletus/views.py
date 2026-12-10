@@ -55,23 +55,11 @@ def stage_annual(r) -> pd.DataFrame:
 
 def material_annual(r):
     """Annual carbon (kt) by material (the six material groups and soil carbon loss; each includes its maintenance),
-    or None. The paper splits carbon by material in the projection only (projection.export_stage_material,
-    flow_annual): so this is given for runs without levers and without carbon-factor multipliers, read from the
-    run's own projection state and checked to add up to the run's annual carbon (1e-9). The paper's lever layer
-    (pathways.run) carries no material split."""
-    from miletus import run as MR
-    cfg = r.config
-    if cfg.lever_levels() or not cfg.multipliers_are_default():
+    or None for runs with L8 (r.materials_note says why). The split is the run's own (RunResult.materials, D24:
+    miletus/materials.py), checked to add up to the run's annual carbon (1e-9)."""
+    if r.materials is None:
         return None
-    fa = MR._state(MR._key(MR.projection_settings(cfg)))['flow_annual']
-    years = [int(y) for y in r.annual['year']]
-    if [int(y) for y in fa.index] != years or set(fa.columns) != {m[0] for m in MATERIALS}:
-        return None
-    out = pd.DataFrame({'year': years})
+    out = pd.DataFrame({'year': r.materials['year']})
     for col, label, _ in MATERIALS:
-        out[label] = fa[col].to_numpy(float) / 1e6
-    total = out[[m[1] for m in MATERIALS]].sum(axis=1).to_numpy()
-    c = r.annual['carbon_kt'].to_numpy(float)
-    if not (abs(total - c) <= 1e-9 * abs(c).clip(min=1.0)).all():
-        raise RuntimeError('material_annual: the materials do not add up to the annual carbon')
+        out[label] = r.materials[col]
     return out

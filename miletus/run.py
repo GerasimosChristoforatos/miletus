@@ -34,6 +34,7 @@ import pathways as PW
 import validation
 
 from miletus import flags as FL
+from miletus import materials as MA
 from miletus.config import RunConfig
 
 M6 = 1e6
@@ -62,6 +63,9 @@ class RunResult:
     # (miletus/flags.py setting)
     setting: str = 'exploratory'
     setting_reasons: list = field(default_factory=list)
+    # annual carbon (kt) by material and soil (miletus/materials.py, D24), or None with the reason (runs with L8)
+    materials: pd.DataFrame | None = None
+    materials_note: str = ''
 
 
 # ---------------------------------------------------------------- projection settings and states ----
@@ -362,6 +366,7 @@ def run(config: RunConfig | dict | None = None) -> RunResult:
         annual = pd.DataFrame(PW.annual_rows(ctx, R, label))
         bands = pd.DataFrame([b for b in PW.band_rows(ctx, R, label) if b['definition'] == 'in_scope'])
         bands_annual = pd.DataFrame(PW.band_annual_rows(ctx, R, label))
+    materials, materials_note = _materials(cfg, key, ctx, R, mk, annual)
     # the paper's published column names (pathways._csv writes every table through naming.columns)
     m = N.columns(pd.DataFrame([m])).iloc[0].to_dict()
     annual = N.columns(annual)
@@ -381,4 +386,22 @@ def run(config: RunConfig | dict | None = None) -> RunResult:
                      loe=float(m['LoE_AR' if cfg.budget == 'AR' else 'LoE_AtP']), flags=fl,
                      mc_band=band, mc_band_annual=band_annual, mc_band_source=source, uncertainty=unc,
                      uncertainty_annual=unc_annual, bands=bands, bands_annual=bands_annual,
-                     seconds=time.perf_counter() - t, setting=kind, setting_reasons=why)
+                     seconds=time.perf_counter() - t, setting=kind, setting_reasons=why, materials=materials,
+                     materials_note=materials_note)
+
+
+def _materials(cfg, key, ctx, R, mk, annual):
+    """(annual carbon by material, '') or (None, reason). D24: without levers and multipliers, the projection's own
+    split (flow_annual, as the paper exports it); otherwise materials.split on the run (equal to the projection split
+    at no levers to 1e-15, tests/test_materials.py); runs with L8 are not split."""
+    years = [int(y) for y in annual['year']]
+    if 'L8' in cfg.lever_levels():
+        return None, MA.L8_REASON
+    if not cfg.lever_levels() and mk is None:
+        fa = _state(key)['flow_annual']
+        if [int(y) for y in fa.index] != years or set(fa.columns) != set(MA.MATERIALS) | {MA.SOIL}:
+            raise RuntimeError('run: the projection material split does not cover the run\'s years.')
+        parts = {g: np.r_[0.0, fa[g].to_numpy(float)] for g in fa.columns}
+    else:
+        parts = MA.split(key, ctx, R, mk)
+    return MA.annual_table(parts, years, annual['carbon_kt']), ''

@@ -8,8 +8,9 @@ import content as T  # noqa: E402
 
 
 def test_material_message():
-    assert T.MATERIAL_UNAVAILABLE == ('Material breakdown is available for runs without levers or carbon-factor '
-                                      'changes. For other runs, see carbon by life-cycle stage.')
+    # Step 4c (D24): every run is split by material except runs with L8; the message says why
+    assert T.MATERIAL_UNAVAILABLE.startswith('Material breakdown is not shown for runs with L8')
+    assert 'carbon by life-cycle stage' in T.MATERIAL_UNAVAILABLE
 
 
 def test_setting_labels():

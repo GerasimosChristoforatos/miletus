@@ -230,17 +230,21 @@ LEVERS_HELP = ('Set each lever to a named level, or to Custom: a share of the wa
                'the Reference to Ambitious. Custom settings between the named levels are exploratory.')
 
 
-# ---------------------------------------------------------------- material chart ----
-# The lever layer carries no material split (views.material_annual), so the chart exists only for runs without levers
-# and without carbon-factor changes.
-ABSORPTION_HELP = ('The size of the surplus is fixed by the stock and consent data (dwellings built beyond household '
-                   'demand in 2024–2026); this option only sets when it is taken up. Each surplus dwelling taken up is '
+# ---------------------------------------------------------------- housing stock ----
+ABSORPTION_HELP = ('The size of the surplus is fixed by the census, stock and consent data (dwellings built since the '
+                   '2023 census, or already in the consent pipeline, beyond household demand); this option only sets '
+                   'when it is taken up. Each surplus dwelling taken up is '
                    'one new dwelling not built. The carbon budgets do not change (they are built from past building '
                    'only). A run with another timing than 2035 has no uncertainty band: the Monte Carlo was set up '
                    'with the 2035 rule. By 2030, by 2045 and never were published for the Reference without levers '
                    'only; with levers or another year the run is exploratory.')
-MATERIAL_UNAVAILABLE = ('Material breakdown is available for runs without levers or carbon-factor changes. For other '
-                        'runs, see carbon by life-cycle stage.')
+
+# ---------------------------------------------------------------- material chart ----
+# Every run is split by material (miletus/materials.py, D24) except runs with L8, which have no material composition.
+MATERIAL_UNAVAILABLE = ('Material breakdown is not shown for runs with L8 (material carbon): L8 lowers material carbon '
+                        'through one ratio on all materials together (a quantile of case-study ratios), with no '
+                        'material composition, so a split would need a new assumption. See carbon by life-cycle '
+                        'stage.')
 
 
 # ---------------------------------------------------------------- setting flag ----

@@ -132,3 +132,25 @@ are outside the tested range. The Monte Carlo is refused with a reason: its setu
 absorption setting once, and every draw's Reference is checked against the saved draws, which were built with 2035;
 supporting other timings would need a new setup and new reference draws (a decision, not done). Precomputed bands and
 Shapley splits are used only with the default.
+
+## D24. Carbon by material for every run (except L8)
+
+The paper splits carbon by material in the projection only (`flow_annual`); the lever layer works on typology
+totals. `miletus/materials.py` splits a lever run's own carbon with the model's own material data and only the
+factors the model applies, with no new assumption: A1–A3 of each material group on its projection path
+(MAT_STAGE − DECARB13), times the carbon-factor multiplier and L10's archetype multiplier m (the model applies m to
+every item of a typology alike), plus L10's class terms (cement and steel classes at TL) in the group of their class
+(each class belongs to one group, Building_factors.MATERIAL_GROUPS; the class paths add up to the group paths, 1e-12);
+A4–A5 as the typology's A4–A5 path (with L9) times each material's 2025 share of it (the model scales A4–A5 as one
+stage: its decarbonisation and L9 are one factor, and the case studies do not separate A4–A5 by process; the
+projection's own split does the same); B2/B4 as the run's floor area by cohort times each material's event kernel,
+with L10 on the A1–A3 component and the multiplier kB; soil as the run's soil. L1–L7 act through floor area, soil and
+the stock and need no rule of their own. Checks (tests/test_materials.py): at no levers the split equals the
+projection's to 1e-15 (summation order only), and a run without levers and multipliers shows the projection's split
+itself; the materials add up to the run's annual carbon (1e-9 relative) for every menu run without L8 (single
+levers, strategies, Pathways, TL at by2030/by2035/by2045) and for runs with multipliers, frozen technology, blends,
+another scenario and another absorption timing. Not split: runs with L8. L8 lowers material carbon through one ratio
+on the whole A1–A3 term (a Harrell–Davis quantile of case-study ratios, the best case at TL), for which the model has
+no material composition; a split would need a new assumption (e.g. the composition of the cases near the quantile),
+so these runs show the stage chart only and say why. The L8 presets (S2, the Pathways, TL) are therefore not split.
+`levers.inputs` returns the L10 class terms it already applies (`info['l10_corr']`, PROVENANCE).
