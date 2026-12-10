@@ -281,7 +281,27 @@ run_bar = ui.div(                       # the Model page only (sticky there)
            class_='d-flex align-items-center flex-wrap gap-1'),
     class_='run-bar')
 
-page_start = ui.nav_panel(
+# Tab icons: small inline SVGs (16 px, the text colour), no icon library.
+_ICON_PATHS = {
+    'Getting Started': '<path d="M4 2v12"/><path d="M4 3h8l-2 3 2 3H4"/>',
+    'Model': '<path d="M2 4h12M2 8h12M2 12h12"/><circle cx="5" cy="4" r="1.5"/><circle cx="10" cy="8" r="1.5"/>'
+             '<circle cx="7" cy="12" r="1.5"/>',
+    'Results': '<path d="M2 14h12"/><path d="M4 12V8M8 12V4M12 12V6"/>',
+    'Compare': '<rect x="2" y="3" width="5" height="10" rx="1"/><rect x="9" y="3" width="5" height="10" rx="1"/>',
+    'Glossary': '<path d="M3 2.5h7a2 2 0 0 1 2 2V14H5a2 2 0 0 1-2-2z"/><path d="M3 12a2 2 0 0 1 2-2h7"/>',
+    'About': '<circle cx="8" cy="8" r="6"/><path d="M8 7v4"/><path d="M8 4.8v.2"/>',
+}
+
+
+def panel(title, *content):
+    """A page of the navbar: its tab shows the title after its icon; the tab's value is the title."""
+    svg = ('<svg class="tab-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
+           'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+           + _ICON_PATHS[title] + '</svg>')
+    return ui.nav_panel(title, *content, icon=ui.HTML(svg))
+
+
+page_start = panel(
     'Getting Started',
     ui.div(
         ui.h2(T.START_TITLE, class_='start-title mt-3'),
@@ -292,7 +312,7 @@ page_start = ui.nav_panel(
         ui.HTML(T.model_svg()),
         class_='container', style='max-width: 1450px'))
 
-page_model = ui.nav_panel(
+page_model = panel(
     'Model',
     run_bar,
     ui.div(
@@ -364,7 +384,7 @@ page_model = ui.nav_panel(
             open=['Levers'], multiple=True),
         class_='mt-3'))
 
-page_results = ui.nav_panel(
+page_results = panel(
     'Results',
     ui.div(
         ui.output_ui('stale_note'),
@@ -379,20 +399,20 @@ page_results = ui.nav_panel(
             ui.card(ui.div(ui.input_radio_buttons('annual_budget', None, {'AR': 'Budget: acquired rights (AR)',
                                                                          'AtP': 'Budget: ability to pay (AtP)'},
                                                   selected='AR', inline=True), class_='small'),
-                    ui.output_ui('fig_annual')),
-            ui.card(ui.output_ui('fig_cumulative')), col_widths=(7, 5)),
+                    ui.output_ui('fig_annual', class_='chart-output')),
+            ui.card(ui.output_ui('fig_cumulative', class_='chart-output')), col_widths=(7, 5)),
         ui.card(ui.card_header('Uncertainty'), ui.output_ui('uncertainty')),
         ui.card(ui.card_header('Why the floor area is built: demand bands'),
                 ui.input_radio_buttons('bands_what', None, {'floor': 'Floor area', 'carbon': 'Carbon'},
                                        selected='floor', inline=True),
-                ui.layout_columns(ui.output_ui('fig_bands'), ui.output_ui('fig_shares'), col_widths=(7, 5))),
+                ui.layout_columns(ui.output_ui('fig_bands', class_='chart-output'), ui.output_ui('fig_shares', class_='chart-output'), col_widths=(7, 5))),
         ui.card(ui.card_header('Carbon by life-cycle stage and by material'),
-                ui.layout_columns(ui.output_ui('fig_stages'), ui.output_ui('fig_materials'), col_widths=(6, 6))),
+                ui.layout_columns(ui.output_ui('fig_stages', class_='chart-output'), ui.output_ui('fig_materials', class_='chart-output'), col_widths=(6, 6))),
         ui.card(ui.card_header('Lever contributions'),
-                ui.output_ui('contrib'),
+                ui.output_ui('contrib', class_='chart-output'),
                 ui.div(ui.output_ui('shapley_btn', inline=True), ui.output_text('shapley_note', inline=True),
                        class_='my-2'),
-                ui.output_ui('shapley_out')),
+                ui.output_ui('shapley_out', class_='chart-output')),
         ui.card(ui.card_header('Downloads'),
                 ui.div(ui.download_button('dl_results', 'Results (all fields, CSV)', class_='me-2 mb-1'),
                        ui.download_button('dl_annual', 'By year (CSV)', class_='me-2 mb-1'),
@@ -405,9 +425,9 @@ page_results = ui.nav_panel(
         ui.card(ui.card_header('Settings of this run'), ui.output_ui('settings_all')),
         class_='mt-3'))
 
-page_compare = ui.nav_panel(
+page_compare = panel(
     'Compare',
-    ui.div(ui.output_ui('compare'),
+    ui.div(ui.output_ui('compare', class_='chart-output'),
            ui.panel_conditional(
                "input.cmp_pick", ui.card(
                    ui.card_header('Saved runs'),
@@ -421,13 +441,22 @@ page_compare = ui.nav_panel(
                           class_='d-flex flex-wrap align-items-end gap-3'))),
            class_='mt-3'))
 
-page_glossary = ui.nav_panel(
+page_glossary = panel(
     'Glossary',
     ui.div(ui.h3('Glossary', class_='mt-3'),
            ui.tags.dl(*[x for term, text in T.GLOSSARY for x in (ui.tags.dt(term), ui.tags.dd(text, class_='mb-3'))]),
            class_='container', style='max-width: 900px'))
 
-page_about = ui.nav_panel(
+_M = REC.PAPER
+HOW_TO_CITE = (f'Cite the paper model: Christoforatos, G. (2026). New Zealand new residential floor area and embodied '
+               f'carbon, 2026–2050: projection, planetary-boundary layer (AESA) and pathways, version {_M["version"]}. '
+               f'https://github.com/{_M["repository"]} (commit {_M["commit"][:7]}). Cite the paper itself as well, '
+               'once it is published.')
+FOOTER = ui.tags.footer(
+    ui.span(T.edition_title()), ' · ', ui.span(f'model version {_M["version"]}'), ' · ',
+    ui.a('How to cite', href='#how-to-cite', class_='go-cite'), class_='app-footer')
+
+page_about = panel(
     'About',
     ui.div(
         ui.img(src='www/miletus-logo.svg', alt='Miletus', class_='about-logo'),
@@ -440,6 +469,8 @@ page_about = ui.nav_panel(
         ui.h5('References'),
         ui.tags.ol(*[ui.tags.li(ui.markdown(e)) for _, e in T.reference_entries()], class_='references'),
         help_(T.REFERENCES_NOTE),
+        ui.h5('How to cite', id='how-to-cite'),
+        ui.p(HOW_TO_CITE),
         ui.h5('Licence'),
         ui.p(T.LICENCE),
         ui.h5('Acknowledgements'),
@@ -467,6 +498,12 @@ $(document).on('shown.bs.tab', '.navbar a[data-bs-toggle="tab"]', function() {
   const menu = document.querySelector('.navbar-collapse.show');      // on a phone: close the menu once a page is chosen
   if (menu) bootstrap.Collapse.getOrCreateInstance(menu).hide();
 });
+$(document).on('click', 'a.go-cite', function(e) {
+  e.preventDefault();
+  const t = document.querySelector('.navbar a[data-value="About"]');
+  if (t) bootstrap.Tab.getOrCreateInstance(t).show();
+  setTimeout(function() { const h = document.getElementById('how-to-cite'); if (h) h.scrollIntoView(); }, 50);
+});
 Shiny.addCustomMessageHandler('set_url', function(s) {
   const url = s ? (location.pathname + '?s=' + s) : location.pathname;
   history.replaceState(null, '', url);
@@ -486,7 +523,7 @@ app_ui = ui.page_navbar(
                                       ui.tags.link(rel='apple-touch-icon', sizes='180x180',
                                                    href='www/apple-touch-icon.png'),
                                       ui.tags.script(src='plotly/plotly.min.js'), ui.tags.script(JS))),
-    fillable=False)
+    footer=FOOTER, fillable=False)
 
 
 # ================================================================ server ====
@@ -864,7 +901,7 @@ def server(input, output, session):
                                                   tip, placement='bottom'), class_='run-name mb-2')
         custom = T.scenario_name(res['cfg']) is None
         return ui.div(head, T.verdict(r, input.annual_budget(), band, name=res['name'] if custom else None),
-                      class_='verdict alert alert-light border')
+                      class_='verdict verdict-card')
 
     @render.ui
     def flags():
