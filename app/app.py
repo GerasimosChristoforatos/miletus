@@ -242,13 +242,10 @@ def all_levers_bar():
                   class_='mb-3')
 
 
-run_bar = ui.div(
+run_bar = ui.div(                       # the Model page only (sticky there)
     ui.div(ui.input_action_button('run', 'Run', class_='btn-primary me-3'),
-           ui.output_ui('summary', inline=True),
-           ui.div(ui.input_action_button('share_btn', 'Share link', class_='btn-sm btn-outline-secondary me-1'),
-                  ui.input_action_button('save_btn', 'Save this run', class_='btn-sm btn-outline-secondary'),
-                  class_='ms-auto'),
-           class_='d-flex align-items-center flex-wrap gap-1 container-fluid'),
+           ui.output_ui('run_status', inline=True),
+           class_='d-flex align-items-center flex-wrap gap-1'),
     class_='run-bar')
 
 page_start = ui.nav_panel(
@@ -264,6 +261,7 @@ page_start = ui.nav_panel(
 
 page_model = ui.nav_panel(
     'Model',
+    run_bar,
     ui.div(
         preset_bar(),
         ui.accordion(
@@ -336,7 +334,11 @@ page_model = ui.nav_panel(
 page_results = ui.nav_panel(
     'Results',
     ui.div(
-        ui.output_ui('verdict_ui'),
+        ui.div(ui.div(ui.output_ui('verdict_ui'), class_='flex-grow-1'),
+               ui.div(ui.input_action_button('share_btn', 'Share link', class_='btn-sm btn-outline-secondary me-1'),
+                      ui.input_action_button('save_btn', 'Save this run', class_='btn-sm btn-outline-secondary'),
+                      class_='text-nowrap'),
+               class_='d-flex flex-wrap align-items-start gap-2'),
         ui.output_ui('flags'),
         ui.output_ui('headline'),
         ui.layout_columns(
@@ -413,6 +415,7 @@ JS = """
 Shiny.addCustomMessageHandler('invalid', function(m) {
   $('#' + m.id).toggleClass('is-invalid', !!m.on);
 });
+$(document).on('shown.bs.tab', '.navbar a[data-bs-toggle="tab"]', function() { window.scrollTo(0, 0); });
 Shiny.addCustomMessageHandler('set_url', function(s) {
   const url = s ? (location.pathname + '?s=' + s) : location.pathname;
   history.replaceState(null, '', url);
@@ -431,7 +434,7 @@ app_ui = ui.page_navbar(
                                       ui.tags.link(rel='icon', type='image/png', sizes='32x32', href='www/favicon-32.png'),
                                       ui.tags.link(rel='apple-touch-icon', sizes='180x180',
                                                    href='www/apple-touch-icon.png'),
-                                      ui.tags.script(src='plotly/plotly.min.js'), ui.tags.script(JS)), run_bar),
+                                      ui.tags.script(src='plotly/plotly.min.js'), ui.tags.script(JS))),
     fillable=False)
 
 
@@ -444,12 +447,13 @@ def server(input, output, session):
     ondemand = reactive.value({})              # {share key: on-demand Monte Carlo result}, this session
     upload = reactive.value(None)              # your budget file: dict(values, attachment) or dict(error)
     seq = [0]
+    user_ran = reactive.value(False)           # a run was asked for on the Model page (its status shows there)
     custom_no = {}                             # {settings key: N} of the custom runs of this session (Custom run N)
 
     def inputs():
         return {k: input[k]() for k in M.INPUTS}
 
-    def ask(cfg, go_results=True):
+    def ask(cfg, go_results=False):
         seq[0] += 1
         request.set((cfg, seq[0]))
         if go_results:
@@ -546,17 +550,18 @@ def server(input, output, session):
                 cfg = SH.decode(params[SH.PARAM])
             except (ValueError, ValidationError) as e:
                 ui.notification_show(f'The link could not be read: {e}', type='error', duration=10)
-                ask(RunConfig(), go_results=False)
+                ask(RunConfig())
                 return
             set_controls(cfg)
-            ask(cfg)
+            ask(cfg, go_results=True)
             return
-        ask(RunConfig(), go_results=False)
+        ask(RunConfig())
 
     # ---- run and ready-made runs ----
     @reactive.effect
     @reactive.event(input.run)
     def _run():
+        user_ran.set(True)
         ask(config_now())
 
     for bid, key in READY.items():
@@ -566,6 +571,7 @@ def server(input, output, session):
             def _ready():
                 cfg = scenario_config(key)
                 set_controls(cfg)
+                user_ran.set(True)
                 ask(cfg)
         make_ready()
 
@@ -705,18 +711,22 @@ def server(input, output, session):
         return select_band(res['r'], res['cfg'], ondemand().get(MC.draws_key(res['cfg'])))
 
     @render.ui
-    def summary():
+    def run_status():
+        """The Model page shows no run name: only whether the last run asked for here is done (or why not)."""
         res = result()
+        if not user_ran():
+            return ui.span('Set the options below, then press Run.', class_='run-summary text-muted')
         if res is None:
-            return ui.span('Computing the Reference…', class_='run-summary text-muted')
+            return ui.span('Running…', class_='run-summary text-muted')
         if 'error' in res:
             return ui.span('Not run: ' + res['error'], class_='run-summary text-danger')
-        r = res['r']
-        v = W.view(r)
-        own = '' if v['LoE']['user'] is None else f' · LoE yours {v["LoE"]["user"]:.2f}'
-        return ui.span(ui.strong(res['name']), f' · {v["carbon_kt"]:,.0f} kt CO2e {v["years"]} · LoE AR '
-                       f'{v["LoE"]["AR"]:.2f} · LoE AtP {v["LoE"]["AtP"]:.2f}{own}',
+        return ui.span('Run complete — ', ui.input_action_link('goto_results', 'see Results'),
                        ui.span(f'  ({res["seconds"]:.2f} s)', class_='text-muted small'), class_='run-summary')
+
+    @reactive.effect
+    @reactive.event(input.goto_results)
+    def _goto_results():
+        ui.update_navset('nav', selected='Results')
 
     @render.ui
     def versions():
@@ -1118,7 +1128,7 @@ def server(input, output, session):
         runs = saved()
         if not runs:
             return ui.div(ui.h3('Compare runs'),
-                          ui.p('No run saved yet. Run something, then press “Save this run” in the bar at the top '
+                          ui.p('No run saved yet. Run something, then press “Save this run” on the Results page '
                                f'(up to {MAX_SAVED} runs).'))
         keys = [('carbon_kt', 'Embodied carbon 2026–2050 (kt CO2e)'), ('LoE_AR', 'LoE, acquired rights'),
                 ('LoE_AtP', 'LoE, ability to pay'), ('remaining_reduction_AR', 'Further cut needed, AR'),
