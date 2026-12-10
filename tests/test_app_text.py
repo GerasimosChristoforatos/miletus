@@ -55,8 +55,25 @@ def test_about_texts():
         'The authors acknowledge funding from two sources: the New Zealand Ministry of Business, Innovation and '
         'Employment, under the Āmiomio Aotearoa project – Circular Economy for the Wellbeing of New Zealand hosted by '
         'The University of Waikato (UOWX 2004), and the Building Research Levy.')
-    assert T.LICENCE == 'Code: MIT licence. Data and outputs: CC BY 4.0.'
-    assert 'Christoforatos & Pickering (2027)' in T.BASED_ON and 'under review' in T.BASED_ON
+    assert T.LICENCE == "Code: MIT. Miletus's own outputs and derived data: CC BY 4.0. Third-party input data keep their original licences (listed in docs/MODEL_MAP.md)."
+    assert 'Christoforatos & Pickering (in preparation)' in T.BASED_ON and 'under review' not in T.BASED_ON
     assert [u for _, u in T.ABOUT_LINKS][:2] == ['https://github.com/GerasimosChristoforatos/miletus',
                                                  'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz']
     assert not _has_paper(T.ABOUT_WHAT + T.BASED_ON + T.REFERENCES_NOTE + T.LEVERS_HELP)
+
+
+def test_how_to_cite_is_the_same_everywhere_and_matches_the_versions():
+    """About, README and the fallback page give the same three citations; the versions and the model commit are the
+    ones the run record states."""
+    import miletus
+    from miletus import record as REC
+    root = Path(__file__).resolve().parents[1]
+    readme = (root / 'README.md').read_text(encoding='utf-8')
+    fallback = (root / 'docs' / 'fallback' / 'index.qmd').read_text(encoding='utf-8').replace('<', '').replace('>', '')
+    assert len(T.HOW_TO_CITE) == 3
+    for c in T.HOW_TO_CITE:
+        assert f'* {c}' in readme and f'* {c}' in fallback, c
+    assert f'Miletus NZ, version {miletus.__version__}.' in T.HOW_TO_CITE[0]
+    m = REC.PAPER
+    assert f'version {m["version"]} (commit {m["commit"][:7]})' in T.HOW_TO_CITE[1]
+    assert not any('Cite the paper model' in x for x in (readme, fallback, *T.HOW_TO_CITE))

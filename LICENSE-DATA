@@ -1,0 +1,19 @@
+Data licence
+
+Copyright (c) 2026 Gerasimos Christoforatos
+
+Miletus NZ's own outputs and derived data are licensed under a Creative Commons Attribution 4.0 International
+License (CC BY 4.0). To view a copy of this license, visit https://creativecommons.org/licenses/by/4.0/
+
+This covers:
+- the results Miletus NZ produces: the app's charts, CSV downloads and run records;
+- the data Miletus computes and commits: the Monte Carlo menu and its Shapley splits
+  (precomputed/nz/data/pathways/miletus_*, written by scripts/build_mc_menu.py), the validation results
+  (precomputed/nz/validation/, scripts/validate_approx_bands.py), and the numbers and figures of the static page
+  (docs/fallback/, scripts/build_fallback.py).
+
+Files copied unchanged from the model housing-carbon-pathways-nz keep the model's own data licence
+(packs/nz/LICENSE-DATA, precomputed/nz/LICENSE-DATA; also CC BY 4.0). Third-party input data keep their original
+licences, listed in docs/MODEL_MAP.md (section 4a) and, file by file, in packs/nz/sources.csv.
+
+The code is licensed under the MIT licence (LICENSE).

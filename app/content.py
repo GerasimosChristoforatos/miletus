@@ -13,8 +13,8 @@ from schema import tnum
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLE = os.path.join(REPO, 'packs', 'nz', 'data', 'reports', 'LEVERS_TABLE_MAIN')
-BASED_ON = ('the analysis in Christoforatos & Pickering (2027), “Keeping housing within a 2 °C carbon budget is '
-            'challenging, even at the theoretical limit” (working title), currently under review.')
+BASED_ON = ('the analysis in Christoforatos & Pickering (in preparation), “Keeping housing within a 2 °C carbon budget '
+            'is challenging, even at the theoretical limit” (working title).')
 
 
 # ---------------------------------------------------------------- the paper's Table 1 ----
@@ -210,7 +210,6 @@ ABOUT_LINKS = (
     ('Miletus repository: GerasimosChristoforatos/miletus', 'https://github.com/GerasimosChristoforatos/miletus'),
     ('Model repository: GerasimosChristoforatos/housing-carbon-pathways-nz',
      'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz'),
-    ('Zenodo DOI: [placeholder]', None),
 )
 HOW_IT_WORKS = (
     ('The model chain', 'Population (the Stats NZ median projection) and household size give the households to house. '
@@ -227,15 +226,17 @@ HOW_IT_WORKS = (
      'the past; ability to pay (AtP) shares by wealth and gives a much smaller budget. The level of exceedance (LoE) '
      'is the carbon divided by the budget: below 1 is within it.'),
     ('Uncertainty', 'A Monte Carlo analysis varies the uncertain inputs together (population, dwelling size, completion '
-     'rate, carbon factors, replacement) over 5\u202f000 draws. The published runs carry their published bands; '
-     'other runs can compute a band on demand.'),
+     'rate, carbon factors, replacement) over 5\u202f000 draws. The published scenarios, every single lever, and '
+     'every strategy group (Avoid, Switch, Improve) and Pathway at moderate, ambitious or TL carry exact precomputed '
+     'bands (levers at full strength by 2030, 2035 or 2045). Other combinations show no band; a full Monte Carlo on '
+     'demand is available when you run Miletus locally (see the README).'),
     ('What it covers, and what not', 'Covered: materials (A1\u2013A3), transport and construction (A4\u2013A5), soil '
      'carbon lost on the site, and maintenance and replacement (B2, B4) up to 2050. Not covered: operational energy '
      '(B6) and benefits beyond the system (D). End of life (C) is not in the totals; it appears only in the range of '
      'emissions committed after 2050. The budget is a fixed yearly share of a 2\u00a0\u00b0C budget, not a '
      'remaining-budget path.'),
 )
-PAPER_LINK = ('The paper: Christoforatos & Pickering (2027), under review; the model and its documentation are in the '
+PAPER_LINK = ('The paper: Christoforatos & Pickering (in preparation); the model and its documentation are in the '
               'model repository.', 'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz')
 FEEDBACK = ('Found a problem or have an idea? Open an issue on GitHub.',
             'https://github.com/GerasimosChristoforatos/miletus/issues')
@@ -250,9 +251,17 @@ def changelog():
     return text.split('\n', 1)[1].strip()          # without its title (the page has its own heading)
 
 
+HOW_TO_CITE = (   # the same three items in README.md (How to cite) and docs/fallback/index.qmd (tests/test_app_text.py)
+    'Miletus NZ: Christoforatos, G. & Pickering, K. (2026). Miletus NZ, version 1.0.0. https://github.com/GerasimosChristoforatos/miletus (DOI to follow).',
+    'The model: Christoforatos, G. (2026). housing-carbon-pathways-nz, version 5.0.0 (commit f8d21fb). https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz (Zenodo archive in preparation).',
+    'The paper: Christoforatos, G. & Pickering, K. (in preparation). "Keeping housing within a 2 °C carbon budget is challenging, even at the theoretical limit" (working title).',
+)
+
+
 REFERENCES_NOTE = ('The sources of the lever levels, numbered in order of first appearance (L1 to L10); the same number '
                    'marks the same source on every page. Entries as in the model’s reference list (version 5.0.0).')
-LICENCE = 'Code: MIT licence. Data and outputs: CC BY 4.0.'
+LICENCE = ('Code: MIT. Miletus\'s own outputs and derived data: CC BY 4.0. Third-party input data keep their original '
+           'licences (listed in docs/MODEL_MAP.md).')
 ACKNOWLEDGEMENTS = ('The authors acknowledge funding from two sources: the New Zealand Ministry of Business, Innovation '
                     'and Employment, under the Āmiomio Aotearoa project – Circular Economy for the Wellbeing of New '
                     'Zealand hosted by The University of Waikato (UOWX 2004), and the Building Research Levy.')

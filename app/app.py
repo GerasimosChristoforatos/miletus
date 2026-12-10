@@ -10,6 +10,7 @@ import asyncio
 import functools
 import hashlib
 import os
+import re
 import sys
 import threading
 import time
@@ -482,10 +483,17 @@ page_glossary = panel(
            class_='container', style='max-width: 900px'))
 
 _M = REC.PAPER
-HOW_TO_CITE = (f'Cite the paper model: Christoforatos, G. (2026). New Zealand new residential floor area and embodied '
-               f'carbon, 2026–2050: projection, planetary-boundary layer (AESA) and pathways, version {_M["version"]}. '
-               f'https://github.com/{_M["repository"]} (commit {_M["commit"][:7]}). Cite the paper itself as well, '
-               'once it is published.')
+
+
+def cite_item(text):
+    """One How-to-cite item, its web address as a link."""
+    m = re.search(r'https://\S+', text)
+    if m is None:
+        return ui.tags.li(text)
+    return ui.tags.li(text[:m.start()], ui.a(m.group(0), href=m.group(0), target='_blank', rel='noopener'),
+                      text[m.end():])
+
+
 FOOTER = ui.tags.footer(
     ui.span(T.edition_title()), ' · ', ui.span(f'model version {_M["version"]}'), ' · ',
     ui.a('How to cite', href='#how-to-cite', class_='go-cite'), class_='app-footer')
@@ -513,7 +521,7 @@ page_about = panel(
         ui.tags.ol(*[ui.tags.li(ui.markdown(e)) for _, e in T.reference_entries()], class_='references'),
         help_(T.REFERENCES_NOTE),
         ui.h5('How to cite', id='how-to-cite'),
-        ui.p(HOW_TO_CITE),
+        ui.tags.ul(*[cite_item(c) for c in T.HOW_TO_CITE]),
         ui.h5('Licence'),
         ui.p(T.LICENCE),
         ui.h5('Acknowledgements'),
