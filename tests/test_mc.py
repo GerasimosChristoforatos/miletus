@@ -190,3 +190,31 @@ def test_draws_key_ignores_the_reporting_options():
     a = RunConfig(preset='S1', preset_level='tl')
     b = RunConfig(preset='S1', preset_level='tl', window_end=2030, budget='user', user_budget_total_kt=5.0)
     assert mc.draws_key(a) == mc.draws_key(b)
+
+
+# ---- the on-demand band is drawn as a precomputed one (Step 4c, section 6) ----
+
+def test_on_demand_band_drawn_on_the_charts(sim):
+    sys.path.insert(0, os.path.join(REPO, 'app'))
+    import app as A
+    import charts as CH
+    import content as T
+    cfg = RunConfig(levers={'L4': 'ambitious', 'L9': 'tl'}, window_end=2035)   # no precomputed band
+    r = run(cfg)
+    assert r.uncertainty is None
+    name = 'pathway_moderate'                       # any simulated run's draws serve to check the drawing
+    od = dict(summary=None, annual=N.columns(pd.DataFrame(mc.annual_rows(name, sim[name]))),
+              windows=sim[name]['windows'])
+    band, annual, src = A.select_band(r, cfg, od)
+    assert src == 'on_demand' and band['carbon_kt']['p5'] < band['carbon_kt']['p95']
+    fig = CH.annual_carbon(r, 'AR', band=annual, band_label=A.BAND_SOURCE_TEXT[src])
+    assert sum(1 for t in fig.data if getattr(t, 'fill', None) == 'tonexty') == 2      # 5-95 % and 25-75 %
+    bar = CH.cumulative(r, band)
+    assert bar.data[0].error_y.array is not None                                      # the 90 % range
+    assert 'of 5,000 draws' in T.verdict(r, 'AR', band)
+    # without the on-demand result: no summary band for the 2035 window, nothing drawn
+    assert A.select_band(r, cfg, None)[2] == 'none'
+    # a run with a precomputed band, 2035 window: the annual band stays, the summary needs the on-demand run
+    p = run(RunConfig(preset='pathway', preset_level='moderate', window_end=2035))
+    b, a, s = A.select_band(p, p.config, None)
+    assert b is None and a is not None and s == 'precomputed_2050_only'
