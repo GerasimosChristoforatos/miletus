@@ -146,4 +146,9 @@ def menu_shapley(cfg: RunConfig):
         return None
     game = run_label(cfg)[0].replace('-', '_')
     df = df[df['game'] == game].reset_index(drop=True)
-    return None if df.empty else df
+    if df.empty:                                    # the extended menu (D36)
+        from miletus import menu_ext
+        ext = menu_ext.shapley(cfg)
+        return None if ext is None else ext.assign(game=game)[['game', 'metric', 'player', 'name', 'reduction',
+                                                                'share_of_total']]
+    return df

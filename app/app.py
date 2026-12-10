@@ -34,6 +34,7 @@ import schema as S                                              # noqa: E402
 from miletus import contributions as C                         # noqa: E402
 from miletus import levers_native as LN                         # noqa: E402
 from miletus import mc as MC                                    # noqa: E402
+from miletus import menu_ext as MX                              # noqa: E402
 from miletus import mc_job as MCJOB                             # noqa: E402
 from miletus import mc_queue as MCQ                             # noqa: E402
 from miletus import record as REC                               # noqa: E402
@@ -93,9 +94,8 @@ ONDEMAND_MC = os.environ.get('MILETUS_ONDEMAND_MC', 'on').strip().lower() not in
 # Hosted (MILETUS_ONDEMAND_MC=off): no button and no queue; where no precomputed band exists, this note.
 # Approximate bands (scaled from the nearest computed band, D35) were tested and did not pass their validation
 # (precomputed/nz/validation/VALIDATION.md), so no approximate band is shown; the sentence says so.
-ONDEMAND_OFF_TEXT = ('Uncertainty band not available for this combination. Published scenarios and single-lever '
-                     'settings have exact precomputed bands; approximate bands scaled from them were tested and did '
-                     'not pass validation, so none is shown.')
+ONDEMAND_OFF_TEXT = ('Uncertainty band not available for this combination (the runs that carry one are listed below). '
+                     'Approximate bands scaled from them were tested and did not pass validation, so none is shown.')
 MC_SESSION = {}         # session id -> dict(ticket, phase 'waiting' | 'running', progress (done, total)), this process
 MC_CANCEL = set()       # session ids whose uncertainty run is to stop: Cancel pressed, or the page closed or reloaded
 
@@ -990,7 +990,8 @@ def server(input, output, session):
         reactive_send('toast', dict(text=text))
 
     def track(path, title):
-        """An anonymous feature count (GoatCounter event): no settings, no numbers, no names."""
+        """An anonymous feature count (GoatCounter event): no numbers, no names; of the settings only the lever levels
+        and the ramp of a run (run_combo, D36)."""
         reactive_send('track', dict(path=path, title=title))
 
     def reactive_send(kind, msg):
@@ -1008,6 +1009,8 @@ def server(input, output, session):
                 track('run-custom', 'Custom run')
             else:
                 track('run-published-' + key.lower().replace(' ', '-'), f'Published run: {key}')
+            # which lever combinations are run (D36): the settings code holds the ramp and the lever levels only
+            track('run_combo/' + MX.code(res['cfg']), 'run_combo')
 
     @reactive.effect
     async def _url():
@@ -1244,8 +1247,8 @@ def server(input, output, session):
         band, annual, src = band_of(res)
         cfg = res['cfg']
         v = W.view(res['r'])
-        note = help_('Precomputed uncertainty bands cover 2026–2050 and the acquired-rights and ability-to-pay '
-                     'budgets only.' + (' For a shorter reporting window, or the share of draws within your own '
+        note = help_(T.BAND_COVERAGE + ' Precomputed uncertainty bands cover 2026–2050 and the acquired-rights '
+                     'and ability-to-pay budgets only.' + (' For a shorter reporting window, or the share of draws within your own '
                                         'budget, run the full uncertainty: it gives the window total of every draw.'
                                         if ONDEMAND_MC else ''))
         if src not in ('none', 'precomputed_2050_only'):

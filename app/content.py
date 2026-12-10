@@ -211,6 +211,12 @@ ABOUT_LINKS = (
     ('Model repository: GerasimosChristoforatos/housing-carbon-pathways-nz',
      'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz'),
 )
+# Which runs carry an exact precomputed band (D20, D36); the Uncertainty card and About say the same.
+BAND_COVERAGE = ('Exact precomputed bands: the published scenarios; every single lever, strategy group (Avoid, Switch, '
+                 'Improve) and Pathway at moderate, ambitious or TL, with the levers at full strength by 2030, 2035 or '
+                 '2045; and, by 2035 with the other levers at Reference, every pair of levers and every combination '
+                 'within one strategy group at those levels, and each lever at a custom value of 0.25, 0.5 or 0.75 '
+                 '(exactly). Every other option must be at its default.')
 HOW_IT_WORKS = (
     ('The model chain', 'Population (the Stats NZ median projection) and household size give the households to house. '
      'Vacancy, the replacement of demolished dwellings and market balance turn households into dwellings to build. '
@@ -226,10 +232,8 @@ HOW_IT_WORKS = (
      'the past; ability to pay (AtP) shares by wealth and gives a much smaller budget. The level of exceedance (LoE) '
      'is the carbon divided by the budget: below 1 is within it.'),
     ('Uncertainty', 'A Monte Carlo analysis varies the uncertain inputs together (population, dwelling size, completion '
-     'rate, carbon factors, replacement) over 5\u202f000 draws. The published scenarios, every single lever, and '
-     'every strategy group (Avoid, Switch, Improve) and Pathway at moderate, ambitious or TL carry exact precomputed '
-     'bands (levers at full strength by 2030, 2035 or 2045). Other combinations show no band; a full Monte Carlo on '
-     'demand is available when you run Miletus locally (see the README).'),
+     'rate, carbon factors, replacement) over 5\u202f000 draws. ' + BAND_COVERAGE + ' Other combinations show no '
+     'band; a full Monte Carlo on demand is available when you run Miletus locally (see the README).'),
     ('What it covers, and what not', 'Covered: materials (A1\u2013A3), transport and construction (A4\u2013A5), soil '
      'carbon lost on the site, and maintenance and replacement (B2, B4) up to 2050. Not covered: operational energy '
      '(B6) and benefits beyond the system (D). End of life (C) is not in the totals; it appears only in the range of '
@@ -241,7 +245,9 @@ PAPER_LINK = ('The paper: Christoforatos & Pickering (in preparation); the model
 FEEDBACK = ('Found a problem or have an idea? Open an issue on GitHub.',
             'https://github.com/GerasimosChristoforatos/miletus/issues')
 PRIVACY = ('Miletus uses no cookies and collects no personal data. We count anonymous visits and feature use '
-           '(GoatCounter) to improve the tool.')
+           '(GoatCounter) to improve the tool. For each run we also count which lever levels and adoption timing were '
+           'used, so that the combinations people run most can get exact uncertainty bands; no other setting, result '
+           'or name is sent.')
 
 
 def changelog():
@@ -252,7 +258,7 @@ def changelog():
 
 
 HOW_TO_CITE = (   # the same three items in README.md (How to cite) and docs/fallback/index.qmd (tests/test_app_text.py)
-    'Miletus NZ: Christoforatos, G. & Pickering, K. (2026). Miletus NZ, version 1.0.0. https://github.com/GerasimosChristoforatos/miletus (DOI to follow).',
+    'Miletus NZ: Christoforatos, G. (2026). Miletus NZ, version 1.1.0. https://github.com/GerasimosChristoforatos/miletus (DOI to follow).',
     'The model: Christoforatos, G. (2026). housing-carbon-pathways-nz, version 5.0.0 (commit f8d21fb). https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz (Zenodo archive in preparation).',
     'The paper: Christoforatos, G. & Pickering, K. (in preparation). "Keeping housing within a 2 °C carbon budget is challenging, even at the theoretical limit" (working title).',
 )

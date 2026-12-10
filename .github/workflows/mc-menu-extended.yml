@@ -1,0 +1,105 @@
+name: Monte Carlo menu, extended
+
+# The extended Monte Carlo menu (decision D36; miletus/menu_ext.py, scripts/build_mc_menu.py): the paper's pathway
+# Monte Carlo, its method and its 5,000 draws unchanged, for every lever pair, every combination within a strategy group
+# and each lever at the custom values 0.25, 0.5 and 0.75, by 2035, with the exact Shapley split of every multi-lever
+# run. 20 Monte Carlo chunks and 4 Shapley chunks run in parallel; a last job merges them into
+# precomputed/nz/data/pathways/menu_ext/ (the first menu's files are not touched) and commits them to the branch the
+# workflow ran on, with each chunk's CPU and this run's ID in menu_ext.json. The first build came from run 48651694350
+# (branch mc-menu-extended); from now on it runs by hand (Actions > Monte Carlo menu, extended > Run workflow). groups:
+# 'requested' computes only the codes in menu_ext/requested.txt (scripts/missing_bands.py, README) and keeps the other
+# groups' files as they are.
+
+on:
+  workflow_dispatch:
+    inputs:
+      groups:
+        description: Groups to compute (pairs,avoid,switch,custom for the first build; requested for codes from usage)
+        required: true
+        default: requested
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mc-menu-extended-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  part:
+    name: ${{ matrix.part }} ${{ matrix.chunk }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - {part: ext-mc, chunk: 0}
+          - {part: ext-mc, chunk: 1}
+          - {part: ext-mc, chunk: 2}
+          - {part: ext-mc, chunk: 3}
+          - {part: ext-mc, chunk: 4}
+          - {part: ext-mc, chunk: 5}
+          - {part: ext-mc, chunk: 6}
+          - {part: ext-mc, chunk: 7}
+          - {part: ext-mc, chunk: 8}
+          - {part: ext-mc, chunk: 9}
+          - {part: ext-mc, chunk: 10}
+          - {part: ext-mc, chunk: 11}
+          - {part: ext-mc, chunk: 12}
+          - {part: ext-mc, chunk: 13}
+          - {part: ext-mc, chunk: 14}
+          - {part: ext-mc, chunk: 15}
+          - {part: ext-mc, chunk: 16}
+          - {part: ext-mc, chunk: 17}
+          - {part: ext-mc, chunk: 18}
+          - {part: ext-mc, chunk: 19}
+          - {part: ext-shapley, chunk: 0}
+          - {part: ext-shapley, chunk: 1}
+          - {part: ext-shapley, chunk: 2}
+          - {part: ext-shapley, chunk: 3}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install the pinned environment
+        run: pip install -r requirements.txt
+      - name: Runner CPU (recorded with the results, D18)
+        run: python scripts/ci_cpu.py
+      - name: Compute the chunk
+        run: python scripts/build_mc_menu.py --part ${{ matrix.part }} --chunk ${{ matrix.chunk }} --groups ${{ inputs.groups }} --out parts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parts-${{ matrix.part }}-${{ matrix.chunk }}
+          path: parts
+          retention-days: 30
+
+  merge:
+    needs: part
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install the pinned environment
+        run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: parts-*
+          path: parts
+          merge-multiple: true
+      - name: Merge the chunks into precomputed/nz/data/pathways/menu_ext
+        run: python scripts/build_mc_menu.py --merge-ext parts --groups ${{ inputs.groups }}
+      - name: Commit to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add precomputed/nz
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Extended Monte Carlo menu: bands and Shapley splits computed by workflow run ${{ github.run_id }} (D36)"
+          git push origin "HEAD:${{ github.ref_name }}"
