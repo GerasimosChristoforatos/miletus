@@ -226,8 +226,10 @@ HOW_IT_WORKS = (
      'the past; ability to pay (AtP) shares by wealth and gives a much smaller budget. The level of exceedance (LoE) '
      'is the carbon divided by the budget: below 1 is within it.'),
     ('Uncertainty', 'A Monte Carlo analysis varies the uncertain inputs together (population, dwelling size, completion '
-     'rate, carbon factors, replacement) over 5\u202f000 draws. The published runs carry their published bands; '
-     'other runs can compute a band on demand.'),
+     'rate, carbon factors, replacement) over 5\u202f000 draws. The published scenarios, every single lever, and '
+     'every strategy group (Avoid, Switch, Improve) and Pathway at moderate, ambitious or TL carry exact precomputed '
+     'bands (levers at full strength by 2030, 2035 or 2045). Other combinations show no band; a full Monte Carlo on '
+     'demand is available when you run Miletus locally (see the README).'),
     ('What it covers, and what not', 'Covered: materials (A1\u2013A3), transport and construction (A4\u2013A5), soil '
      'carbon lost on the site, and maintenance and replacement (B2, B4) up to 2050. Not covered: operational energy '
      '(B6) and benefits beyond the system (D). End of life (C) is not in the totals; it appears only in the range of '
