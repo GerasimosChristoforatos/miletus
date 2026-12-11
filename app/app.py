@@ -561,6 +561,26 @@ Shiny.addCustomMessageHandler('invalid', function(m) {
   });
   setTimeout(hide, 30000);
 })();
+// A tooltip inside an output that is about to be redrawn, or on a page being left, is closed at once: an open one is
+// hidden without its fade, and a fade still running (open or close) is ended now, by the transitionend event Bootstrap
+// waits for. Otherwise Bootstrap's end-of-fade callback runs after bslib has disposed of the tooltip (the redraw
+// removes it) and throws "Cannot convert undefined or null to object" (Bootstrap 5.3.8, Tooltip._isWithActiveTrigger).
+function closeTooltipsIn(root) {
+  if (!root || !window.bootstrap || !bootstrap.Tooltip) return;
+  root.querySelectorAll('*').forEach(function(el) {
+    const tt = bootstrap.Tooltip.getInstance(el);
+    if (!tt || !tt.tip) return;
+    tt.tip.classList.remove('fade');
+    tt.tip.dispatchEvent(new Event('transitionend'));     // ends a fade in progress: its callback runs now
+    tt.hide();                                            // an open tooltip closes at once (no fade left)
+    tt.tip && tt.tip.dispatchEvent(new Event('transitionend'));
+  });
+}
+$(document).on('shiny:value', function(e) { closeTooltipsIn(document.getElementById(e.name)); });
+$(document).on('hide.bs.tab', '.navbar a[data-bs-toggle="tab"]', function(e) {
+  const pane = document.querySelector(e.target.getAttribute('data-bs-target') || e.target.getAttribute('href'));
+  closeTooltipsIn(pane);
+});
 // no double submission: while the server is working, the Run, scenario and set-all buttons wait
 $(document).on('shiny:busy', function() { $('.run-control').prop('disabled', true); });
 $(document).on('shiny:idle', function() { $('.run-control').prop('disabled', false); });
