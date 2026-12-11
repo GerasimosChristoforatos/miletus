@@ -304,7 +304,19 @@ defaults:
         .run-name { font-size: 1.5625rem; }
         .run-info { font-size: 1rem; color: #595959; cursor: help; }
         .tooltip-inner { max-width: 420px; text-align: left; }
+        /* the settings of a run (the run name's (i)): one line per lever and option; wraps only on narrow screens */
+        .run-settings-tip .tooltip-inner { min-width: 520px; max-width: 720px; }
+        .run-settings-tip .run-settings td { white-space: nowrap; }
+        @media (max-width: 599.98px) {
+          .run-settings-tip .tooltip-inner { min-width: 0; max-width: 90vw; }
+          .run-settings-tip .run-settings td { white-space: normal; } }
         .run-settings td { padding: 0.1rem 0.25rem; vertical-align: top; color: inherit; }
+        /* the run's status, in Settings of this run: a small chip and one line */
+        .run-status { margin-bottom: 0.75rem; }
+        .status-chip { display: inline-block; font-size: 0.8125rem; font-weight: 500; line-height: 1.5;
+                       padding: 0 0.5rem; border-radius: 1rem; margin-right: 0.25rem; }
+        .status-validated { background: #D1E7DD; color: #0A3622; }
+        .status-exploratory { background: #FFF3CD; color: #664D03; }
         .flag { margin-bottom: 0.5rem; }
         .lever-levels td { padding-top: 0.25rem; padding-bottom: 0.25rem; }
         .alert { box-shadow: none; }

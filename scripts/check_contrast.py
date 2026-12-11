@@ -77,8 +77,8 @@ def pairs():
         ('Toast: white text on the logo black', white, frame, TEXT),
         ('Pause overlay: card text on white', ink, white, TEXT),
         ('Pause overlay note: secondary text on the overlay', muted, overlay, TEXT),
-        ('Validated flag: text on green', BS['success-text'], BS['success-bg'], TEXT),
-        ('Exploratory flag and stale note: text on amber', BS['warning-text'], BS['warning-bg'], TEXT),
+        ('Published status chip: text on green', BS['success-text'], BS['success-bg'], TEXT),
+        ('Exploratory status chip and stale note: text on amber', BS['warning-text'], BS['warning-bg'], TEXT),
         ('Error text (logo red) on white', error, white, TEXT),
         ('Error box: ink text on white', ink, white, TEXT),
     ]

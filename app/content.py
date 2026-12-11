@@ -319,9 +319,9 @@ MATERIAL_UNAVAILABLE = ('Material breakdown is not shown for runs with L8 (mater
 
 
 # ---------------------------------------------------------------- setting flag ----
-SETTING_LABEL = {
-    'validated': 'Validated setting: matches the published analysis.',
-    'exploratory': 'Exploratory setting:',
+SETTING_LABEL = {   # the status chip of a run (Results, Settings of this run) and its one-line explanation
+    'validated': ('Published', 'Matches the published analysis.'),
+    'exploratory': ('Exploratory', None),        # None: the run's own reasons (run.setting_reasons)
 }
 
 

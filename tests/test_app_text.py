@@ -14,10 +14,10 @@ def test_material_message():
 
 
 def test_setting_labels():
-    # Step 6 (docs/TEXT_CHANGES.md): short labels; the exploratory label is followed by the run's reasons
+    # Step 8 (docs/TEXT_CHANGES.md): a chip and one line; the exploratory line is the run's own reasons
     assert T.SETTING_LABEL == {
-        'validated': 'Validated setting: matches the published analysis.',
-        'exploratory': 'Exploratory setting:'}
+        'validated': ('Published', 'Matches the published analysis.'),
+        'exploratory': ('Exploratory', None)}
 
 
 def _has_paper(text):

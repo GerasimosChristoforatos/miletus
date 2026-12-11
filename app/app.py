@@ -430,12 +430,12 @@ page_results = panel(
     'Results',
     ui.div(
         ui.output_ui('stale_note'),
-        ui.div(ui.div(ui.output_ui('verdict_ui'), class_='flex-grow-1'),
+        ui.div(ui.div(ui.output_ui('verdict_ui'), class_='flex-grow-1'),      # the run summary bar: full width
                ui.div(ui.input_action_button('share_btn', 'Share link', class_='btn-sm btn-outline-secondary me-1'),
                       ui.input_action_button('save_btn', 'Save this run', class_='btn-sm btn-outline-secondary'),
                       class_='text-nowrap'),
-               class_='d-flex flex-wrap align-items-start gap-2'),
-        ui.output_ui('flags'),
+               class_='verdict-card d-flex flex-wrap align-items-start gap-2'),
+        ui.output_ui('run_error'),
         ui.output_ui('headline'),
         ui.layout_columns(
             ui.card(ui.div(ui.input_radio_buttons('annual_budget', None, {'AR': 'Budget: acquired rights (AR)',
@@ -463,7 +463,7 @@ page_results = panel(
                 help_('The run record holds what is needed to repeat the run; each chart’s camera button saves it '
                       'as PNG.')),
         ui.card(ui.card_header('All results'), ui.output_ui('table')),
-        ui.card(ui.card_header('Settings of this run'), ui.output_ui('settings_all')),
+        ui.card(ui.card_header('Settings of this run'), ui.output_ui('run_status_chip'), ui.output_ui('settings_all')),
         ui.accordion(ui.accordion_panel('More results', ui.output_ui('more_results'), value='more'),
                      id='more_acc', open=False, class_='mb-3'),
         class_='mt-3'))
@@ -1122,18 +1122,25 @@ def server(input, output, session):
                             class_='run-settings small')
         head = ui.h4(res['name'], ' ', ui.tooltip(ui.span('ⓘ', class_='run-info', tabindex='0',
                                                           **{'aria-label': 'Settings of this run'}),
-                                                  tip, placement='bottom'), class_='run-name mb-2')
+                                                  tip, placement='bottom', options={'customClass': 'run-settings-tip'}),
+                     class_='run-name mb-2')
         custom = T.scenario_name(res['cfg']) is None
-        return ui.div(head, T.verdict(r, input.annual_budget(), band, name=res['name'] if custom else None),
-                      class_='verdict verdict-card')
+        return ui.div(head, ui.p(T.verdict(r, input.annual_budget(), band, name=res['name'] if custom else None),
+                                 class_='verdict mb-0'))
 
     @render.ui
-    def flags():
+    def run_error():
         res = result()
+        if res is None or 'error' not in res:
+            return None
+        return ui.div(ui.strong('The settings could not be run: '), res['error'], class_='alert alert-danger')
+
+    @render.ui
+    def run_status_chip():
+        """The run's status (Settings of this run): a chip, its one-line explanation and any notes on the run."""
+        res = need()
         if res is None:
             return None
-        if 'error' in res:
-            return ui.div(ui.strong('The settings could not be run: '), res['error'], class_='alert alert-danger')
         r = res['r']
         f = r.flags
         items = []
@@ -1148,14 +1155,14 @@ def server(input, output, session):
         # the uncertainty band is spoken of once, in the Uncertainty card
         if f['miletus_option_used']:
             items.append('Miletus option used: ' + '; '.join(f['miletus_options']) + '.')
-        if r.setting == 'validated':
-            head = ui.div(ui.strong(T.SETTING_LABEL['validated']), class_='setting-flag')
-            return ui.div(head, ui.tags.ul(*[ui.tags.li(x, class_='flag') for x in items]) if items else None,
-                          class_='alert alert-success')
-        head = ui.div(ui.strong(T.SETTING_LABEL['exploratory']), ' ', '; '.join(r.setting_reasons) + '.',
-                      class_='setting-flag')
-        return ui.div(head, ui.tags.ul(*[ui.tags.li(x, class_='flag') for x in items]) if items else None,
-                      class_='alert alert-warning')
+        chip, line = T.SETTING_LABEL[r.setting]
+        if line is None:
+            line = '; '.join(r.setting_reasons)
+            line = line[:1].upper() + line[1:] + '.'
+        return ui.div(ui.div(ui.span(chip, class_=f'status-chip status-{r.setting}'), ' ', ui.span(line),
+                             class_='run-status'),
+                      ui.tags.ul(*[ui.tags.li(x, class_='flag') for x in items], class_='small mb-2') if items
+                      else None)
 
     @render.ui
     def headline():
