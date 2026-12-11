@@ -2,6 +2,17 @@
 
 A release that changes any published or computed result is marked **Results change**. Such a release always raises the version, and the version is stated in every run record.
 
+## 1.3.1 (2026-12-11)
+
+1.3.1: Layout, reporting window and Glossary. The 2026–2050 results and every published number are unchanged; with a reporting window shorter than 2050, every result shown now covers that window only (**Results change for windows shorter than 2050**).
+
+- **Reporting window (decision D41):** with a window ending in 2030, 2035 or 2040, the annual charts end at the window's last year (budgets, bands and Compare included); totals, value boxes, LoE, the year the budget share is used up, per-person and per-dwelling results, materials, stages, band shares, the waterfall and the lever contributions are window totals (Shapley computed exactly for the window on request). Results that exist only for 2026–2050 are hidden with "Available for 2026–2050 only.": the 2026–2050 uncertainty range of the total (the stored percentiles cannot be summed over fewer years), committed emissions after 2050, brownfield and replacement shares, households not formed and the model diagnostics. CSV downloads hold the window's years only and state the window in their first line. In earlier versions some of these covered 2026–2050 whatever the window.
+- **Results page:** the run's status is a chip (Published / Exploratory) with its one-line explanation under Settings of this run, in place of the large status box; the run summary bar spans the page; the (i) settings box shows one line per lever and option.
+- **Model page:** the Published Scenario buttons are dark grey with white text, like Run; the levers section, renamed Policy Intervention Levers, starts closed; Overbuild Absorption sits directly above Completion Rate & Consent Lag.
+- **Glossary:** rewritten for policy readers in four sections (Key terms, Policy Intervention Levers, Budgets and results, Uncertainty and methods), 44 entries; each new or changed entry and its source in docs/GLOSSARY_CHANGES.md.
+- **Getting Started and About:** the results box is removed from the model diagram; What's new gives one sentence per version and links to this file (decision D40).
+- **Fix:** the "Each lever alone" and Shapley bar charts had too little height for one or two levers (bars squashed, a label lost).
+
 ## 1.3.0 (2026-12-11)
 
 1.3.0: New logo, black/white/red colour system and typography; no change to results or texts.

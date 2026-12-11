@@ -14,10 +14,10 @@ def test_material_message():
 
 
 def test_setting_labels():
-    # Step 6 (docs/TEXT_CHANGES.md): short labels; the exploratory label is followed by the run's reasons
+    # Step 8 (docs/TEXT_CHANGES.md): a chip and one line; the exploratory line is the run's own reasons
     assert T.SETTING_LABEL == {
-        'validated': 'Validated setting: matches the published analysis.',
-        'exploratory': 'Exploratory setting:'}
+        'validated': ('Published', 'Matches the published analysis.'),
+        'exploratory': ('Exploratory', None)}
 
 
 def _has_paper(text):
@@ -41,6 +41,10 @@ def test_choice_labels_and_glossary_are_neutral():
     for d in (M.RAMP_CHOICES, M.REPLACEMENT_CHOICES):
         assert not any(_has_paper(v) for v in d.values())
     assert not any(_has_paper(term + text) for term, text in T.GLOSSARY)
+    assert [s for s, _ in T.GLOSSARY_SECTIONS] == ['Key terms', 'Policy Intervention Levers', 'Budgets and results',
+                                                'Uncertainty and methods']
+    import levers as LV
+    assert [t for t, _ in T.GLOSSARY_SECTIONS[1][1]] == [f'{k} {n}' for k, n in LV.LEVER_NAMES.items()]
 
 
 def test_provenance_kept_in_the_record():

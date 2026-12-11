@@ -95,6 +95,8 @@ ONDEMAND_MC = os.environ.get('MILETUS_ONDEMAND_MC', 'on').strip().lower() not in
 # Approximate bands (scaled from the nearest computed band, D35) did not pass their validation
 # (precomputed/nz/validation/VALIDATION.md), so none is shown (D35; About and README say which runs carry a band).
 ONDEMAND_OFF_TEXT = 'No uncertainty band for this combination.'
+# A result the stored data give for 2026-2050 only, with a shorter reporting window (D41)
+WINDOW_ONLY_TEXT = 'Available for 2026–2050 only.'
 MC_SESSION = {}         # session id -> dict(ticket, phase 'waiting' | 'running', progress (done, total)), this process
 MC_CANCEL = set()       # session ids whose uncertainty run is to stop: Cancel pressed, or the page closed or reloaded
 
@@ -359,15 +361,7 @@ page_model = panel(
     ui.div(
         preset_bar(),
         ui.accordion(
-            ui.accordion_panel('Levers', all_levers_bar(), help_(T.LEVERS_HELP), *lever_groups()),
-            ui.accordion_panel(
-                'Overbuild Absorption',
-                ui.input_radio_buttons('absorb_choice', 'The 2026 overbuild surplus is taken up',
-                                       M.ABSORPTION_CHOICES, selected=DEF['absorb_choice']),
-                ui.panel_conditional("input.absorb_choice === 'year'",
-                                     ui.input_numeric('absorb_year', 'Year', DEF['absorb_year'],
-                                                      min=ABSORPTION_END_MIN, max=ABSORPTION_END_MAX, step=1)),
-                help_(T.MODEL_HELP['overbuild_absorption']), help_(T.ABSORPTION_HELP)),
+            ui.accordion_panel('Policy Intervention Levers', all_levers_bar(), help_(T.LEVERS_HELP), *lever_groups()),
             ui.accordion_panel(
                 'Adoption',
                 ui.input_radio_buttons('ramp_choice', 'Levers reach full strength', M.RAMP_CHOICES,
@@ -385,6 +379,14 @@ page_model = panel(
                                                    f'({CONST_RATE_MIN_PCT:g}–{CONST_RATE_MAX_PCT:g})',
                                                    DEF['const_rate'])),
                 help_(T.MODEL_HELP['replacement']), help_(T.MODEL_HELP['constant_rate_pct'])),
+            ui.accordion_panel(
+                'Overbuild Absorption',
+                ui.input_radio_buttons('absorb_choice', 'The 2026 overbuild surplus is taken up',
+                                       M.ABSORPTION_CHOICES, selected=DEF['absorb_choice']),
+                ui.panel_conditional("input.absorb_choice === 'year'",
+                                     ui.input_numeric('absorb_year', 'Year', DEF['absorb_year'],
+                                                      min=ABSORPTION_END_MIN, max=ABSORPTION_END_MAX, step=1)),
+                help_(T.MODEL_HELP['overbuild_absorption']), help_(T.ABSORPTION_HELP)),
             ui.accordion_panel(
                 'Completion Rate & Consent Lag',
                 ui.input_numeric('completion_rate', 'Completion rate (share of consented floor area built)',
@@ -421,19 +423,19 @@ page_model = panel(
                                          ui.download_button('dl_template', 'Template (CSV)', class_='btn-sm mb-2'),
                                          ui.output_ui('user_file_status')),
                     help_(T.USER_BUDGET_HELP))),
-            open=['Levers'], multiple=True),
+            open=False, multiple=True),         # closed when the page opens: users open the levers themselves
         class_='mt-3'))
 
 page_results = panel(
     'Results',
     ui.div(
         ui.output_ui('stale_note'),
-        ui.div(ui.div(ui.output_ui('verdict_ui'), class_='flex-grow-1'),
+        ui.div(ui.div(ui.output_ui('verdict_ui'), class_='flex-grow-1'),      # the run summary bar: full width
                ui.div(ui.input_action_button('share_btn', 'Share link', class_='btn-sm btn-outline-secondary me-1'),
                       ui.input_action_button('save_btn', 'Save this run', class_='btn-sm btn-outline-secondary'),
                       class_='text-nowrap'),
-               class_='d-flex flex-wrap align-items-start gap-2'),
-        ui.output_ui('flags'),
+               class_='verdict-card d-flex flex-wrap align-items-start gap-2'),
+        ui.output_ui('run_error'),
         ui.output_ui('headline'),
         ui.layout_columns(
             ui.card(ui.div(ui.input_radio_buttons('annual_budget', None, {'AR': 'Budget: acquired rights (AR)',
@@ -461,7 +463,7 @@ page_results = panel(
                 help_('The run record holds what is needed to repeat the run; each chart’s camera button saves it '
                       'as PNG.')),
         ui.card(ui.card_header('All results'), ui.output_ui('table')),
-        ui.card(ui.card_header('Settings of this run'), ui.output_ui('settings_all')),
+        ui.card(ui.card_header('Settings of this run'), ui.output_ui('run_status_chip'), ui.output_ui('settings_all')),
         ui.accordion(ui.accordion_panel('More results', ui.output_ui('more_results'), value='more'),
                      id='more_acc', open=False, class_='mb-3'),
         class_='mt-3'))
@@ -485,7 +487,10 @@ page_compare = panel(
 page_glossary = panel(
     'Glossary',
     ui.div(ui.h2('Glossary', class_='page-title mt-3'),
-           ui.tags.dl(*[x for term, text in T.GLOSSARY for x in (ui.tags.dt(term), ui.tags.dd(text, class_='mb-3'))]),
+           *[ui.TagList(ui.h3(section, class_='mt-4'),
+                        ui.tags.dl(*[x for term, text in entries
+                                     for x in (ui.tags.dt(term), ui.tags.dd(text, class_='mb-3'))]))
+             for section, entries in T.GLOSSARY_SECTIONS],
            class_='container', style='max-width: 900px'))
 
 _M = REC.PAPER
@@ -515,7 +520,10 @@ page_about = panel(
         *[ui.p(ui.strong(h + '. '), t) for h, t in T.HOW_IT_WORKS],
         ui.p(ui.a(T.PAPER_LINK[0], href=T.PAPER_LINK[1], target='_blank', rel='noopener')),
         ui.h5('What’s new'),
-        ui.div(ui.markdown(T.changelog()), class_='changelog'),
+        ui.tags.ul(*[ui.tags.li(ui.strong(vs[0] if len(vs) == 1 else f'{vs[0]}–{vs[-1]}'), ': ', text)
+                     for vs, text in T.WHATS_NEW], class_='whats-new'),
+        ui.p('Full change log: ', ui.a('CHANGELOG.md in the repository', href=T.CHANGELOG_URL, target='_blank',
+                                       rel='noopener'), '.'),
         ui.h5('Feedback'),
         ui.p(ui.a(T.FEEDBACK[0], href=T.FEEDBACK[1], target='_blank', rel='noopener')),
         ui.h5('Privacy'),
@@ -715,13 +723,14 @@ def server(input, output, session):
     ondemand = reactive.value({})
     wf_cache = {}                              # {content.settings_key: contributions.waterfall table} of saved runs
 
-    def waterfall_of(cfg):
-        """The step-by-step lever contributions of a saved run (None: no lever on), kept from the Results page."""
+    def waterfall_of(cfg, end):
+        """The step-by-step lever contributions of a saved run over 2026-end (None: no lever on), kept from the
+        Results page."""
         if not C.active_levers(cfg):
             return None
-        k = T.settings_key(cfg)
+        k = (T.settings_key(cfg), end)
         if k not in wf_cache:
-            wf_cache[k] = C.waterfall(cfg)
+            wf_cache[k] = C.waterfall(cfg, end)
         return wf_cache[k]              # {share key: on-demand Monte Carlo result}, this session
     upload = reactive.value(None)              # your budget file: dict(values, attachment) or dict(error)
     seq = [0]
@@ -998,10 +1007,11 @@ def server(input, output, session):
             return dict(error=cfg)
         t = time.perf_counter()
         r = run(cfg)
-        single = C.single_lever(cfg) if C.active_levers(cfg) else None
-        wf = C.waterfall(cfg) if C.active_levers(cfg) else None
-        pre, pre_src = C.precomputed_shapley(cfg), 'paper'
-        if pre is None:
+        end = cfg.window_end                 # every lever contribution over the reporting window (D41)
+        single = C.single_lever(cfg, end) if C.active_levers(cfg) else None
+        wf = C.waterfall(cfg, end) if C.active_levers(cfg) else None
+        pre, pre_src = (C.precomputed_shapley(cfg), 'paper') if end == 2050 else (None, None)
+        if pre is None and end == 2050:      # the precomputed splits cover 2026-2050 only
             pre, pre_src = C.menu_shapley(cfg), 'miletus'
         number = None
         if T.scenario_name(cfg) is None:
@@ -1115,38 +1125,47 @@ def server(input, output, session):
                             class_='run-settings small')
         head = ui.h4(res['name'], ' ', ui.tooltip(ui.span('ⓘ', class_='run-info', tabindex='0',
                                                           **{'aria-label': 'Settings of this run'}),
-                                                  tip, placement='bottom'), class_='run-name mb-2')
+                                                  tip, placement='bottom', options={'customClass': 'run-settings-tip'}),
+                     class_='run-name mb-2')
         custom = T.scenario_name(res['cfg']) is None
-        return ui.div(head, T.verdict(r, input.annual_budget(), band, name=res['name'] if custom else None),
-                      class_='verdict verdict-card')
+        return ui.div(head, ui.p(T.verdict(r, input.annual_budget(), band, name=res['name'] if custom else None),
+                                 class_='verdict mb-0'))
 
     @render.ui
-    def flags():
+    def run_error():
         res = result()
+        if res is None or 'error' not in res:
+            return None
+        return ui.div(ui.strong('The settings could not be run: '), res['error'], class_='alert alert-danger')
+
+    @render.ui
+    def run_status_chip():
+        """The run's status (Settings of this run): a chip, its one-line explanation and any notes on the run."""
+        res = need()
         if res is None:
             return None
-        if 'error' in res:
-            return ui.div(ui.strong('The settings could not be run: '), res['error'], class_='alert alert-danger')
         r = res['r']
         f = r.flags
         items = []
         if f['ar_budget_changed']:
             a = f['ar_budget']
+            v = W.view(r)                    # over the reporting window; the default budget is the Reference run's
             items.append(f'Acquired-rights budget changed by {", ".join(a["reasons"])}: '
-                         f'{tnum(a["default_B_AR_kt_2026_2050"])} → {tnum(a["B_AR_kt_2026_2050"])} kt CO2e (2026–2050).')
+                         f'{tnum(W.view(reference_and_tl()[0], v["end"])["B_kt"]["AR"])} → {tnum(v["B_kt"]["AR"])} '
+                         f'kt CO2e ({v["years"]}).')
         for o in f['outside_paper_range']:
             items.append(f'{o["option"]} = {o["value"]} is outside the tested range ({o["tested"]}).')
         # the uncertainty band is spoken of once, in the Uncertainty card
         if f['miletus_option_used']:
             items.append('Miletus option used: ' + '; '.join(f['miletus_options']) + '.')
-        if r.setting == 'validated':
-            head = ui.div(ui.strong(T.SETTING_LABEL['validated']), class_='setting-flag')
-            return ui.div(head, ui.tags.ul(*[ui.tags.li(x, class_='flag') for x in items]) if items else None,
-                          class_='alert alert-success')
-        head = ui.div(ui.strong(T.SETTING_LABEL['exploratory']), ' ', '; '.join(r.setting_reasons) + '.',
-                      class_='setting-flag')
-        return ui.div(head, ui.tags.ul(*[ui.tags.li(x, class_='flag') for x in items]) if items else None,
-                      class_='alert alert-warning')
+        chip, line = T.SETTING_LABEL[r.setting]
+        if line is None:
+            line = '; '.join(r.setting_reasons)
+            line = line[:1].upper() + line[1:] + '.'
+        return ui.div(ui.div(ui.span(chip, class_=f'status-chip status-{r.setting}'), ' ', ui.span(line),
+                             class_='run-status'),
+                      ui.tags.ul(*[ui.tags.li(x, class_='flag') for x in items], class_='small mb-2') if items
+                      else None)
 
     @render.ui
     def headline():
@@ -1179,13 +1198,13 @@ def server(input, output, session):
             return ui.value_box(f'LoE, {pname[k]}', val,
                                 ui.p(f'ratio to the budget {v["years"]} {mc(name)}'.strip()))
 
-        years = {k: W.used_up_year(r, k) for k in principles}
+        years = {k: W.used_up_year(r, k, v['end']) for k in principles}
         used = ui.value_box(
             'Budget share used up',
             ui.div(*[ui.div(ui.span(f'{k if k != "user" else "Yours"} ', class_='used-up-key'),
-                            str(y) if y is not None else 'not before 2050') for k, y in years.items()],
+                            str(y) if y is not None else f'not by {v["end"]}') for k, y in years.items()],
                    class_='used-up'),
-            ui.p('the year the carbon since 2026 reaches NZ housing\'s 2026–2050 share'))
+            ui.p(f'the year the carbon since 2026 reaches NZ housing\'s {v["years"]} share'))
         boxes = [box(f'Embodied carbon {v["years"]}', 'carbon_kt', v['carbon_kt'], 'kt CO2e'),
                  *[loe_box(k) for k in principles], used]
         widths = [3] + [2] * len(principles) + [12 - 3 - 2 * len(principles)]
@@ -1272,7 +1291,7 @@ def server(input, output, session):
         cfg = res['cfg']
         v = W.view(res['r'])
         note = help_('Precomputed bands cover 2026–2050 with the AR and AtP budgets; About lists the runs that '
-                     'have one.')
+                     'have one.' if v['end'] == 2050 else 'About lists the runs that have a precomputed band.')
         if src not in ('none', 'precomputed_2050_only'):
             q = band['carbon_kt']
             return ui.div(ui.p(BAND_SOURCE_TEXT[src]),
@@ -1285,7 +1304,10 @@ def server(input, output, session):
         if not ONDEMAND_MC:
             if src == 'none':
                 return ui.div(ui.p(ONDEMAND_OFF_TEXT))
-            return ui.div(ui.p('The uncertainty band covers 2026–2050 only.'), note)
+            return ui.div(ui.p(BAND_SOURCE_TEXT[res['r'].mc_band_source] + f' The chart shows the annual band, '
+                               f'{v["years"]}.'),
+                          ui.p(f'Carbon {v["years"]}, uncertainty range: {WINDOW_ONLY_TEXT}', class_='small'),
+                          ui.download_button('dl_band', 'Uncertainty band (CSV)', class_='btn-sm'), note)
         busy = mc_task.status() == 'running'
         if busy and mc_key() != MC.draws_key(cfg):
             return ui.div(ui.p('Another of your uncertainty runs is in progress.'),
@@ -1293,7 +1315,7 @@ def server(input, output, session):
                           ui.output_ui('mc_progress'))
         secs = MC.estimated_seconds()
         head = ('No precomputed band for this run.' if src == 'none' else
-                'The precomputed band covers 2026–2050 only.')
+                f'Carbon {v["years"]}, uncertainty range: {WINDOW_ONLY_TEXT} The chart shows the annual band.')
         return ui.div(
             ui.p(head),
             ui.input_task_button('mc_go', f'Run full uncertainty (≈ {max(1, round(secs / 60))} min)',
@@ -1326,9 +1348,10 @@ def server(input, output, session):
     def dl_band():
         res = need()
         band, annual, src = band_of(res)
-        a = annual.copy()
-        a.insert(0, 'source', src)
-        yield a.to_csv(index=False)
+        a = W.in_window(annual, res['cfg'].window_end).copy()
+        # the annual percentiles of a window shorter than 2050 are the run's own precomputed ones (its source)
+        a.insert(0, 'source', res['r'].mc_band_source if src == 'precomputed_2050_only' else src)
+        yield REC.csv_header(res['r'], what='annual uncertainty band') + a.to_csv(index=False)
 
     # ---- demand bands, stages, materials ----
     @render.ui
@@ -1336,30 +1359,45 @@ def server(input, output, session):
         res = need()
         if res is None:
             return None
-        return fig_html(CH.bands_stacked(V.display_bands(res['r'].bands_annual), input.bands_what()))
+        r = res['r']
+        return fig_html(CH.bands_stacked(V.display_bands(W.in_window(r.bands_annual, r.config.window_end)),
+                                         input.bands_what()))
 
     @render.ui
     def fig_shares():
         res = need()
-        return None if res is None else fig_html(CH.band_shares(V.display_bands(res['r'].bands)))
+        if res is None:
+            return None
+        r = res['r']
+        v = W.view(r)
+        if v['end'] == 2050:
+            totals = r.bands                 # the published 2026-2050 totals
+        else:                                # the window's totals: the sum of its years, in the published band order
+            a = W.in_window(r.bands_annual, v['end'])
+            totals = (a.groupby('band', sort=False)[['floor_area_Mm2', 'carbon_kt']].sum()
+                      .reindex(r.bands['band']).reset_index())
+        return fig_html(CH.band_shares(V.display_bands(totals), v['years']))
 
     @render.ui
     def fig_stages():
         res = need()
         if res is None:
             return None
-        return fig_html(CH.stacked_annual(V.stage_annual(res['r']), CH.stage_colours(),
-                                          'Carbon by life-cycle stage and year'))
+        r = res['r']
+        return fig_html(CH.stacked_annual(W.in_window(V.stage_annual(r), r.config.window_end), CH.stage_colours(),
+                                          f'Carbon by life-cycle stage and year, {W.view(r)["years"]}'))
 
     @render.ui
     def fig_materials():
         res = need()
         if res is None:
             return None
-        df = V.material_annual(res['r'])
+        r = res['r']
+        df = V.material_annual(r)
         if df is None:                                  # runs with L8 (D24): the stage chart only, and why
             return help_(T.MATERIAL_UNAVAILABLE)
-        return fig_html(CH.stacked_annual(df, CH.material_colours(), 'Carbon by material and year'))
+        return fig_html(CH.stacked_annual(W.in_window(df, r.config.window_end), CH.material_colours(),
+                                          f'Carbon by material and year, {W.view(r)["years"]}'))
 
     # ---- lever contributions ----
     @render.ui
@@ -1370,8 +1408,9 @@ def server(input, output, session):
         if res['single'] is None:
             return help_('No lever is on.')
         key = ' · '.join(f'{L} {LV.LEVER_NAMES[L]}' for L in res['wf']['step_id'].iloc[1:])
-        return ui.layout_columns(ui.div(fig_html(CH.single_lever(res['single']))),
-                                 ui.div(fig_html(CH.waterfall(res['wf'])), help_('Key: ' + key)),
+        yrs = W.view(res['r'])['years']
+        return ui.layout_columns(ui.div(fig_html(CH.single_lever(res['single'], yrs))),
+                                 ui.div(fig_html(CH.waterfall(res['wf'], yrs)), help_('Key: ' + key)),
                                  col_widths=(5, 7))
 
     @render.ui
@@ -1401,7 +1440,7 @@ def server(input, output, session):
         with ui.Progress() as p:
             p.set(message='Computing the exact Shapley split…')
             t = time.perf_counter()
-            shap.set((C.shapley(res['cfg']), time.perf_counter() - t))
+            shap.set((C.shapley(res['cfg'], end=res['cfg'].window_end), time.perf_counter() - t))
 
     @render.ui
     def shapley_out():
@@ -1417,7 +1456,7 @@ def server(input, output, session):
         rows += [ui.tags.tr(ui.tags.td(f'{x.player} {x.name}'), ui.tags.td(f'{tnum(x.reduction)}'),
                             ui.tags.td(f'{100 * x.share_of_total:.1f} %')) for x in d.itertuples()]
         return ui.layout_columns(
-            ui.div(fig_html(CH.shapley(df))),
+            ui.div(fig_html(CH.shapley(df, W.view(res['r'])['years']))),
             ui.div(ui.tags.table(*rows, class_='table table-sm w-auto'),
                    None if secs is None else help_(f'Computed in {secs:.1f} s.')),
             col_widths={'sm': (12, 12), 'lg': (7, 5)})
@@ -1427,14 +1466,20 @@ def server(input, output, session):
         res = need()
         if res is None:
             return None
-        m = res['r'].metrics
+        r = res['r']
+        end = W.view(r)['end']
         rows = [ui.tags.tr(ui.tags.th('Result'), ui.tags.th('Value'), ui.tags.th('Unit'))]
-        for k, v in m.items():
-            if S.shown(k) and k not in ('run', 'scenario'):
-                rows.append(ui.tags.tr(ui.tags.td(S.label(k), title=S.help_text(k)), ui.tags.td(fmt(k, v)),
-                                       ui.tags.td('' if S.unit(k) == 'text' else S.unit(k))))
+        for k, v in W.results(r, end).items():         # over the reporting window (D41)
+            f = W.schema_name(k, end)
+            if S.shown(f) and k not in ('run', 'scenario'):
+                rows.append(ui.tags.tr(ui.tags.td(W.window_text(S.label(f), end),
+                                                  title=W.window_text(S.help_text(f), end)),
+                                       ui.tags.td(fmt(f, v)), ui.tags.td('' if S.unit(f) == 'text' else S.unit(f))))
         return ui.div(ui.tags.table(*rows, class_='table table-sm table-hover w-auto'),
-                      help_('Hover a result for its meaning; the CSV holds every field.'))
+                      help_('Hover a result for its meaning; the CSV holds every field.'),
+                      None if end == 2050 else help_(f'{W.WHOLE_PERIOD_ONLY[0].capitalize()}, '
+                                                     + ', '.join(W.WHOLE_PERIOD_ONLY[1:-1]) + ' and '
+                                                     + W.WHOLE_PERIOD_ONLY[-1] + ': ' + WINDOW_ONLY_TEXT))
 
     @render.ui
     def more_results():
@@ -1555,7 +1600,7 @@ def server(input, output, session):
         names = [n for n, _ in saved()]
         name = unique_name(name, names)
         if res['wf'] is not None:
-            wf_cache[T.settings_key(res['cfg'])] = res['wf']
+            wf_cache[(T.settings_key(res['cfg']), res['cfg'].window_end)] = res['wf']
         saved.set(saved() + [(name, res['r'])])
         ui.modal_remove()
         toast(f'Saved “{name}”. See it on the Compare page.')
@@ -1631,8 +1676,10 @@ def server(input, output, session):
             ui.layout_columns(ui.div(fig_html(CH.compare_annual(runs, end))),
                               ui.div(fig_html(CH.compare_cumulative_bands(runs, end))),
                               col_widths={'sm': (12, 12), 'lg': (6, 6)}),
-            ui.div(fig_html(CH.compare_waterfalls([n for n, _ in runs], [waterfall_of(r.config) for _, r in runs])),
-                   help_('Lever contributions: 2026–2050, one scale for every run. Key: ' + ' · '.join(f'{L} {LV.LEVER_NAMES[L]}' for L in LEVERS))))
+            ui.div(fig_html(CH.compare_waterfalls([n for n, _ in runs], [waterfall_of(r.config, end) for _, r in runs],
+                                                  yrs)),
+                   help_(f'Lever contributions: {yrs}, one scale for every run. Key: '
+                         + ' · '.join(f'{L} {LV.LEVER_NAMES[L]}' for L in LEVERS))))
 
     # ---- downloads ----
     def _r():

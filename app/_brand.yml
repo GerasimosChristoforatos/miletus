@@ -42,6 +42,8 @@ color:
     # the frame (navbar, footer): the logo's black and off-white
     frame: "#121315"              # the logo's ink; also the Run button
     frame-hover: "#333333"        # Run button hover: white text 12.6:1
+    scenario: "#333333"           # Published Scenario buttons (they run the model): dark grey, white text 12.6:1
+    scenario-hover: "#4D4D4D"     # their hover, slightly lighter: white text 8.5:1
     frame-text: "#F1EFE8"         # the dark logo's off-white: 16.2:1 on the frame
     frame-muted: "#B5B3AC"        # inactive tab labels and icons, footer text: 8.9:1 on the frame
     frame-line: "#6E6C67"         # decorative lines on the frame: tab icon fills, beta badge border, tab hover underline
@@ -233,11 +235,16 @@ defaults:
         a:hover { color: #000000; text-decoration-thickness: 2px; }
         .navbar a, .nav-link, .btn, .accordion-button { text-decoration: none; }
         /* neutral buttons: white, ink text, thin grey border, light grey hover */
-        .btn-scenario, .btn-outline-secondary, .btn-default, .btn-outline-dark {
+        .btn-outline-secondary, .btn-default, .btn-outline-dark {
           background: #FFFFFF; color: #1A1A1A; border: 1px solid #8A8A8A; font-weight: 500; }
-        .btn-scenario:hover, .btn-outline-secondary:hover, .btn-default:hover, .btn-outline-dark:hover,
-        .btn-scenario:active, .btn-outline-secondary:active, .btn-default:active, .btn-outline-dark:active {
+        .btn-outline-secondary:hover, .btn-default:hover, .btn-outline-dark:hover,
+        .btn-outline-secondary:active, .btn-default:active, .btn-outline-dark:active {
           background: #F4F4F4 !important; color: #1A1A1A !important; border-color: #8A8A8A !important; }
+        /* Published Scenario buttons run the model: the Run button's family, in dark grey (Run keeps the black and
+           the play icon); hover slightly lighter */
+        .btn-scenario { background: #333333; color: #FFFFFF; border: 1px solid #333333; font-weight: 500; }
+        .btn-scenario:hover, .btn-scenario:active, .btn-scenario:focus-visible {
+          background: #4D4D4D !important; border-color: #4D4D4D !important; color: #FFFFFF !important; }
         /* the main action: the logo's black, white text; hover slightly lighter */
         .btn-primary { background: #121315; border-color: #121315; color: #FFFFFF; }
         .btn-primary:hover, .btn-primary:active, .btn-primary:focus-visible {
@@ -297,7 +304,19 @@ defaults:
         .run-name { font-size: 1.5625rem; }
         .run-info { font-size: 1rem; color: #595959; cursor: help; }
         .tooltip-inner { max-width: 420px; text-align: left; }
+        /* the settings of a run (the run name's (i)): one line per lever and option; wraps only on narrow screens */
+        .run-settings-tip .tooltip-inner { min-width: 520px; max-width: 720px; }
+        .run-settings-tip .run-settings td { white-space: nowrap; }
+        @media (max-width: 599.98px) {
+          .run-settings-tip .tooltip-inner { min-width: 0; max-width: 90vw; }
+          .run-settings-tip .run-settings td { white-space: normal; } }
         .run-settings td { padding: 0.1rem 0.25rem; vertical-align: top; color: inherit; }
+        /* the run's status, in Settings of this run: a small chip and one line */
+        .run-status { margin-bottom: 0.75rem; }
+        .status-chip { display: inline-block; font-size: 0.8125rem; font-weight: 500; line-height: 1.5;
+                       padding: 0 0.5rem; border-radius: 1rem; margin-right: 0.25rem; }
+        .status-validated { background: #D1E7DD; color: #0A3622; }
+        .status-exploratory { background: #FFF3CD; color: #664D03; }
         .flag { margin-bottom: 0.5rem; }
         .lever-levels td { padding-top: 0.25rem; padding-bottom: 0.25rem; }
         .alert { box-shadow: none; }

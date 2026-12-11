@@ -403,3 +403,39 @@ That is 1 371 runs. The 1 341 multi-lever runs also have their exact Shapley spl
 **Charts.** Plotly text is Inter: titles 16 px, and ticks, legend, annotations, hover labels and the band subtitle 13 px. Before, the band subtitle was about 11 px and the annotations 11 px.
 
 **Loading.** The fonts are served by the app and use the browser's default `font-display`. The loading screen now also waits for `document.fonts.ready` (at most 3 s), so the page is never shown in a fallback font. Locally the five files arrive about 0.6 s after the request.
+
+## D40. What's new on the About page (1.3.1)
+
+About lists one sentence per version: 1.0.0 first release; 1.1.0 the exact bands for lever pairs, within-strategy combinations and halfway slider values; 1.2.0–1.3.1 appearance, logo and wording with no change to results. Only changes to results or methods get detail there; versions that change neither share one line. The full detail stays in CHANGELOG.md, linked from the page. `tests/test_version.py` checks that every CHANGELOG version is listed, once.
+
+## D41. Every result over the reporting window (1.3.1)
+
+**Rule.** With a reporting window 2026–end shorter than 2050, the Results and Compare pages and the CSV downloads show the window's years and the window's totals only. The model still runs every year to 2050; the window is a reporting choice. With the 2050 window, every number is unchanged: the published metrics, the precomputed splits and bands.
+
+**Shown for the window, and how.**
+- **Annual charts** end at the window's last year: carbon with the Reference, budgets and annual uncertainty band; demand bands; life-cycle stages; materials; Compare's annual chart. Before, the later years were drawn and shaded.
+- **Totals.** Value boxes, LoE, the verdict and the cumulative chart use window totals (D23's `window.view`). Per person and per dwelling, the band shares (the sum of the window's annual band values) and the All results table (`window.results`) do too.
+- **The window's results use the paper's own definitions** (`pathways.metrics`), applied to the window's years:
+  - sums of the annual values;
+  - carbon without soil = carbon − soil;
+  - mean dwelling size = floor area ÷ dwellings;
+  - carbon per m² and per dwelling;
+  - LoE = carbon ÷ budget;
+  - stock vacancy and household size in the window's last year.
+  
+  `tests/test_window_outputs.py` checks that these formulas, applied to 2026–2050, give the published metrics (relative difference ≤ 1e-12).
+- **Budget-use year.** The first year in which carbon since 2026 reaches the window's whole budget share. For a 2050 window this is D29 unchanged. For a shorter window it is that window's share: the sum of the yearly AR or AtP budgets, or your total budget × years ÷ 25. "Not by <end>" when it is not reached, which happens exactly when the window's LoE is below 1.
+- **Lever contributions.** Each lever alone and the step-by-step waterfall are recomputed for the window. These are the same deterministic runs, read over the window's years.
+- **The exact Shapley split** uses the paper's function on the window's values, computed on request as for custom runs (2ⁿ runs; about 22 s for ten levers). The precomputed splits cover 2026–2050 only, so for a shorter window they are not used.
+- **Compare** waterfalls use the window on the Model page.
+- **The acquired-rights note** gives the default and changed budgets for the window. The default budget is the Reference run's, checked equal to the flag's 2026–2050 value.
+
+**Hidden for a shorter window, with the note "Available for 2026–2050 only."**
+- **The uncertainty range of the window total, for precomputed bands.** The stored bands hold percentiles of the 2026–2050 totals and of each year, not the draws. Percentiles do not add over years, so a window total cannot be computed exactly from them. The annual band within the window is shown. The on-demand Monte Carlo, where offered, keeps every draw and gives the exact window band (D23).
+- **Committed emissions after 2050.** They exist only after the full period.
+- **Brownfield and replacement shares and households not formed.** They need quantities the annual table does not hold.
+- **Model diagnostics.** These are the CSV-only fields.
+
+**Downloads.** Every CSV (results, by year, demand bands, uncertainty band) starts with one line, beginning with `#`, that states the release, the run, the window and, for a shorter window, what is left out. Below that line, the annual tables hold the window's years only. Fields named after 2050 are named after the window's last year (e.g. `stock_vacancy_2035`, `floor_area_2027_2035_Mm2`). The run record's headline (`reporting_window`, carbon, LoE) and its own-budget part (`B_user_kt`, `LoE_user`) are for the window. The record still holds every setting, including your budget by year for 2026–2050, because it is an input needed to repeat the run. Two demand-band labels of the model's vocabulary name the whole period. 'Maintenance (B2, B4), 2026–2050' holds each year's maintenance, so for a shorter window it is labelled 2026–end. 'Surplus kept vacant (2050)' is booked in 2050 only (core bands.py, `rem[-1] = 1`) and is zero in every earlier year, so a shorter window leaves its rows out; `window.window_bands` checks that they are zero, so the window totals are unchanged. In the uncertainty-band CSV of a shorter window, the source column gives the run's own band source, because the annual percentiles shown are the run's precomputed ones (`precomputed_2050_only` is only the app's internal marker that no window-total band exists).
+
+**Not a result.** The settings of a run (e.g. adoption "by2045" with a 2030 window) are shown as set.

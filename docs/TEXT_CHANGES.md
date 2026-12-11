@@ -70,3 +70,19 @@ overlay ("Paused to save resources — click to continue", and the note on saved
 default); the field descriptions of the run record and schema, shown as tooltips under "Settings of this run". The
 progress text of an uncertainty run started in this session ("Preparing the draws…") shows only when the
 on-demand uncertainty is on (local), never in hosted mode.
+
+# Interface text changes, version 1.3.1
+
+Step 8. Glossary entries are listed separately in docs/GLOSSARY_CHANGES.md.
+
+| # | Page | Element | Before | After |
+|---|---|---|---|---|
+| 1 | Model | Section title | Levers | Policy Intervention Levers |
+| 2 | Getting Started | How to use it, Choose. | On the Model page, set the levers that shape the stock's trajectory … | On the Model page, set the Policy Intervention Levers that shape the stock's trajectory … |
+| 3 | About | What's new | The whole CHANGELOG.md | One sentence per version (1.0.0: First release. 1.1.0: Exact uncertainty bands for lever pairs, within-strategy combinations and halfway slider values. 1.2.0–1.3.1: Appearance, logo and wording; no change to results.) and "Full change log: CHANGELOG.md in the repository" |
+| 4 | Results | Run status (moved from the box above the value boxes into Settings of this run) | Validated setting: matches the published analysis. / Exploratory setting: <reasons>. | Chip "Published" + "Matches the published analysis." / chip "Exploratory" + "<Reasons>." |
+| 5 | Results | Downloads | (no window line) | Every CSV starts with a line stating the release, the run and the reporting window (D41) |
+| 6 | Results | Shorter reporting window: hidden results | The precomputed band covers 2026–2050 only. | Carbon <years>, uncertainty range: Available for 2026–2050 only. The chart shows the annual band. (and the same note under All results for committed emissions, shares, households not formed and diagnostics) |
+| 7 | Results | Budget share used up | not before 2050 / … reaches NZ housing's 2026–2050 share | not by <end> / … reaches NZ housing's <window> share |
+| 8 | Model | Budget and reporting window, help | The carbon, the budgets, the verdict and the value boxes cover this window; committed emissions after 2050 show for 2026–2050 only. | Every result shown covers this window only; results that exist only for 2026–2050 are hidden with a note. |
+| 9 | Glossary | Whole page | One list of 17 terms | Four sections (Key terms, Policy Intervention Levers, Budgets and results, Uncertainty and methods), 44 entries; each new or changed entry with its source in docs/GLOSSARY_CHANGES.md |

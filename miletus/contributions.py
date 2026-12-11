@@ -22,6 +22,7 @@ import levers as LV
 import naming as N
 import pathways as PW
 
+from miletus import window as W
 from miletus.config import RunConfig
 from miletus.flags import mc_band_run
 from miletus.run import run, run_label
@@ -44,46 +45,52 @@ def with_levers(cfg: RunConfig, levels: dict) -> RunConfig:
     return RunConfig(**d)
 
 
-def _values(cfg, levels):
-    m = run(with_levers(cfg, levels)).metrics
+def _values(cfg, levels, end=None):
+    """carbon, LoE AR and AtP, floor area of cfg with these levers: the published 2026-2050 metrics, or over the
+    reporting window 2026-end (window.results: the window's years only, D41)."""
+    r = run(with_levers(cfg, levels))
+    m = r.metrics if end in (None, 2050) else W.results(r, end)
     return {k: float(m[k]) for k in METRICS}
 
 
-def single_lever(cfg: RunConfig) -> pd.DataFrame:
-    """One row per active lever: the reduction it gives alone (no-lever value minus single-lever value)."""
-    base = _values(cfg, {})
+def single_lever(cfg: RunConfig, end=None) -> pd.DataFrame:
+    """One row per active lever: the reduction it gives alone (no-lever value minus single-lever value), over
+    2026-2050 or the window 2026-end."""
+    base = _values(cfg, {}, end)
     rows = []
     for L, lev in active_levers(cfg).items():
-        v = _values(cfg, {L: lev})
+        v = _values(cfg, {L: lev}, end)
         rows.append(dict(lever=L, name=N.LEVERS[L], level=lev,
                          **{f'reduction_{k}': base[k] - v[k] for k in METRICS}, **{k: v[k] for k in METRICS}))
     return pd.DataFrame(rows)
 
 
-def waterfall(cfg: RunConfig) -> pd.DataFrame:
+def waterfall(cfg: RunConfig, end=None) -> pd.DataFrame:
     """Sequential steps: step 0 = no levers, then + each active lever in PAS 2080 order. reduction_* is the step's
-    change (previous minus this step), so the reductions add up to no-lever minus all-lever values."""
+    change (previous minus this step), so the reductions add up to no-lever minus all-lever values. Over 2026-2050 or
+    the window 2026-end."""
     acc, rows, prev = {}, [], None
     steps = [('none', 'No levers', {})]
     for L, lev in active_levers(cfg).items():
         acc[L] = lev
         steps.append((L, f'+ {L} {N.LEVERS[L]}', dict(acc)))
     for i, (sid, label, levels) in enumerate(steps):
-        v = _values(cfg, levels)
+        v = _values(cfg, levels, end)
         rows.append(dict(step=i, step_id=sid, label=label, levels=LV.label(levels), **{k: v[k] for k in METRICS},
                          **{f'reduction_{k}': (0.0 if prev is None else prev[k] - v[k]) for k in METRICS}))
         prev = v
     return pd.DataFrame(rows)
 
 
-def shapley(cfg: RunConfig, metrics=SHAPLEY_METRICS) -> pd.DataFrame:
+def shapley(cfg: RunConfig, metrics=SHAPLEY_METRICS, end=None) -> pd.DataFrame:
     """Exact Shapley split of the reduction (no levers minus all active levers) among the active levers, with the
-    paper's function (pathways.shapley, exact rational arithmetic); every subset is a run (2^n runs)."""
+    paper's function (pathways.shapley, exact rational arithmetic); every subset is a run (2^n runs). Over 2026-2050
+    or the window 2026-end (the same function on the window's values)."""
     act = active_levers(cfg)
     players = tuple(act)
     vals = {m: {} for m in metrics}
     for S in PW.subsets(players):
-        v = _values(cfg, {L: act[L] for L in players if L in S})
+        v = _values(cfg, {L: act[L] for L in players if L in S}, end)
         for m in metrics:
             vals[m][S] = v[m]
     rows = []

@@ -43,6 +43,7 @@ def test_constant_rate_recorded_as_text():
 
 def test_results_csv_has_every_field():
     r = run(RunConfig())
-    d = pd.read_csv(io.StringIO(R.results_csv(r)))
+    d = pd.read_csv(io.StringIO(R.results_csv(r)), comment='#')
     assert list(d.columns) == list(r.metrics)
-    assert len(pd.read_csv(io.StringIO(R.annual_csv(r)))) == 25
+    assert R.results_csv(r).startswith('# Miletus NZ ') and 'reporting window 2026-2050' in R.results_csv(r)
+    assert len(pd.read_csv(io.StringIO(R.annual_csv(r)), comment='#')) == 25

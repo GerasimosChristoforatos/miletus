@@ -27,3 +27,14 @@ def test_release_date_agrees():
     assert notes.startswith(f'# Miletus NZ {v}\n')
     notes_date = re.search(r'^Released (\d{4}-\d{2}-\d{2})\.', notes, re.M).group(1)
     assert log_date == cff_date == notes_date
+
+
+def test_whats_new_lists_every_version():
+    """About, What's new: one line per version, every CHANGELOG version (and this one) listed once."""
+    import sys
+    sys.path.insert(0, os.path.join(REPO, 'app'))
+    import content as T
+    listed = [v for vs, _ in T.WHATS_NEW for v in vs]
+    logged = re.findall(r'^## (\d+\.\d+\.\d+)', _read('CHANGELOG.md'), re.M)
+    assert len(listed) == len(set(listed)) and set(logged) <= set(listed) and miletus.__version__ in listed
+    assert all(t.endswith('.') and t.count('. ') == 0 for _, t in T.WHATS_NEW)      # one sentence each
