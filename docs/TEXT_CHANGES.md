@@ -70,3 +70,13 @@ overlay ("Paused to save resources — click to continue", and the note on saved
 default); the field descriptions of the run record and schema, shown as tooltips under "Settings of this run". The
 progress text of an uncertainty run started in this session ("Preparing the draws…") shows only when the
 on-demand uncertainty is on (local), never in hosted mode.
+
+# Interface text changes, version 1.3.1
+
+Step 8. Glossary entries are listed separately in docs/GLOSSARY_CHANGES.md.
+
+| # | Page | Element | Before | After |
+|---|---|---|---|---|
+| 1 | Model | Section title | Levers | Policy Intervention Levers |
+| 2 | Getting Started | How to use it, Choose. | On the Model page, set the levers that shape the stock's trajectory … | On the Model page, set the Policy Intervention Levers that shape the stock's trajectory … |
+| 3 | About | What's new | The whole CHANGELOG.md | One sentence per version (1.0.0: First release. 1.1.0: Exact uncertainty bands for lever pairs, within-strategy combinations and halfway slider values. 1.2.0–1.3.1: Appearance, logo and wording; no change to results.) and "Full change log: CHANGELOG.md in the repository" |

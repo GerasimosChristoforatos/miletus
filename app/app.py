@@ -359,15 +359,7 @@ page_model = panel(
     ui.div(
         preset_bar(),
         ui.accordion(
-            ui.accordion_panel('Levers', all_levers_bar(), help_(T.LEVERS_HELP), *lever_groups()),
-            ui.accordion_panel(
-                'Overbuild Absorption',
-                ui.input_radio_buttons('absorb_choice', 'The 2026 overbuild surplus is taken up',
-                                       M.ABSORPTION_CHOICES, selected=DEF['absorb_choice']),
-                ui.panel_conditional("input.absorb_choice === 'year'",
-                                     ui.input_numeric('absorb_year', 'Year', DEF['absorb_year'],
-                                                      min=ABSORPTION_END_MIN, max=ABSORPTION_END_MAX, step=1)),
-                help_(T.MODEL_HELP['overbuild_absorption']), help_(T.ABSORPTION_HELP)),
+            ui.accordion_panel('Policy Intervention Levers', all_levers_bar(), help_(T.LEVERS_HELP), *lever_groups()),
             ui.accordion_panel(
                 'Adoption',
                 ui.input_radio_buttons('ramp_choice', 'Levers reach full strength', M.RAMP_CHOICES,
@@ -385,6 +377,14 @@ page_model = panel(
                                                    f'({CONST_RATE_MIN_PCT:g}–{CONST_RATE_MAX_PCT:g})',
                                                    DEF['const_rate'])),
                 help_(T.MODEL_HELP['replacement']), help_(T.MODEL_HELP['constant_rate_pct'])),
+            ui.accordion_panel(
+                'Overbuild Absorption',
+                ui.input_radio_buttons('absorb_choice', 'The 2026 overbuild surplus is taken up',
+                                       M.ABSORPTION_CHOICES, selected=DEF['absorb_choice']),
+                ui.panel_conditional("input.absorb_choice === 'year'",
+                                     ui.input_numeric('absorb_year', 'Year', DEF['absorb_year'],
+                                                      min=ABSORPTION_END_MIN, max=ABSORPTION_END_MAX, step=1)),
+                help_(T.MODEL_HELP['overbuild_absorption']), help_(T.ABSORPTION_HELP)),
             ui.accordion_panel(
                 'Completion Rate & Consent Lag',
                 ui.input_numeric('completion_rate', 'Completion rate (share of consented floor area built)',
@@ -421,7 +421,7 @@ page_model = panel(
                                          ui.download_button('dl_template', 'Template (CSV)', class_='btn-sm mb-2'),
                                          ui.output_ui('user_file_status')),
                     help_(T.USER_BUDGET_HELP))),
-            open=['Levers'], multiple=True),
+            open=False, multiple=True),         # closed when the page opens: users open the levers themselves
         class_='mt-3'))
 
 page_results = panel(

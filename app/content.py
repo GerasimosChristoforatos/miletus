@@ -482,7 +482,7 @@ START_TEXT = ('Miletus NZ projects the whole-life embodied carbon of new residen
               'pathways. Under current trends, new housing exceeds its acquired-rights budget almost sixfold; even the '
               'theoretical limit only just fits.')
 START_STEPS = (
-    ('Choose.', 'On the Model page, set the levers that shape the stock\'s trajectory — household size, vacancy, '
+    ('Choose.', 'On the Model page, set the Policy Intervention Levers that shape the stock\'s trajectory — household size, vacancy, '
                 'building lifetime, dwelling size, brownfield development, materials and decarbonisation — plus '
                 'adoption speed, replacement and the carbon budget.'),
     ('Results.', 'Press Run, then open the Results page to see emissions, the budget gap and what each lever '
