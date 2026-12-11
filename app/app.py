@@ -312,11 +312,12 @@ run_bar = ui.div(                       # the Model page only (sticky there)
            class_='d-flex align-items-center flex-wrap gap-1'),
     class_='run-bar')
 
-# Tab icons: inline SVGs, no icon library. One style: 2 px ink strokes with round caps and joins, and one muted-grey
-# fill each (app/_brand.yml ink and muted). No data colour: the active tab is marked by its navy underline (D37).
+# Tab icons: inline SVGs, no icon library. One style: 2 px strokes in the tab label's colour (currentColor: light grey,
+# off-white when active or hovered, on the dark navbar) with round caps and joins, and one fill each in the frame's
+# line grey (app/_brand.yml frame-line). No data colour: the active tab is marked by its red underline (D38).
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '_brand.yml'), encoding='utf-8') as _f:
     _PAL = YAML(typ='safe').load(_f)['color']['palette']
-ICON_INK, ICON_FILL = _PAL['ink'], _PAL['muted']
+ICON_INK, ICON_FILL = 'currentColor', _PAL['frame-line']
 _ICON_PATHS = {
     'Getting Started': '<path d="M4.5 4v12l8.5-6z"/><circle cx="16.5" cy="10" r="1.9" fill="{b}" stroke="none"/>',
     'Model': '<path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z"/><path d="M3.5 6.25L10 10l6.5-3.75M10 10v7.5"/>'
@@ -483,7 +484,7 @@ page_compare = panel(
 
 page_glossary = panel(
     'Glossary',
-    ui.div(ui.h3('Glossary', class_='mt-3'),
+    ui.div(ui.h2('Glossary', class_='page-title mt-3'),
            ui.tags.dl(*[x for term, text in T.GLOSSARY for x in (ui.tags.dt(term), ui.tags.dd(text, class_='mb-3'))]),
            class_='container', style='max-width: 900px'))
 
@@ -542,20 +543,44 @@ THEME = ui.Theme.from_brand(BRAND)
 with open(BRAND, 'rb') as _f:                 # the theme's CSS path carries a hash of _brand.yml: a browser loads the
     THEME.name = f'Miletus-{hashlib.sha256(_f.read()).hexdigest()[:10]}'     # new styling after an update
 _logo = THEME.brand.logo.images                             # paths relative to _brand.yml, served from app/www
-LOGO, FAVICON = (str(_logo[k].path.root.as_posix()) for k in ('wordmark', 'icon'))
+LOGO, LOGO_ON_DARK, FAVICON = (str(_logo[k].path.root.as_posix()) for k in ('wordmark', 'wordmark-on-dark', 'icon'))
 
 JS = """
 Shiny.addCustomMessageHandler('invalid', function(m) {
   $('#' + m.id).toggleClass('is-invalid', !!m.on);
 });
-// the loading screen: shown from the first paint until the app has drawn its first outputs (at most 30 s)
+// the loading screen: shown from the first paint until the app has drawn its first outputs and its fonts have loaded
+// (so the page never shows in a fallback font; the font wait is capped at 3 s, the whole screen at 30 s)
 (function() {
   let done = false;
   function hide() { if (done) return; done = true; const el = document.getElementById('app-loading');
                     if (el) { el.classList.add('loaded'); setTimeout(function() { el.remove(); }, 400); } }
-  $(document).one('shiny:idle', function() { setTimeout(hide, 150); });
+  $(document).one('shiny:idle', function() {
+    const fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    Promise.race([fonts, new Promise(function(r) { setTimeout(r, 3000); })]).then(function() { setTimeout(hide, 150); });
+  });
   setTimeout(hide, 30000);
 })();
+// A tooltip inside an output that is about to be redrawn, or on a page being left, is closed at once: an open one is
+// hidden without its fade, and a fade still running (open or close) is ended now, by the transitionend event Bootstrap
+// waits for. Otherwise Bootstrap's end-of-fade callback runs after bslib has disposed of the tooltip (the redraw
+// removes it) and throws "Cannot convert undefined or null to object" (Bootstrap 5.3.8, Tooltip._isWithActiveTrigger).
+function closeTooltipsIn(root) {
+  if (!root || !window.bootstrap || !bootstrap.Tooltip) return;
+  root.querySelectorAll('*').forEach(function(el) {
+    const tt = bootstrap.Tooltip.getInstance(el);
+    if (!tt || !tt.tip) return;
+    tt.tip.classList.remove('fade');
+    tt.tip.dispatchEvent(new Event('transitionend'));     // ends a fade in progress: its callback runs now
+    tt.hide();                                            // an open tooltip closes at once (no fade left)
+    tt.tip && tt.tip.dispatchEvent(new Event('transitionend'));
+  });
+}
+$(document).on('shiny:value', function(e) { closeTooltipsIn(document.getElementById(e.name)); });
+$(document).on('hide.bs.tab', '.navbar a[data-bs-toggle="tab"]', function(e) {
+  const pane = document.querySelector(e.target.getAttribute('data-bs-target') || e.target.getAttribute('href'));
+  closeTooltipsIn(pane);
+});
 // no double submission: while the server is working, the Run, scenario and set-all buttons wait
 $(document).on('shiny:busy', function() { $('.run-control').prop('disabled', true); });
 $(document).on('shiny:idle', function() { $('.run-control').prop('disabled', false); });
@@ -661,11 +686,11 @@ Shiny.addCustomMessageHandler('set_url', function(s) {
 
 app_ui = ui.page_navbar(
     page_start, page_model, page_results, page_compare, page_glossary, page_about,
-    id='nav', title=ui.tags.span(ui.img(src=asset(LOGO), alt='Miletus', class_='logo-wide d-none d-sm-inline'),
-                                 ui.img(src=asset(FAVICON), alt='Miletus', class_='logo-square d-inline d-sm-none'),
+    id='nav', title=ui.tags.span(ui.img(src=asset(LOGO_ON_DARK), alt='Miletus', class_='logo-wide'),
                                  ui.span(T.edition()[0], class_='edition-code'),
                                  ui.span('beta', class_='badge-beta')), selected='Getting Started',
     window_title=f'{T.edition_title()} (beta)', theme=THEME,
+    navbar_options=ui.navbar_options(theme='dark'),    # light toggler and text on the dark frame (D38)
     header=ui.TagList(ui.head_content(ui.tags.link(rel='icon', href=asset('www/favicon.ico'), sizes='16x16 32x32 48x48'),
                                       ui.tags.link(rel='icon', type='image/svg+xml', href=asset(FAVICON)),
                                       ui.tags.link(rel='icon', type='image/png', sizes='32x32', href=asset('www/favicon-32.png')),
@@ -1572,7 +1597,7 @@ def server(input, output, session):
     def compare():
         runs = saved()
         if not runs:
-            return ui.div(ui.h3('Compare runs'),
+            return ui.div(ui.h2('Compare runs', class_='page-title'),
                           ui.p(f'No saved runs yet. Press “Save this run” on the Results page (up to {MAX_SAVED}).'))
         end = int(input.window_end() or 2050)
         views = [W.view(r, end) for _, r in runs]
@@ -1601,7 +1626,7 @@ def server(input, output, session):
         note = (f'Figures are for {yrs}, the reporting window on the Model page.'
                 + (' Runs made with another window are shown over this one.' if own else ''))
         return ui.div(
-            ui.h3('Compare runs'), help_(note),
+            ui.h2('Compare runs', class_='page-title'), help_(note),
             ui.div(ui.tags.table(head, *rows, class_='table table-sm w-auto'), class_='table-responsive'),
             ui.layout_columns(ui.div(fig_html(CH.compare_annual(runs, end))),
                               ui.div(fig_html(CH.compare_cumulative_bands(runs, end))),

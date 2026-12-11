@@ -8,35 +8,48 @@ meta:
 
 logo:
   images:
-    wordmark: www/miletus-logo.svg   # the wide logo, as delivered (navbar, About page)
-    icon: www/miletus-icon.svg       # the square logo, as delivered (favicon, navbar on narrow screens)
+    # the brand pack of 11 Dec 2026, copied unchanged; fixed-colour versions, so no page needs to force a colour scheme
+    wordmark: www/miletus-logo.svg                  # miletus-logo-on-light.svg: ink #121315 + red #AA3026 (light grounds)
+    wordmark-on-dark: www/miletus-logo-on-dark.svg  # off-white #F1EFE8 + red #CE584C (the dark navbar)
+    icon: www/miletus-icon.svg                      # favicon.svg: the symbol; follows the browser's colour scheme (tab icon)
   small: icon
   medium: wordmark
 
 color:
-  # UI colour system (D37). Proportions 60-30-10: about 60 % neutrals (the warm off-white page, white cards, ink
-  # text), about 30 % the logo's navy (headings, links, the active-tab underline, focus rings, accent stripes),
-  # at most 10 % accent: the main action only (the Run button, navy with white text).
-  # One colour, one meaning: the data colours below (prefix "<section>-") mean only their data; the UI never uses
-  # them for anything else, except the strategy colours on the lever cards of the Model page, where they mean the
-  # same strategy and each group also carries its name (WCAG 1.4.1). Red means budget lines (charts) and errors only.
-  # Contrast (WCAG 2.2, checked by scripts/check_contrast.py): text 4.5:1, UI components and focus rings 3:1.
+  # UI colour system (D38, 1.3.0): black, white and red, after the logo. No blue anywhere in the interface.
+  # - Page and cards: pure white. Pale neutral greys only for card borders, dividers and hover.
+  # - Frame: the navbar and the footer in the logo's black, with the dark-version logo, light text and icons, and a
+  #   2 px rule in the logo's red under the navbar (the logo's baseline motif).
+  # - Ink: near-black text, grey secondary text. Links are ink and underlined; focus rings are ink, 2 px.
+  # - The main action (Run): near-black fill, white text, play icon. Secondary buttons: white, ink text, grey border.
+  # - Red means the limit only: the logo, the budget lines of the charts (palette.toml, unchanged), the navbar rule
+  #   and the active-tab underline; and error text (the only red text). No red buttons.
+  # - One colour, one meaning: the data colours below (prefix "<section>-") mean only their data; the UI never uses
+  #   them, except the strategy colours on the lever cards of the Model page (same meaning, each group named).
+  # - Value boxes and the verdict card: white, grey border, a thin ink accent line; no colour fill.
+  # Contrast (WCAG 2.2, checked by scripts/check_contrast.py): text 4.5:1, large text, UI components and focus rings
+  # 3:1, the navbar's text and icons on the dark frame included.
   palette:
-    # neutrals (60 %)
-    ink: "#1A1A1A"                # text: 17.4:1 on white, 15.7:1 on the page
-    muted: "#595959"              # secondary text: 7.0:1 on white, 6.3:1 on the page
+    # neutrals
+    white: "#FFFFFF"              # page, cards, value boxes, run bar
+    ink: "#1A1A1A"                # text: 17.4:1 on white
+    muted: "#595959"              # secondary text: 7.0:1 on white
     axis-grey: "#6E6E6E"
-    grid: "#E0E0E0"               # card and table borders (decorative)
-    control-border: "#8A8A8A"     # borders of neutral buttons: 3.5:1 on white, 3.1:1 on the page
-    hover-grey: "#EFEFEF"         # hover of neutral buttons
-    surface: "#F7F7F7"
-    page: "#F5F3EE"               # warm off-white page background (the logo's paper colour)
-    error: "#B02A37"              # error text (Bootstrap's red 600): 6.5:1 on white, 5.9:1 on the page; red means errors and budgets only
-    white: "#FFFFFF"              # cards, navbar, value boxes
-    # the logo's navy family (30 %) and the accent (10 %)
-    navy: "#22405F"               # the logo's navy: 10.7:1 on white, 9.6:1 on the page; white on it 10.7:1
-    navy-dark: "#1B334C"          # hover and pressed state of navy controls
-    accent: "#22405F"             # = navy: the Run button only (the one strong action)
+    grid: "#E5E5E5"               # card borders, dividers (decorative)
+    hover-grey: "#F4F4F4"         # hover of neutral buttons and rows
+    control-border: "#8A8A8A"     # borders of buttons and form controls: 3.5:1 on white (WCAG 1.4.11)
+    surface: "#F4F4F4"
+    # the frame (navbar, footer): the logo's black and off-white
+    frame: "#121315"              # the logo's ink; also the Run button
+    frame-hover: "#333333"        # Run button hover: white text 12.6:1
+    frame-text: "#F1EFE8"         # the dark logo's off-white: 16.2:1 on the frame
+    frame-muted: "#B5B3AC"        # inactive tab labels and icons, footer text: 8.9:1 on the frame
+    frame-line: "#6E6C67"         # decorative lines on the frame: tab icon fills, beta badge border, tab hover underline
+    # the logo's red: the limit
+    red: "#AA3026"                # logo red: the navbar rule
+    red-on-dark: "#CE584C"        # the dark logo's red: the active-tab underline, 4.5:1 on the frame
+    error: "#AA3026"              # = red: error text only, 6.7:1 on white
+    accent: "#121315"             # = frame: the Run button (the one strong action)
     demand-bands-population-growth: "#3D2B56"
     demand-bands-household-size-change: "#F5D25C"
     demand-bands-extra-space: "#E8873A"
@@ -91,8 +104,8 @@ color:
     highlights-model-path-years: "#C2571A"
     highlights-release-binds: "#D7191C"
   foreground: ink
-  background: page
-  primary: navy
+  background: white
+  primary: frame
   secondary: muted
   light: surface
   dark: ink
@@ -108,41 +121,59 @@ typography:
         - path: www/fonts/Inter-Italic.woff2
           weight: 400
           style: italic
+        - path: www/fonts/Inter-Medium.woff2
+          weight: 500
+          style: normal
         - path: www/fonts/Inter-SemiBold.woff2
           weight: 600
           style: normal
         - path: www/fonts/Inter-Bold.woff2
           weight: 700
           style: normal
+    - family: Source Serif 4
+      source: file
+      files:
+        - path: www/fonts/SourceSerif4Subhead-Semibold.woff2   # the wordmark's typeface and optical size (D39)
+          weight: 600
+          style: normal
+  # Type (D39): headings in Source Serif 4 600; body, controls, tables, numbers and chart text in Inter. Scale
+  # ratio 1.25 from a 16 px body: 13 / 16 / 20 / 25 / 31 / 39 px = small, body, h4, h3, h2, h1. Weights: body 400,
+  # labels 500, headings 600. Line height 1.5 body, 1.2 headings; body lines at most 75 characters.
   base:
     family: Inter
     size: 1rem
     line-height: 1.5
     weight: 400
   headings:
-    family: Inter
+    family: Source Serif 4
     weight: 600
-    line-height: 1.25
-    color: navy
+    line-height: 1.2
+    color: ink
   link:
-    color: navy
+    color: ink
     decoration: underline
 
 defaults:
   bootstrap:
     defaults:
       spacer: 1rem                       # 8 px grid: spacings are multiples of 0.5rem
-      border-color: "#E0E0E0"
+      border-color: "#E5E5E5"
       border-radius: 0.375rem
-      card-border-color: "#E0E0E0"
+      card-border-color: "#E5E5E5"
       card-cap-bg: "#FFFFFF"
       card-bg: "#FFFFFF"
       accordion-bg: "#FFFFFF"
       accordion-button-active-bg: "#FFFFFF"
       accordion-button-active-color: "#1A1A1A"
-      navbar-light-color: "#1A1A1A"
-      navbar-light-hover-color: "#1A1A1A"
-      navbar-light-active-color: "#1A1A1A"
+      navbar-dark-color: "#B5B3AC"
+      navbar-dark-hover-color: "#F1EFE8"
+      navbar-dark-active-color: "#F1EFE8"
+      link-color: "#1A1A1A"
+      link-hover-color: "#000000"
+      form-check-input-checked-bg-color: "#121315"
+      form-check-input-checked-border-color: "#121315"
+      form-range-thumb-bg: "#121315"
+      component-active-bg: "#121315"
       card-cap-padding-y: 0.75rem
       card-spacer-y: 1rem
       card-spacer-x: 1rem
@@ -150,8 +181,15 @@ defaults:
       box-shadow-sm: none
       enable-shadows: false
       navbar-padding-y: 0.5rem
-      font-size-sm: 0.875rem
-      small-font-size: 0.85rem
+      font-size-sm: 0.8125rem            # 13 px: the scale's small step
+      small-font-size: 0.8125rem
+      h1-font-size: 2.4375rem            # 39 px
+      h2-font-size: 1.9375rem            # 31 px
+      h3-font-size: 1.5625rem            # 25 px
+      h4-font-size: 1.25rem              # 20 px
+      h5-font-size: 1.25rem              # 20 px (About's section headings, as h4)
+      h6-font-size: 1rem                 # 16 px
+      headings-margin-bottom: 0.5rem
       text-muted: "#595959"
       input-btn-padding-y: 0.5rem
       input-btn-padding-x: 1rem
@@ -159,103 +197,121 @@ defaults:
     theme:
       preset: bootstrap                  # plain Bootstrap: no web-font import (the Shiny preset loads Open Sans from Google)
       rules: |
-        :root { color-scheme: light; }   /* light only: the logo SVGs follow it (their dark variant is for dark tabs) */
         body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
         body { font-feature-settings: "tnum" 1, "lnum" 1; font-variant-numeric: tabular-nums lining-nums; }
         .js-plotly-plot text { font-variant-numeric: tabular-nums; }
-        .navbar-brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
-        .edition-code { font-size: 1.125rem; font-weight: 600; color: #1A1A1A; }
-        /* navbar: white, ink tab labels and icons; the active tab is marked by a navy underline, not a fill (D37) */
-        .navbar { background: #FFFFFF !important; border-bottom: 1px solid #E0E0E0; }
-        .navbar .nav-link { color: #1A1A1A !important; border-bottom: 3px solid transparent; }
-        .navbar .nav-link.active { color: #1A1A1A !important; font-weight: 600; border-bottom-color: #22405F; background: none; }
-        .navbar .nav-link:hover:not(.active) { border-bottom-color: #8A8A8A; }
-        /* focus: a 2 px navy outline, 2 px away from the control (3:1 against white, the page and the navy button) */
+        /* type (D39): headings and card titles in Source Serif 4, everything else in Inter; numbers tabular */
+        h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .card-header, .page-title, .run-name {
+          font-family: "Source Serif 4", Georgia, "Times New Roman", serif; font-weight: 600; line-height: 1.2; }
+        @media (max-width: 575.98px) { h1, .h1 { font-size: 1.9375rem; } h2, .h2, .page-title { font-size: 1.5625rem; } }
+        .card-header { font-size: 1.25rem; }
+        label, .control-label, .form-label, th, .accordion-button, .btn, .navbar .nav-link, .badge-beta,
+        .bslib-value-box .value-box-title, .used-up-key { font-weight: 500; }
+        .navbar-brand, .navbar-brand > span { display: flex; align-items: flex-end; gap: 0.5rem; }
+        .edition-code { font-family: "Source Serif 4", Georgia, serif; font-size: 1.5625rem; font-weight: 600;
+                        line-height: 1; color: #F1EFE8; margin-bottom: -2px; }   /* x-height and baseline of the wordmark */
+        .navbar-brand .badge-beta { margin-bottom: 1px; }
+        /* the frame (D38): the navbar in the logo's black with the dark logo, light tab labels and icons, a 2 px rule
+           in the logo's red under it; the active tab: a thin underline in the dark logo's red and full-white label */
+        .navbar { background: #121315 !important; border-bottom: 2px solid #AA3026; }
+        .navbar .nav-link { color: #B5B3AC !important; border-bottom: 2px solid transparent; }
+        .navbar .nav-link.active { color: #F1EFE8 !important; font-weight: 600; border-bottom-color: #CE584C; background: none; }
+        .navbar .nav-link:hover:not(.active) { color: #F1EFE8 !important; border-bottom-color: #6E6C67; }
+        .navbar .navbar-toggler { border-color: #B5B3AC; }
+        /* focus: a 2 px ink outline, 2 px away from the control (3:1 on white); light on the dark frame */
         a:focus-visible, .btn:focus-visible, .nav-link:focus-visible, .accordion-button:focus-visible,
         .form-check-input:focus-visible, [tabindex]:focus-visible, .irs:focus-within {
-          outline: 2px solid #22405F !important; outline-offset: 2px; box-shadow: none !important; }
-        .form-control:focus, .form-select:focus { border-color: #22405F; box-shadow: 0 0 0 1px #22405F; }
+          outline: 2px solid #1A1A1A !important; outline-offset: 2px; box-shadow: none !important; }
+        .navbar a:focus-visible, .navbar .nav-link:focus-visible, .navbar .navbar-toggler:focus-visible,
+        .app-footer a:focus-visible { outline-color: #F1EFE8 !important; box-shadow: none !important; }
+        .form-control:focus, .form-select:focus { border-color: #1A1A1A; box-shadow: 0 0 0 1px #1A1A1A; }
+        .form-check-input:focus { box-shadow: none; border-color: #1A1A1A; }
         .accordion-button:focus { box-shadow: none; }
-        .accordion-button:not(.collapsed) { box-shadow: inset 0 -1px 0 #E0E0E0; }
+        .accordion-button:not(.collapsed) { box-shadow: inset 0 -1px 0 #E5E5E5; }
+        /* links: ink, underlined (no colour means "link"; the underline does) */
+        a { color: #1A1A1A; text-decoration: underline; text-underline-offset: 0.15em; }
+        a:hover { color: #000000; text-decoration-thickness: 2px; }
+        .navbar a, .nav-link, .btn, .accordion-button { text-decoration: none; }
         /* neutral buttons: white, ink text, thin grey border, light grey hover */
         .btn-scenario, .btn-outline-secondary, .btn-default, .btn-outline-dark {
           background: #FFFFFF; color: #1A1A1A; border: 1px solid #8A8A8A; font-weight: 500; }
         .btn-scenario:hover, .btn-outline-secondary:hover, .btn-default:hover, .btn-outline-dark:hover,
         .btn-scenario:active, .btn-outline-secondary:active, .btn-default:active, .btn-outline-dark:active {
-          background: #EFEFEF !important; color: #1A1A1A !important; border-color: #8A8A8A !important; }
-        /* the main action: navy, white text */
-        .btn-primary { background: #22405F; border-color: #22405F; color: #FFFFFF; }
+          background: #F4F4F4 !important; color: #1A1A1A !important; border-color: #8A8A8A !important; }
+        /* the main action: the logo's black, white text; hover slightly lighter */
+        .btn-primary { background: #121315; border-color: #121315; color: #FFFFFF; }
         .btn-primary:hover, .btn-primary:active, .btn-primary:focus-visible {
-          background: #1B334C !important; border-color: #1B334C !important; color: #FFFFFF !important; }
-        /* lever cards tinted by strategy (published strategy colours at 10 % on white, 4 px left border) */
+          background: #333333 !important; border-color: #333333 !important; color: #FFFFFF !important; }
+        /* lever cards tinted by strategy (published strategy colours at about 10 % on white, 4 px left border) */
         .strategy-group { margin-bottom: 1rem; }
-        .strategy-label { font-size: 0.85rem; font-weight: 600; color: #1A1A1A; text-transform: uppercase;
+        .strategy-label { font-size: 0.8125rem; font-weight: 600; color: #1A1A1A; text-transform: uppercase;
                           letter-spacing: 0.04em; margin: 0.75rem 0 0.375rem; }
         .strategy-group .card-header { background: transparent; }
         .strategy-group .table { --bs-table-bg: transparent; }
         /* form controls: a 3:1 border (the Bootstrap default #E0E0E0 is 1.3:1) */
         .form-check-input, .form-control, .form-select { border-color: #8A8A8A; }
-        .text-danger, .invalid-feedback { color: #B02A37 !important; }
+        .text-danger, .invalid-feedback { color: #AA3026 !important; }
+        .form-control.is-invalid, .was-validated .form-control:invalid { border-color: #AA3026; }
+        .alert-danger { color: #1A1A1A; background: #FFFFFF; border: 1px solid #AA3026; border-left-width: 4px; }
         .strategy-avoid .card { background: #F9EFEA; border-left: 4px solid #C16131; }
         .strategy-switch .card { background: #F4EFF2; border-left: 4px solid #8E5B7E; }
         .strategy-improve .card { background: #F2F5F8; border-left: 4px solid #8197BC; }
-        .strategy-tag { font-size: 0.75rem; font-weight: 600; color: #1A1A1A; margin-left: 0.5rem;
+        .strategy-tag { font-size: 0.8125rem; font-weight: 500; color: #1A1A1A; margin-left: 0.5rem;
                         text-transform: uppercase; letter-spacing: 0.04em; }
         .references p { margin-bottom: 0.25rem; }
-        .start-title { font-size: 1.5rem; font-weight: 600; line-height: 1.3; max-width: 60ch; }
-        .badge-beta { font-size: 0.75rem; font-weight: 600; color: #595959; border: 1px solid #E0E0E0;
+        .start-title { max-width: 50rem; }
+        .badge-beta { font-size: 0.8125rem; color: #F1EFE8; border: 1px solid #6E6C67;
                       border-radius: 0.25rem; padding: 0 0.375rem; }
-        .navbar-brand img.logo-wide { height: 60px; width: auto; margin: -12px -4px -12px -12px; }   /* the artwork has a margin of about a fifth */
-        .navbar-brand img.logo-square { height: 32px; width: 32px; }
+        .navbar-brand img.logo-wide { height: 44px; width: auto; margin: -6px -2px -6px 0; }   /* the artwork's clear space is built in; 149 px wide (minimum 120) */
         .about-logo { height: 120px; width: auto; max-width: 100%; margin: 1.5rem 0 1rem; }
         .tab-content a, .tab-content td, .tab-content th, .tab-content p, .tab-content li { overflow-wrap: anywhere; }
         @media (max-width: 420px) { .tab-content .table td, .tab-content .table th { white-space: normal; } }
         .card { box-shadow: none !important; border: 1px solid $card-border-color; margin-bottom: 1.5rem; }
         .bslib-card { --bslib-card-box-shadow: none; }
-        .card-header { font-weight: 600; background: #FFFFFF; }
+        .card-header { background: #FFFFFF; }
         .text-muted, .help-text, .form-text { color: #595959 !important; }
-        .help-text, .form-text, .small, small { font-size: 0.85rem; }
-        .text-block { max-width: 70ch; }
-        .text-block p, .text-block li, .container p, .verdict { max-width: 70ch; }
-        .bslib-value-box .value-box-value { font-size: 2rem; font-weight: 600; line-height: 1.2; }
-        .bslib-value-box .value-box-title { font-size: 0.85rem; color: #595959; text-transform: none; }
-        .bslib-value-box { background: #FFFFFF !important; color: #1A1A1A !important; border: 1px solid #E0E0E0;
-                           border-left: 4px solid #22405F !important; box-shadow: none !important; }
-        .used-up { font-size: 1.5rem; font-weight: 600; line-height: 1.25; }
-        .used-up-key { font-size: 0.85rem; font-weight: 500; color: #595959; display: inline-block; min-width: 2.8rem; }
-        .ref-item { border-top: 1px solid #dee2e6; padding: 0.5rem 0; }
+        .help-text, .form-text, .small, small { font-size: 0.8125rem; }
+        /* body lines at most 75 characters: 30em keeps every measured line at 75 characters or fewer (measured on every page, D39) */
+        .text-block, .tab-pane p, .tab-pane li, .tab-pane dd, .tab-pane dt, .verdict, .glossary-def { max-width: 30em; }
+        .bslib-value-box .value-box-value { font-size: 1.9375rem; font-weight: 600; line-height: 1.2; }
+        .bslib-value-box .value-box-title { font-size: 0.8125rem; color: #595959; text-transform: none; }
+        .bslib-value-box { background: #FFFFFF !important; color: #1A1A1A !important; border: 1px solid #E5E5E5;
+                           border-left: 2px solid #1A1A1A !important; box-shadow: none !important; }
+        .used-up { font-size: 1.5625rem; font-weight: 600; line-height: 1.2; }
+        .used-up-key { font-size: 0.8125rem; color: #595959; display: inline-block; min-width: 2.8rem; }
+        .ref-item { border-top: 1px solid #E5E5E5; padding: 0.5rem 0; }
         #shiny-disconnected-overlay { display: none !important; }
-        #pause-overlay { position: fixed; inset: 0; z-index: 3000; background: rgba(245,243,238,0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; cursor: pointer; }
-        #pause-overlay .pause-card { background: #FFFFFF; color: #1A1A1A; border: 1px solid #E0E0E0; border-radius: 0.6rem; padding: 1rem 1.5rem; font-size: 1.05rem; font-weight: 600; box-shadow: 0 6px 24px rgba(0,0,0,0.12); }
-        #pause-overlay .pause-note { color: #595959; font-size: 0.9rem; margin: 0; max-width: 90vw; text-align: center; }
+        #pause-overlay { position: fixed; inset: 0; z-index: 3000; background: rgba(255,255,255,0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; cursor: pointer; }
+        #pause-overlay .pause-card { background: #FFFFFF; color: #1A1A1A; border: 1px solid #8A8A8A; border-radius: 0.6rem; padding: 1rem 1.5rem; font-size: 1.25rem; font-weight: 600; font-family: "Source Serif 4", Georgia, serif; box-shadow: 0 6px 24px rgba(0,0,0,0.12); }
+        #pause-overlay .pause-note { color: #595959; font-size: 0.8125rem; margin: 0; max-width: 90vw; text-align: center; }
         #toasts { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); z-index: 2000; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; pointer-events: none; max-width: 92vw; }
-        .m-toast { background: #1A1A1A; color: #FFFFFF; padding: 0.55rem 1rem; border-radius: 0.5rem; font-size: 0.9rem; box-shadow: 0 4px 14px rgba(0,0,0,0.18); opacity: 1; transition: opacity 0.5s ease; }
+        .m-toast { background: #121315; color: #FFFFFF; padding: 0.55rem 1rem; border-radius: 0.5rem; font-size: 0.8125rem; font-weight: 500; box-shadow: 0 4px 14px rgba(0,0,0,0.18); opacity: 1; transition: opacity 0.5s ease; }
         .m-toast.fade-out { opacity: 0; }
-        .run-bar { position: sticky; top: 0; z-index: 1020; background: #F5F3EE; border-bottom: 1px solid #E0E0E0;
+        .run-bar { position: sticky; top: 0; z-index: 1020; background: #FFFFFF; border-bottom: 1px solid #E5E5E5;
                     padding: 0.5rem 0; }
-        .run-summary { font-size: 0.95rem; }
+        .run-summary { font-size: 1rem; }
         .btn-run { font-weight: 600; padding-left: 1rem; padding-right: 1.1rem; }
         .icon-play { margin-right: 0.4rem; vertical-align: -0.05em; }
-        .verdict { font-size: 1.125rem; line-height: 1.5; }
-        .run-name { font-size: 1.25rem; font-weight: 600; }
+        .verdict { font-size: 1.25rem; line-height: 1.5; }
+        @media (max-width: 575.98px) { .verdict { font-size: 1rem; } }
+        .run-name { font-size: 1.5625rem; }
         .run-info { font-size: 1rem; color: #595959; cursor: help; }
         .tooltip-inner { max-width: 420px; text-align: left; }
         .run-settings td { padding: 0.1rem 0.25rem; vertical-align: top; color: inherit; }
         .flag { margin-bottom: 0.5rem; }
         .lever-levels td { padding-top: 0.25rem; padding-bottom: 0.25rem; }
         .alert { box-shadow: none; }
-        .verdict-card { background: #FFFFFF; border: 1px solid #E0E0E0; border-left: 4px solid #22405F;
+        .verdict-card { background: #FFFFFF; border: 1px solid #E5E5E5; border-left: 2px solid #1A1A1A;
                         border-radius: 0.375rem; padding: 0.75rem 1rem; margin-bottom: 1rem; }
-        .navbar .nav-link .tab-icon { margin-right: 0.35rem; vertical-align: -0.15em; opacity: 0.85; }
-        .navbar .nav-link.active .tab-icon { opacity: 1; }
+        .navbar .nav-link .tab-icon { margin-right: 0.35rem; vertical-align: -0.15em; }
         [data-shiny-busy-spinners] .chart-output.recalculating { --shiny-spinner-size: 24px;
-                                                                 --shiny-spinner-color: #22405F;
+                                                                 --shiny-spinner-color: #1A1A1A;
                                                                  --shiny-spinner-delay: 0.2s; }
         [data-shiny-busy-spinners] .chart-output.recalculating:after { display: block !important; }
-        .app-footer { border-top: 1px solid #E0E0E0; margin-top: 2.5rem; padding: 0.75rem 1rem; font-size: 0.85rem;
-                      color: #595959; text-align: center; }
-        .app-footer a { color: #22405F; }
-        #app-loading { position: fixed; inset: 0; z-index: 2000; background: #F5F3EE; display: flex;
+        .app-footer { background: #121315; margin: 2.5rem calc(-1 * var(--bs-gutter-x, 1.5rem) / 2) 0; padding: 0.75rem 1rem; font-size: 0.8125rem;
+                      color: #B5B3AC; text-align: center; }
+        .app-footer a { color: #F1EFE8; }
+        #app-loading { position: fixed; inset: 0; z-index: 2000; background: #FFFFFF; display: flex;
                        flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
                        transition: opacity 0.35s ease; }
         #app-loading.loaded { opacity: 0; pointer-events: none; }

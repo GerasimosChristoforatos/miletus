@@ -2,6 +2,14 @@
 
 A release that changes any published or computed result is marked **Results change**. Such a release always raises the version, and the version is stated in every run record.
 
+## 1.3.0 (2026-12-11)
+
+1.3.0: New logo, black/white/red colour system and typography; no change to results or texts.
+
+- **Logo:** the new Miletus logo (light version on light backgrounds, dark version on the navbar); new favicon and touch icon.
+- **Colours:** white pages, the navbar and footer in the logo's black, red for the limit only (the logo, the budget lines, the navbar rule and the active tab); no blue. The chart colours are unchanged (decision D38).
+- **Type:** headings in Source Serif 4, the logo's typeface; body and charts in Inter; one type scale on every page (decision D39).
+
 ## 1.2.0 (2026-12-11)
 
 1.2.0: New logos, colour system and shorter interface text; no change to results.

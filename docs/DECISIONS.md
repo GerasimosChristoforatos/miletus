@@ -361,3 +361,45 @@ That is 1 371 runs. The 1 341 multi-lever runs also have their exact Shapley spl
 - **Controls and focus.** Radio buttons, checkboxes and inputs get a `#8A8A8A` border. Bootstrap's `#E0E0E0` is 1.3:1 and failed 1.4.11 before this change. Focus is a 2 px navy outline, 2 px away from the control, so it stays visible next to the navy Run button.
 
 **Check.** `scripts/check_contrast.py` computes the WCAG 2.2 ratio of every text/background pair (4.5:1) and every component/background pair (3:1) the interface uses. Translucent colours are composited over their backdrop. The script exits 1 on any failure, and `tests/test_brand.py` runs it. It found two failures, both fixed: error text on the page (4.1:1, now 5.9:1) and the control borders (1.3:1, now ≥ 3.0:1).
+
+## D38. Black, white and red interface (1.3.0)
+
+**Scope.** Interface colours only; replaces the colour rules of D37 (navy, warm off-white page). The data colours (app/palette.toml, the published figures), every chart, every number and every text are unchanged.
+
+**Rules.**
+- **Page and cards.** Pure white `#FFFFFF`; no tinted page background. Pale neutral greys only for card borders and dividers (`#E5E5E5`) and hover (`#F4F4F4`).
+- **Frame.** The navbar and the footer are the logo's black `#121315`, with the dark version of the logo, off-white `#F1EFE8` for the active tab and footer links, and grey `#B5B3AC` for the other tab labels, their icons and the footer text. A 2 px rule in the logo's red `#AA3026` runs under the navbar, the logo's baseline motif.
+- **Ink.** Text `#1A1A1A`, secondary text `#595959`. Links are ink and underlined: the underline, not a colour, marks a link. Focus rings are 2 px ink, 2 px from the control; on the dark frame they are off-white.
+- **Main action.** The Run button is the logo's black with white text and the play icon; its hover is `#333333`. The Published Scenario buttons and every other secondary button stay white with ink text and a `#8A8A8A` border (3:1, WCAG 1.4.11).
+- **Red means the limit.** The logo, the budget lines of the charts (unchanged), the navbar rule and the active-tab underline. On the dark frame the underline uses the dark logo's red `#CE584C` (4.5:1 there; the logo red is 2.8:1 on the frame), and the active tab is also marked by its semibold off-white label, so colour is not the only cue. The only red text is error text, in the logo red (6.7:1 on white). Error boxes are white with ink text and a red border. No red buttons.
+- **No blue.** The navy accent of D37 is removed everywhere: headings, links, the active tab, focus rings, checked radio buttons and sliders (now black), the spinner and the accent stripes. A script check of the computed colours of every page found blue only in the Improve strategy colour of the lever cards, which is a data colour with its meaning.
+- **Lever cards.** Unchanged strategy tints (Avoid, Switch, Improve, about 10 % on white, 4 px left border, group names). On the pure white page they read as before; Improve's border is 3.0:1 on white and 2.7:1 on its tint, informational because the group name carries the meaning.
+- **Value boxes and verdict card.** White, a `#E5E5E5` border and a thin (2 px) ink accent line on the left; no colour fill.
+- **Colour scheme.** The forced `color-scheme: light` of D37 is removed: the page shows fixed-colour logo files (the dark version on the navbar, the light one on the About page and the loading screen), so a device in dark mode no longer changes them. The page stays light (Bootstrap's dark mode is not switched on). The SVG favicon still follows the browser's scheme, as the brand pack intends.
+
+**Check.** `scripts/check_contrast.py` now covers 57 pairs, the navbar's text, icons, underline and focus ring on the dark frame included; 0 required pairs fail.
+
+## D39. Typography (1.3.0)
+
+**Scope.** Fonts, sizes, weights and line lengths only; no text, number or chart data changes.
+
+**Typefaces.**
+- **Headings: Source Serif 4.** Headings are page titles, section headings, card titles and the run name. The Miletus wordmark is set in Source Serif 4: weight about 600, optical size 20 (brand pack README and its `scripts/build_m.py`). The face is open-licensed (SIL OFL 1.1, Adobe, Reserved Font Name "Source"), so the headings use the logo's own face rather than a look-alike. One file is self-hosted: the Subhead optical size, Semibold, TrueType-flavoured WOFF2, 87.7 kB. Adobe made the Subhead size for text of about 20–40 px, which is the range of the headings and the size the wordmark was drawn at. The file comes unchanged from Adobe's npm package `source-serif` 4.5.1 (release 4.005), with its licence (`app/www/fonts/README.md`). The variable font (429 kB) was not used: one weight and one optical size are all the headings need.
+- **Body, controls, tables, numbers, chart text: Inter 4.1**, as before. Numbers use tabular figures. Inter Medium (500, 114 kB, from the same official release) is added for labels; before, weight 500 fell back to 400.
+- **"NZ" edition mark** in the navbar: Source Serif 4 at 25 px, on the wordmark's baseline.
+- **Value-box labels stay in Inter.** At 13 px they are labels, not headings, and a 13 px semibold serif reads less clearly than Inter Medium.
+
+**Scale.** The ratio is 1.25 from a 16 px body: 13 / 16 / 20 / 25 / 31 / 39 px for small text, body, h4, h3, h2 and h1.
+- h5 (About's section headings) is 20 px, like h4, and h6 is 16 px.
+- Page titles are h2. Glossary and Compare move from h3 to h2, so every page title is the same size.
+- The run name is 25 px. Card titles and value-box numbers are 20 and 31 px.
+- On phones, h1 and h2 step down one size (to 31 and 25 px), and the verdict sentence goes from 20 to 16 px.
+- Every font size in the style rules is a step of the scale; `tests/test_brand.py` checks this.
+
+**Weights and line height.** Body 400, labels 500 (form labels, buttons, tab labels, table headers, value-box labels), headings 600. Line height is 1.5 for body text and 1.2 for headings.
+
+**Line length.** Body text is at most 30em wide. This was measured in Chromium at 1400 px on every page: the longest rendered line of any paragraph, list item or glossary entry is 74 characters (About), and the longest on the other pages is 65. The earlier `70ch` allowed 93–114 characters, because `ch` is the width of Inter's tabular "0", which is wider than an average letter.
+
+**Charts.** Plotly text is Inter: titles 16 px, and ticks, legend, annotations, hover labels and the band subtitle 13 px. Before, the band subtitle was about 11 px and the annotations 11 px.
+
+**Loading.** The fonts are served by the app and use the browser's default `font-display`. The loading screen now also waits for `document.fonts.ready` (at most 3 s), so the page is never shown in a fallback font. Locally the five files arrive about 0.6 s after the request.
