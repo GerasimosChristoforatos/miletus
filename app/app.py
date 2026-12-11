@@ -274,6 +274,16 @@ def lever_row(L):
         class_='mb-2')
 
 
+STRATEGY_CLASS = {'S1': 'avoid', 'S2': 'switch', 'S3': 'improve'}
+
+
+def lever_groups():
+    """The lever cards in their strategy groups: tinted by the published strategy colour, each group named (D37)."""
+    return [ui.div(ui.div(STRATEGY_LABEL[S], class_='strategy-label', role='heading', **{'aria-level': '3'}),
+                   *[lever_row(L) for L in LV.STRATEGIES[S]], class_=f'strategy-group strategy-{STRATEGY_CLASS[S]}')
+            for S in ('S1', 'S2', 'S3')]
+
+
 def mult_grid():
     rows = [ui.tags.tr(ui.tags.th(''), *[ui.tags.th(s) for s in STAGES])]
     for t in TYPOLOGIES:
@@ -305,11 +315,11 @@ run_bar = ui.div(                       # the Model page only (sticky there)
            class_='d-flex align-items-center flex-wrap gap-1'),
     class_='run-bar')
 
-# Tab icons: inline SVGs, no icon library. One style: 2 px navy strokes with round caps and joins, and one light-blue
-# accent each. Colours from app/_brand.yml: navy = accent, light blue = one-at-a-time-low-end (palette.toml).
+# Tab icons: inline SVGs, no icon library. One style: 2 px ink strokes with round caps and joins, and one muted-grey
+# fill each (app/_brand.yml ink and muted). No data colour: the active tab is marked by its navy underline (D37).
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '_brand.yml'), encoding='utf-8') as _f:
     _PAL = YAML(typ='safe').load(_f)['color']['palette']
-ICON_NAVY, ICON_BLUE = _PAL['accent'], _PAL['one-at-a-time-low-end']
+ICON_INK, ICON_FILL = _PAL['ink'], _PAL['muted']
 _ICON_PATHS = {
     'Getting Started': '<path d="M4.5 4v12l8.5-6z"/><circle cx="16.5" cy="10" r="1.9" fill="{b}" stroke="none"/>',
     'Model': '<path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z"/><path d="M3.5 6.25L10 10l6.5-3.75M10 10v7.5"/>'
@@ -328,9 +338,9 @@ _ICON_PATHS = {
 
 def panel(title, *content):
     """A page of the navbar: its tab shows the title after its icon; the tab's value is the title."""
-    svg = (f'<svg class="tab-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="{ICON_NAVY}" '
+    svg = (f'<svg class="tab-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="{ICON_INK}" '
            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
-           + _ICON_PATHS[title].replace('{b}', ICON_BLUE) + '</svg>')
+           + _ICON_PATHS[title].replace('{b}', ICON_FILL) + '</svg>')
     return ui.nav_panel(title, *content, icon=ui.HTML(svg))
 
 
@@ -351,7 +361,7 @@ page_model = panel(
     ui.div(
         preset_bar(),
         ui.accordion(
-            ui.accordion_panel('Levers', all_levers_bar(), help_(T.LEVERS_HELP), *[lever_row(L) for L in LEVERS]),
+            ui.accordion_panel('Levers', all_levers_bar(), help_(T.LEVERS_HELP), *lever_groups()),
             ui.accordion_panel(
                 'Overbuild Absorption',
                 ui.input_radio_buttons('absorb_choice', 'The 2026 overbuild surplus is taken up',
