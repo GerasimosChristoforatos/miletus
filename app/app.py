@@ -661,8 +661,7 @@ Shiny.addCustomMessageHandler('set_url', function(s) {
 
 app_ui = ui.page_navbar(
     page_start, page_model, page_results, page_compare, page_glossary, page_about,
-    id='nav', title=ui.tags.span(ui.img(src=asset(LOGO), alt='Miletus', class_='logo-wide d-none d-sm-inline'),
-                                 ui.img(src=asset(FAVICON), alt='Miletus', class_='logo-square d-inline d-sm-none'),
+    id='nav', title=ui.tags.span(ui.img(src=asset(LOGO), alt='Miletus', class_='logo-wide'),
                                  ui.span(T.edition()[0], class_='edition-code'),
                                  ui.span('beta', class_='badge-beta')), selected='Getting Started',
     window_title=f'{T.edition_title()} (beta)', theme=THEME,
