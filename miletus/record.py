@@ -83,7 +83,8 @@ def run_record(r: RunResult, user_budget_file: dict | None = None) -> dict:
         rec['user_budget'] = _plain(dict(
             source='total, spread evenly' if r.config.user_budget_total_kt is not None else 'by year (file)',
             kt_by_year={int(y): float(v) for y, v in W.user_budget_annual(r.config).items()},
-            B_user_kt_2026_2050=W.view(r, 2050)['B_kt']['user'], LoE_user_2026_2050=W.view(r, 2050)['LoE']['user'],
+            reporting_window=f'2026-{W.view(r)["end"]}', B_user_kt=W.view(r)['B_kt']['user'],
+            LoE_user=W.view(r)['LoE']['user'],
             file=user_budget_file if r.config.user_budget_kt is not None else None))
     return rec
 
@@ -97,23 +98,51 @@ def _run_record(r: RunResult) -> dict:
         data=dict(pack=_paths.PACK, frozen=DATA_FROZEN,
                   sha256=data_sha256()),
         flags=r.flags,
-        headline=dict(carbon_kt=r.metrics['carbon_kt'], LoE_AR=r.metrics['LoE_AR'], LoE_AtP=r.metrics['LoE_AtP'],
-                      budget_view=r.budget),
+        headline=_headline(r),
     ))
+
+
+def _headline(r: RunResult) -> dict:
+    """The run's headline over its reporting window (window.view: for 2050 the published metrics, unchanged)."""
+    from miletus import window as W
+    v = W.view(r)
+    return dict(reporting_window=f'2026-{v["end"]}', carbon_kt=v['carbon_kt'], LoE_AR=v['LoE']['AR'],
+                LoE_AtP=v['LoE']['AtP'], budget_view=r.budget)
 
 
 def run_record_json(r: RunResult, user_budget_file: dict | None = None) -> str:
     return json.dumps(run_record(r, user_budget_file), indent=2, ensure_ascii=False)
 
 
-def results_csv(r: RunResult) -> str:
-    """Every metrics field (one row, the paper's runs.csv columns)."""
-    return pd.DataFrame([r.metrics]).to_csv(index=False)
+def _end(r, end):
+    return end or getattr(r.config, 'window_end', 2050)
 
 
-def annual_csv(r: RunResult) -> str:
-    return r.annual.to_csv(index=False)
+def csv_header(r: RunResult, end: int | None = None, what: str = 'results') -> str:
+    """The first line of every CSV download: the release, the run and its reporting window (D41)."""
+    from miletus import window as W
+    end = _end(r, end)
+    line = (f'# Miletus NZ {miletus.__version__}, {what} of run {r.run_label}: reporting window 2026-{end}; '
+            f'every value covers these years only.')
+    if end != 2050:
+        line += (' Reported for 2026-2050 only, so left out: ' + ', '.join(W.WHOLE_PERIOD_ONLY) + '.')
+    return line + '\n'
 
 
-def bands_csv(r: RunResult) -> str:
-    return r.bands_annual.to_csv(index=False)
+def results_csv(r: RunResult, end: int | None = None) -> str:
+    """Every result over the reporting window (one row; window.results: for 2050 every metrics field, the paper's
+    runs.csv columns), after the header line."""
+    from miletus import window as W
+    return csv_header(r, end) + pd.DataFrame([W.results(r, _end(r, end))]).to_csv(index=False)
+
+
+def annual_csv(r: RunResult, end: int | None = None) -> str:
+    """The run's annual table, the window's years only."""
+    from miletus import window as W
+    return csv_header(r, end, 'annual results') + W.in_window(r.annual, _end(r, end)).to_csv(index=False)
+
+
+def bands_csv(r: RunResult, end: int | None = None) -> str:
+    """The demand bands by year, the window's years only."""
+    from miletus import window as W
+    return csv_header(r, end, 'demand bands by year') + W.in_window(r.bands_annual, _end(r, end)).to_csv(index=False)

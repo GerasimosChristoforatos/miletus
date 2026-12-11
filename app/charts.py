@@ -70,12 +70,27 @@ def _layout(fig, title, ytitle, height=380):
     return fig
 
 
+def year_axis(fig):
+    """An axis of years: whole years only (a short reporting window would otherwise get ticks such as 2026.5)."""
+    fig.update_xaxes(tickformat='d', dtick=1 if _n_years(fig) <= 12 else None)
+    return fig
+
+
+def _n_years(fig):
+    xs = {float(x) for tr in fig.data if getattr(tr, 'x', None) is not None for x in tr.x
+          if isinstance(x, (int, float)) or hasattr(x, '__float__')}
+    return len(xs)
+
+
 def annual_carbon(r, budget=None, ref=None, band=None, band_label=None):
-    """Annual embodied carbon 2026-2050 against the AR or AtP budget (`budget`, default the run's view); the Reference
-    as a grey line when the run is not the Reference (`ref`: the Reference result); the Monte Carlo band `band`
-    (annual percentiles, any source) when given."""
+    """Annual embodied carbon over the run's reporting window 2026-end (no year after it) against the AR or AtP budget
+    (`budget`, default the run's view); the Reference as a grey line when the run is not the Reference (`ref`: the
+    Reference result); the Monte Carlo band `band` (annual percentiles, any source) when given."""
     budget = budget or r.budget
-    a = r.annual
+    end = W.view(r)['end']
+    a = W.in_window(r.annual, end)
+    if band is not None:
+        band = W.in_window(band, end)
     pb = palette()['boundaries']
     col = run_colour(r.run_label)
     fig = go.Figure()
@@ -88,7 +103,8 @@ def annual_carbon(r, budget=None, ref=None, band=None, band_label=None):
                                      fill='tonexty', fillcolor=_rgba(tint, op), name=name,
                                      hovertemplate='%{y:,.0f}'))
     if ref is not None and r.run_label != 'REF':
-        fig.add_trace(go.Scatter(x=ref.annual['year'], y=ref.annual['carbon_kt'], mode='lines', name='Reference',
+        ra = W.in_window(ref.annual, end)
+        fig.add_trace(go.Scatter(x=ra['year'], y=ra['carbon_kt'], mode='lines', name='Reference',
                                  line=dict(color='#A6A6A6', width=2, dash='dash'), hovertemplate='%{y:,.0f} kt'))
     fig.add_trace(go.Scatter(x=a['year'], y=a['carbon_kt'], mode='lines+markers', name='This run',
                              line=dict(color=col, width=3), marker=dict(size=6, color=col, line=dict(color=INK, width=1)),
@@ -96,6 +112,7 @@ def annual_carbon(r, budget=None, ref=None, band=None, band_label=None):
     if budget == 'user':
         ub = W.user_budget_annual(r.config)
         if ub is not None:
+            ub = ub[ub.index <= end]
             spread = r.config.user_budget_total_kt is not None
             fig.add_trace(go.Scatter(x=list(ub.index), y=ub.values, mode='lines',
                                      name='Your budget' + (' (spread evenly)' if spread else ''),
@@ -107,15 +124,10 @@ def annual_carbon(r, budget=None, ref=None, band=None, band_label=None):
         fig.add_trace(go.Scatter(x=a['year'], y=a[key], mode='lines', name=name,
                                  line=dict(color=pb['acquired_rights' if budget == 'AR' else 'ability_to_pay'],
                                            width=2.5, dash=dash), hovertemplate='%{y:,.0f} kt'))
-    end = W.view(r)['end']
-    if end < int(a['year'].max()):                 # the reporting window: the years after it are shaded
-        fig.add_vrect(x0=end + 0.5, x1=int(a['year'].max()) + 0.5, fillcolor=MUTED, opacity=0.12, line_width=0,
-                      annotation_text=f'after the reporting window (2026–{end})', annotation_position='top left',
-                      annotation_font_size=13)
-    title = 'Annual embodied carbon, 2026–2050'
+    title = f'Annual embodied carbon, 2026–{end}'
     if band_label:
         title += f'<br><span style="font-size:13px;font-weight:400">{band_label}</span>'   # 13 px: the scale's small step
-    return _layout(fig, title, 'kt CO2e per year', 420)
+    return year_axis(_layout(fig, title, 'kt CO2e per year', 420))
 
 
 def cumulative(r, band=None):
@@ -176,12 +188,13 @@ def bands_stacked(display_annual, what):
                              hovertemplate=f'{g["label"].iloc[0]}: ' + ('%{y:,.2f} Mm2' if what == 'floor'
                                                                       else '%{y:,.0f} kt') + '<extra></extra>'))
     fig.update_layout(barmode='relative', hovermode='closest', bargap=0.15)
-    return _layout(fig, ('New floor area' if what == 'floor' else 'Embodied carbon') + ' by demand band and year',
-                   'Mm2 per year' if what == 'floor' else 'kt CO2e per year', 430)
+    return year_axis(_layout(fig, ('New floor area' if what == 'floor' else 'Embodied carbon')
+                             + ' by demand band and year', 'Mm2 per year' if what == 'floor' else 'kt CO2e per year',
+                             430))
 
 
-def band_shares(display):
-    """Each display band's share of the floor area and of the carbon, 2026-2050 (two bars per band)."""
+def band_shares(display, years='2026–2050'):
+    """Each display band's share of the floor area and of the carbon over `years` (two bars per band)."""
     d = display.copy()
     fa, c = d['floor_area_Mm2'].sum(), d['carbon_kt'].sum()
     d['fa_share'], d['c_share'] = 100 * d['floor_area_Mm2'] / fa, 100 * d['carbon_kt'] / c
@@ -202,8 +215,8 @@ def band_shares(display):
     fig.add_trace(go.Bar(y=[None], x=[None], orientation='h', name='Carbon (solid)', hoverinfo='skip',
                          marker=dict(color=KEY_GREY, line=dict(color=INK, width=0.8))))
     fig.update_layout(barmode='group', hovermode='closest', yaxis=dict(autorange='reversed'))
-    fig = _layout(fig, 'Share of floor area and of carbon, 2026–2050', '', 60 + 46 * max(len(d), 2) + 90)
-    fig.update_xaxes(title='% of the 2026–2050 total', ticksuffix=' %')
+    fig = _layout(fig, f'Share of floor area and of carbon, {years}', '', 60 + 46 * max(len(d), 2) + 90)
+    fig.update_xaxes(title=f'% of the {years} total', ticksuffix=' %')
     return fig
 
 
@@ -216,7 +229,7 @@ def stacked_annual(df, colours, title):
         fig.add_trace(go.Bar(x=df['year'], y=df[c], name=c, marker_color=colours[c],
                              hovertemplate=f'{c}: ' + '%{y:,.0f} kt<extra></extra>'))
     fig.update_layout(barmode='relative', hovermode='closest', bargap=0.15)
-    return _layout(fig, title, 'kt CO2e per year', 400)
+    return year_axis(_layout(fig, title, 'kt CO2e per year', 400))
 
 
 def stage_colours():
@@ -231,13 +244,13 @@ def material_colours():
     return {label: p[key] for _, label, key in V.MATERIALS}
 
 
-def single_lever(df):
+def single_lever(df, years='2026–2050'):
     p = palette()['strategies']
     fig = go.Figure(go.Bar(y=[f'{r.lever} {r.name}' for r in df.itertuples()], x=df['reduction_carbon_kt'],
                            orientation='h', marker_color=[p[STRATEGY_OF[x]] for x in df['lever']],
                            hovertemplate='%{y}: %{x:,.0f} kt less<extra></extra>'))
     fig.update_layout(showlegend=False, hovermode='closest', yaxis=dict(autorange='reversed'))
-    fig = _layout(fig, 'Each lever alone: carbon saved, 2026–2050', '', 60 + 34 * max(len(df), 2))
+    fig = _layout(fig, f'Each lever alone: carbon saved, {years}', '', 60 + 34 * max(len(df), 2))
     fig.update_xaxes(title='kt CO2e saved')
     return fig
 
@@ -245,7 +258,7 @@ def single_lever(df):
 STRATEGY_LABEL = {'avoid': 'Avoid (L1–L5)', 'switch': 'Switch (L6–L8)', 'improve': 'Improve (L9, L10)'}
 
 
-def waterfall(df):
+def waterfall(df, years='2026–2050'):
     """Step by step in PAS 2080 order, vertical, as the published waterfall: no levers, each lever's step (short code
     on the axis, full name in the hover) coloured by its strategy, all levers. A step that raises carbon is grey."""
     p = palette()['strategies']
@@ -269,12 +282,12 @@ def waterfall(df):
         prev = now
     fig.update_layout(barmode='overlay', hovermode='closest', bargap=0.25,
                       xaxis=dict(categoryorder='array', categoryarray=codes))
-    fig = _layout(fig, 'Step by step (PAS 2080 order): carbon 2026–2050', 'kt CO2e', 420)
+    fig = _layout(fig, f'Step by step (PAS 2080 order): carbon {years}', 'kt CO2e', 420)
     fig.update_yaxes(rangemode='tozero')
     return fig
 
 
-def compare_waterfalls(names, wfs):
+def compare_waterfalls(names, wfs, years='2026–2050'):
     """Lever contributions per saved run as small multiples: one vertical waterfall per run (as waterfall: PAS 2080
     order, coloured by strategy, a step that raises carbon grey), side by side for two runs and two by two for three
     or four, on one shared y-axis scale. wfs: the run's contributions.waterfall table, or None for a run without
@@ -317,7 +330,7 @@ def compare_waterfalls(names, wfs):
             prev = now
         fig.update_xaxes(categoryorder='array', categoryarray=codes, row=r, col=c)
     fig.update_layout(barmode='overlay', hovermode='closest', bargap=0.25)
-    fig = _layout(fig, 'Lever contributions per run, step by step (PAS 2080 order): carbon 2026–2050', None,
+    fig = _layout(fig, f'Lever contributions per run, step by step (PAS 2080 order): carbon {years}', None,
                   380 if rows == 1 else 640)
     fig.update_layout(hovermode='closest', margin=dict(t=90))
     fig.update_yaxes(rangemode='tozero')
@@ -332,25 +345,21 @@ def compare_colours():
 
 
 def compare_annual(runs, end=2050):
-    """Annual carbon of saved runs on one chart, the years after the reporting window 2026-end shaded.
+    """Annual carbon of saved runs on one chart over the reporting window 2026-end (no year after it).
     runs: [(name, RunResult)]."""
     cols = compare_colours()
     fig = go.Figure()
     for i, (name, r) in enumerate(runs):
-        fig.add_trace(go.Scatter(x=r.annual['year'], y=r.annual['carbon_kt'], mode='lines+markers', name=name,
+        ra = W.in_window(r.annual, end)
+        fig.add_trace(go.Scatter(x=ra['year'], y=ra['carbon_kt'], mode='lines+markers', name=name,
                                  line=dict(color=cols[i % len(cols)], width=2.5), marker=dict(size=5),
                                  hovertemplate=f'{name}: ' + '%{y:,.0f} kt<extra></extra>'))
     if runs:
-        a = runs[0][1].annual
+        a = W.in_window(runs[0][1].annual, end)
         pb = palette()['boundaries']
         fig.add_trace(go.Scatter(x=a['year'], y=a['B_AR_kt'], mode='lines', name='Budget, acquired rights',
                                  line=dict(color=pb['acquired_rights'], width=2)))
-        top = int(a['year'].max())
-        if end < top:
-            fig.add_vrect(x0=end + 0.5, x1=top + 0.5, fillcolor=MUTED, opacity=0.12, line_width=0,
-                          annotation_text=f'after the window (2026–{end})', annotation_position='top left',
-                          annotation_font_size=13)
-    return _layout(fig, 'Annual embodied carbon of the saved runs', 'kt CO2e per year', 420)
+    return year_axis(_layout(fig, f'Annual embodied carbon of the saved runs, 2026–{end}', 'kt CO2e per year', 420))
 
 
 def _names(runs):
@@ -392,7 +401,7 @@ def compare_cumulative_bands(runs, end=2050):
     return fig
 
 
-def shapley(df):
+def shapley(df, years='2026–2050'):
     p = palette()['strategies']
     d = df[df['metric'] == 'carbon_kt']
     fig = go.Figure(go.Bar(y=[f'{r.player} {r.name}' for r in d.itertuples()], x=d['reduction'], orientation='h',
@@ -400,7 +409,7 @@ def shapley(df):
                            customdata=d['share_of_total'] * 100,
                            hovertemplate='%{y}: %{x:,.0f} kt (%{customdata:.1f} %)<extra></extra>'))
     fig.update_layout(showlegend=False, hovermode='closest', yaxis=dict(autorange='reversed'))
-    fig = _layout(fig, 'Exact Shapley split of the carbon saved, 2026–2050', '', 60 + 34 * max(len(d), 2))
+    fig = _layout(fig, f'Exact Shapley split of the carbon saved, {years}', '', 60 + 34 * max(len(d), 2))
     fig.update_xaxes(title='kt CO2e saved')
     return fig
 

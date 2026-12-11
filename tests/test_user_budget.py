@@ -86,7 +86,7 @@ def test_record_and_link():
     rec = json.loads(REC.run_record_json(r, BF.attachment(data, 'mine.csv')))
     f = rec['user_budget']['file']
     assert f['filename'] == 'mine.csv' and base64.b64decode(f['content_base64']) == data
-    assert rec['user_budget']['LoE_user_2026_2050'] == r.loe
+    assert rec['user_budget']['LoE_user'] == r.loe
     assert RunConfig(**rec['settings']) == cfg                                 # the run can be repeated
     assert share.decode(share.encode(cfg)) == cfg
     tot = RunConfig(budget='user', user_budget_total_kt=3000.5)
