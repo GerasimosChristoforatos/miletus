@@ -126,6 +126,9 @@ def test_no_chart_draws_or_names_a_year_after_the_window(key, end):
         xs, text = fig_years(fig)
         assert all(2026 <= x <= end for x in xs), (name, sorted(set(x for x in xs if x > end)))
         assert not later_years(text, end), (name, later_years(text, end))
+        rng = fig.layout.xaxis.range                         # a year axis stops half a year after the window
+        if xs and rng is not None:
+            assert rng[1] <= end + 0.5 and fig.layout.xaxis.autorange is False, (name, rng)
 
 
 @pytest.mark.parametrize('key', list(CONFIGS))

@@ -71,15 +71,19 @@ def _layout(fig, title, ytitle, height=380):
 
 
 def year_axis(fig):
-    """An axis of years: whole years only (a short reporting window would otherwise get ticks such as 2026.5)."""
-    fig.update_xaxes(tickformat='d', dtick=1 if _n_years(fig) <= 12 else None)
+    """An axis of years: whole years only (a short reporting window would otherwise get ticks such as 2026.5), from
+    half a year before the first year to half a year after the last (D41: the axis ends with the window; Plotly's own
+    padding would reach past it on a narrow screen)."""
+    xs = _years(fig)
+    fig.update_xaxes(tickformat='d', dtick=1 if len(xs) <= 12 else None)
+    if xs:
+        fig.update_xaxes(range=[min(xs) - 0.5, max(xs) + 0.5], autorange=False)
     return fig
 
 
-def _n_years(fig):
-    xs = {float(x) for tr in fig.data if getattr(tr, 'x', None) is not None for x in tr.x
-          if isinstance(x, (int, float)) or hasattr(x, '__float__')}
-    return len(xs)
+def _years(fig):
+    return {float(x) for tr in fig.data if getattr(tr, 'x', None) is not None for x in tr.x
+            if isinstance(x, (int, float)) or hasattr(x, '__float__')}
 
 
 def annual_carbon(r, budget=None, ref=None, band=None, band_label=None):
