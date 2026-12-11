@@ -2,6 +2,14 @@
 
 A release that changes any published or computed result is marked **Results change**. Such a release always raises the version, and the version is stated in every run record.
 
+## 1.2.0 (2026-12-11)
+
+1.2.0: New logos, colour system and shorter interface text; no change to results.
+
+- **Logos:** the new wide and square logos; the favicon and the touch icon are made from the square logo.
+- **Colours:** the interface uses the logo's navy for headings, links, the active tab and the Run button, neutral greys and a warm off-white for the rest; the lever groups are marked by their strategy colour and name. The chart colours are unchanged (decision D37).
+- **Text:** shorter notes and messages on every page, in the Glossary's terms; method explanations stay in About (docs/TEXT_CHANGES.md).
+
 ## 1.1.0 (2026-12-10)
 
 1.1.0: exact uncertainty bands for lever pairs, within-strategy combinations and halfway slider values; sole-author citation for Miletus.

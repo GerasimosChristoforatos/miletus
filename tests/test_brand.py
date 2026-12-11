@@ -45,7 +45,28 @@ def test_text_contrast_wcag_aa(brand):
 
 
 def test_one_accent(brand):
-    assert str(brand.color.primary).upper() == str(brand.color.palette['accent']).upper() == '#1F4E79'
+    # the logo's navy (D37): the Run button, links, headings, the active-tab underline
+    assert str(brand.color.primary).upper() == str(brand.color.palette['navy']).upper() == '#22405F'
+    assert str(brand.color.palette['accent']).upper() == '#22405F'
+
+
+def test_contrast_of_every_ui_pair():
+    import subprocess
+    import sys
+    out = subprocess.run([sys.executable, str(APP.parent / 'scripts' / 'check_contrast.py')], capture_output=True,
+                         text=True)
+    assert out.returncode == 0, out.stdout
+    assert ', 0 required failing' in out.stdout
+
+
+def test_ui_colours_are_not_data_colours(brand):
+    # one colour, one meaning (D37): no UI token equals a data colour of palette.toml
+    p = {k: str(v).upper() for k, v in brand.color.palette.items()}
+    pal = tomllib.loads((APP / 'palette.toml').read_text())
+    data = {v.upper() for d in pal.values() if isinstance(d, dict) for v in d.values()
+            if isinstance(v, str) and v.startswith('#')}
+    for k in ('page', 'navy', 'navy-dark', 'accent', 'control-border', 'hover-grey', 'error'):
+        assert p[k] not in data, k
 
 
 def test_self_hosted_font(brand):
