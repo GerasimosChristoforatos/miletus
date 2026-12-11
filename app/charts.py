@@ -250,7 +250,7 @@ def single_lever(df, years='2026–2050'):
                            orientation='h', marker_color=[p[STRATEGY_OF[x]] for x in df['lever']],
                            hovertemplate='%{y}: %{x:,.0f} kt less<extra></extra>'))
     fig.update_layout(showlegend=False, hovermode='closest', yaxis=dict(autorange='reversed'))
-    fig = _layout(fig, f'Each lever alone: carbon saved, {years}', '', 60 + 34 * max(len(df), 2))
+    fig = _layout(fig, f'Each lever alone: carbon saved, {years}', '', 150 + 34 * max(len(df), 2))   # title and axis title need about 150 px
     fig.update_xaxes(title='kt CO2e saved')
     return fig
 
@@ -409,7 +409,7 @@ def shapley(df, years='2026–2050'):
                            customdata=d['share_of_total'] * 100,
                            hovertemplate='%{y}: %{x:,.0f} kt (%{customdata:.1f} %)<extra></extra>'))
     fig.update_layout(showlegend=False, hovermode='closest', yaxis=dict(autorange='reversed'))
-    fig = _layout(fig, f'Exact Shapley split of the carbon saved, {years}', '', 60 + 34 * max(len(d), 2))
+    fig = _layout(fig, f'Exact Shapley split of the carbon saved, {years}', '', 150 + 34 * max(len(d), 2))
     fig.update_xaxes(title='kt CO2e saved')
     return fig
 
