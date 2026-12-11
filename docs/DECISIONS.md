@@ -403,3 +403,7 @@ That is 1 371 runs. The 1 341 multi-lever runs also have their exact Shapley spl
 **Charts.** Plotly text is Inter: titles 16 px, and ticks, legend, annotations, hover labels and the band subtitle 13 px. Before, the band subtitle was about 11 px and the annotations 11 px.
 
 **Loading.** The fonts are served by the app and use the browser's default `font-display`. The loading screen now also waits for `document.fonts.ready` (at most 3 s), so the page is never shown in a fallback font. Locally the five files arrive about 0.6 s after the request.
+
+## D40. What's new on the About page (1.3.1)
+
+About lists one sentence per version: 1.0.0 first release; 1.1.0 the exact bands for lever pairs, within-strategy combinations and halfway slider values; 1.2.0–1.3.1 appearance, logo and wording with no change to results. Only changes to results or methods get detail there; versions that change neither share one line. The full detail stays in CHANGELOG.md, linked from the page. `tests/test_version.py` checks that every CHANGELOG version is listed, once.

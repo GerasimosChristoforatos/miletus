@@ -515,7 +515,10 @@ page_about = panel(
         *[ui.p(ui.strong(h + '. '), t) for h, t in T.HOW_IT_WORKS],
         ui.p(ui.a(T.PAPER_LINK[0], href=T.PAPER_LINK[1], target='_blank', rel='noopener')),
         ui.h5('What’s new'),
-        ui.div(ui.markdown(T.changelog()), class_='changelog'),
+        ui.tags.ul(*[ui.tags.li(ui.strong(vs[0] if len(vs) == 1 else f'{vs[0]}–{vs[-1]}'), ': ', text)
+                     for vs, text in T.WHATS_NEW], class_='whats-new'),
+        ui.p('Full change log: ', ui.a('CHANGELOG.md in the repository', href=T.CHANGELOG_URL, target='_blank',
+                                       rel='noopener'), '.'),
         ui.h5('Feedback'),
         ui.p(ui.a(T.FEEDBACK[0], href=T.FEEDBACK[1], target='_blank', rel='noopener')),
         ui.h5('Privacy'),

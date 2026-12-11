@@ -250,11 +250,15 @@ PRIVACY = ('Miletus uses no cookies and collects no personal data. We count anon
            'or name is sent.')
 
 
-def changelog():
-    """CHANGELOG.md (repository root) as Markdown: the 'What's new' section of the About page."""
-    with open(os.path.join(REPO, 'CHANGELOG.md'), encoding='utf-8') as f:
-        text = f.read()
-    return text.split('\n', 1)[1].strip()          # without its title (the page has its own heading)
+CHANGELOG_URL = 'https://github.com/GerasimosChristoforatos/miletus/blob/main/CHANGELOG.md'
+# About, What's new: one sentence per version (versions that change nothing in the results share one line). Detail only
+# for changes to results or methods; the full detail stays in CHANGELOG.md. Every CHANGELOG version is listed here
+# (tests/test_version.py).
+WHATS_NEW = (
+    (('1.2.0', '1.3.0', '1.3.1'), 'Appearance, logo and wording; no change to results.'),
+    (('1.1.0',), 'Exact uncertainty bands for lever pairs, within-strategy combinations and halfway slider values.'),
+    (('1.0.0',), 'First release.'),
+)
 
 
 HOW_TO_CITE = (   # the same three items in README.md (How to cite) and docs/fallback/index.qmd (tests/test_app_text.py)
