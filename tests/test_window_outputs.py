@@ -76,6 +76,10 @@ def fig_years(fig):
     return xs, ' '.join(texts)
 
 
+# columns that hold the run's settings (e.g. ramp by2035): a setting, not a result for a year
+SETTING_COLUMNS = ('ramp', 'overbuild_absorption', 'adoption', 'levers', 'levers_on', 'run', 'run_label')
+
+
 @pytest.mark.parametrize('end', ENDS)
 @pytest.mark.parametrize('key', list(CONFIGS))
 def test_no_csv_holds_a_year_after_the_window(key, end):
@@ -85,6 +89,8 @@ def test_no_csv_holds_a_year_after_the_window(key, end):
         assert first.startswith('# Miletus NZ') and f'reporting window 2026-{end}' in first, name
         d = pd.read_csv(io.StringIO(text), comment='#')
         assert not later_years(' '.join(d.columns), end), (name, later_years(' '.join(d.columns), end))
+        cells = ' '.join(str(v) for c in d.columns if not pd.api.types.is_numeric_dtype(d[c]) and c not in SETTING_COLUMNS for v in d[c])
+        assert not later_years(cells, end), (name, later_years(cells, end))       # labels and text values too
         if 'year' in d.columns:
             assert d['year'].min() == 2026 and d['year'].max() == end, name
             assert len(d['year'].unique()) == end - 2025
@@ -160,3 +166,16 @@ def test_lever_contributions_over_the_window_add_up(end):
     assert sh[sh['metric'] == 'carbon_kt']['reduction'].sum() == pytest.approx(none - all_, rel=1e-12)
     # the 2050 window is the published path, unchanged
     assert C.waterfall(cfg, 2050).equals(C.waterfall(cfg))
+
+
+def test_band_booked_in_2050_is_zero_before_and_left_out_of_shorter_windows():
+    r = run(RunConfig())
+    late = r.bands_annual[r.bands_annual['band'].isin(W.BOOKED_IN_2050)]
+    assert (late.loc[late['year'] < 2050, ['floor_area_Mm2', 'carbon_kt']] == 0).all().all()
+    for end in (2030, 2035, 2040):
+        d = W.window_bands(r.bands_annual, end)
+        assert not d['band'].isin(W.BOOKED_IN_2050).any()
+        whole = W.in_window(r.bands_annual, end)
+        assert d['carbon_kt'].sum() == pytest.approx(whole['carbon_kt'].sum(), rel=1e-15)
+        assert f'Maintenance (B2, B4), 2026–{end}' in set(d['band'])
+    assert W.window_bands(r.bands_annual, 2050).equals(W.in_window(r.bands_annual, 2050))

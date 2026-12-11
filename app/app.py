@@ -1349,7 +1349,8 @@ def server(input, output, session):
         res = need()
         band, annual, src = band_of(res)
         a = W.in_window(annual, res['cfg'].window_end).copy()
-        a.insert(0, 'source', src)
+        # the annual percentiles of a window shorter than 2050 are the run's own precomputed ones (its source)
+        a.insert(0, 'source', res['r'].mc_band_source if src == 'precomputed_2050_only' else src)
         yield REC.csv_header(res['r'], what='annual uncertainty band') + a.to_csv(index=False)
 
     # ---- demand bands, stages, materials ----

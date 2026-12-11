@@ -145,4 +145,5 @@ def annual_csv(r: RunResult, end: int | None = None) -> str:
 def bands_csv(r: RunResult, end: int | None = None) -> str:
     """The demand bands by year, the window's years only."""
     from miletus import window as W
-    return csv_header(r, end, 'demand bands by year') + W.in_window(r.bands_annual, _end(r, end)).to_csv(index=False)
+    end = _end(r, end)
+    return csv_header(r, end, 'demand bands by year') + W.window_bands(r.bands_annual, end).to_csv(index=False)

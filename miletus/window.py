@@ -169,3 +169,24 @@ def window_text(text: str, end: int) -> str:
         return text
     return (text.replace('2026–2050', f'2026–{end}').replace('2027–2050', f'2027–{end}')
             .replace('2026-2050', f'2026-{end}').replace(' 2050', f' {end}'))
+
+
+# The demand band booked in 2050 only (core bands.py: rem[-1] = 1, "the 2050 booking of what is still unusable"):
+# zero in every earlier year, so a window shorter than 2050 leaves it out (D41).
+BOOKED_IN_2050 = ('Surplus kept vacant (2050)',)
+
+
+def window_bands(bands_annual, end: int):
+    """The demand bands by year for a window ending in end (D41): the window's years; for a window shorter than 2050
+    without the band booked in 2050 only (checked to be zero in the window) and with the maintenance label naming the
+    window ('Maintenance (B2, B4), 2026–2050' -> 2026–end; its yearly values are that year's maintenance)."""
+    import re
+    d = in_window(bands_annual, end)
+    if end == 2050:
+        return d
+    late = d['band'].isin(BOOKED_IN_2050)
+    if (d.loc[late, ['floor_area_Mm2', 'carbon_kt']].abs().to_numpy() > 0).any():
+        raise RuntimeError('window_bands: a band booked in 2050 has values before 2050')
+    d = d.loc[~late].copy()
+    d['band'] = d['band'].map(lambda b: re.sub(r', 2026[-–]2050$', f', 2026–{end}', b))
+    return d
