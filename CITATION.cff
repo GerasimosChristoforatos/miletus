@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use Miletus NZ, please cite it as below, and cite the model and paper it is based on."
 type: software
 title: "Miletus NZ"
-version: 1.2.0
+version: 1.3.0
 date-released: 2026-12-11
 license: MIT
 repository-code: "https://github.com/GerasimosChristoforatos/miletus"
