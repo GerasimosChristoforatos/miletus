@@ -41,6 +41,10 @@ def test_choice_labels_and_glossary_are_neutral():
     for d in (M.RAMP_CHOICES, M.REPLACEMENT_CHOICES):
         assert not any(_has_paper(v) for v in d.values())
     assert not any(_has_paper(term + text) for term, text in T.GLOSSARY)
+    assert [s for s, _ in T.GLOSSARY_SECTIONS] == ['Key terms', 'Policy Intervention Levers', 'Budgets and results',
+                                                'Uncertainty and methods']
+    import levers as LV
+    assert [t for t, _ in T.GLOSSARY_SECTIONS[1][1]] == [f'{k} {n}' for k, n in LV.LEVER_NAMES.items()]
 
 
 def test_provenance_kept_in_the_record():

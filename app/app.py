@@ -487,7 +487,10 @@ page_compare = panel(
 page_glossary = panel(
     'Glossary',
     ui.div(ui.h2('Glossary', class_='page-title mt-3'),
-           ui.tags.dl(*[x for term, text in T.GLOSSARY for x in (ui.tags.dt(term), ui.tags.dd(text, class_='mb-3'))]),
+           *[ui.TagList(ui.h3(section, class_='mt-4'),
+                        ui.tags.dl(*[x for term, text in entries
+                                     for x in (ui.tags.dt(term), ui.tags.dd(text, class_='mb-3'))]))
+             for section, entries in T.GLOSSARY_SECTIONS],
            class_='container', style='max-width: 900px'))
 
 _M = REC.PAPER
