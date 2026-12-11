@@ -394,7 +394,7 @@ LEVER_STAGE = (('L1',), ('L2', 'L3'), ('L4', 'L5'), ('L6', 'L7', 'L8', 'L9', 'L1
 
 
 def model_svg():
-    """Inputs (five groups) -> five stages -> results, with the ten levers (full names) where they act."""
+    """Inputs (five groups) -> five stages, with the ten levers (full names) where they act."""
     import levers as LV
     p = CH.palette()
     st = p['strategies']
@@ -429,8 +429,7 @@ def model_svg():
     ys = [y0]
     for hh in heights[:-1]:
         ys.append(ys[-1] + hh + space)
-    xr, wr = 1220, 190
-    W, H = xr + wr + 20, ys[-1] + heights[-1] + 50
+    W, H = xmax + 20, ys[-1] + heights[-1] + 50
     out = [f'<svg viewBox="0 0 {W} {H:.0f}" width="100%" role="img" aria-label="How the model works" '
            f'xmlns="http://www.w3.org/2000/svg" style="max-width:{W}px;font-family:Arial,Helvetica,sans-serif">',
            '<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
@@ -464,12 +463,6 @@ def model_svg():
     out += [f'<line x1="{xs + ws}" y1="{mid}" x2="{xl - 6}" y2="{mid}" stroke="{muted}" '
             f'stroke-width="1.5" stroke-dasharray="4 4"/>', c1, c2, c3,
             f'<text x="{xl}" y="{mid - 22}" font-size="12" fill="{muted}">your choice of budget</text>']
-    yr = ys[1]
-    out.append(_box(xr, yr, wr, 190, 'Results', ['carbon 2026–2050', 'LoE against the budget', 'floor area, dwellings',
-                                                  'by demand band', 'each lever’s share', 'uncertainty band'],
-                    '#FFF7EC', CH.run_colour('pathway-ambitious')))
-    out.append(f'<path d="M{xs + ws / 2},{y + hh + 2} L{xs + ws / 2},{y + hh + 18} L{xr + wr / 2},{y + hh + 18} '
-               f'L{xr + wr / 2},{yr + 196}" fill="none" stroke="{muted}" stroke-width="2" marker-end="url(#arr)"/>')
     leg = [('Avoid', st['avoid']), ('Switch', st['switch']), ('Improve', st['improve'])]
     x = xl
     for lab, col in leg:
