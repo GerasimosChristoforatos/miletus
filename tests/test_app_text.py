@@ -14,9 +14,10 @@ def test_material_message():
 
 
 def test_setting_labels():
+    # Step 6 (docs/TEXT_CHANGES.md): short labels; the exploratory label is followed by the run's reasons
     assert T.SETTING_LABEL == {
-        'validated': 'Validated setting (matches the published reference analysis)',
-        'exploratory': 'Exploratory setting (outside the tested range / Miletus option)'}
+        'validated': 'Validated setting: matches the published analysis.',
+        'exploratory': 'Exploratory setting:'}
 
 
 def _has_paper(text):

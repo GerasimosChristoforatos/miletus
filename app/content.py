@@ -274,39 +274,50 @@ ACKNOWLEDGEMENTS = ('The authors acknowledge funding from two sources: the New Z
 
 
 # ---------------------------------------------------------------- levers ----
-LEVERS_HELP = ('Set each lever to a named level, or to Custom: a share of the way from the Reference (0 %) to the '
-               'Theoretical Limit (100 %), year by year. L2 (vacancy) is the exception: its Custom setting runs from '
-               'the Reference to Ambitious. Custom settings between the named levels are exploratory.')
+LEVERS_HELP = 'Choose a level for each lever, or Custom for a value in between (exploratory).'
+
+
+# ---------------------------------------------------------------- option notes (Model page) ----
+# Short notes for the Model page. The RunConfig field descriptions stay the documentation of each field
+# (docs/RESULTS_SCHEMA.md, the run record, the tooltips of "Settings of this run").
+MODEL_HELP = {
+    'overbuild_absorption': ('When the dwellings built in 2026 beyond demand are taken up; each one taken up is one new '
+                             'dwelling not built.'),
+    'ramp': 'Default by 2035 (RECC); another year (2028–2050) uses the same S-curve, ending that year.',
+    'replacement': ('Low: the long-run rate (1991–2023). Reference: the recent rate returns to the long-run rate '
+                    '(half-life 10 years). High: the 2018–2023 rate stays. Very high (sensitivity, not adopted): the '
+                    'census-interval trend continues.'),
+    'constant_rate_pct': 'For scale: Low is 0.059 %/yr, High 0.173 %/yr.',
+    'completion': ('Defaults: 0.945 (tested 0.93–0.96) and 17 months (tested 0, 15, 19). Changing either also changes '
+                   'the AR budget.'),
+    'decarbonisation': ('On: material and construction carbon fall over time (Horup et al. 2025 item paths; Resch et al. '
+                        'A4–A5). Off: held at 2025 technology.'),
+    'factor_multipliers': ('Scale the present-day carbon factors by typology and stage; changing them also changes the '
+                           'AR budget.'),
+    'window_end': ('The carbon, the budgets, the verdict and the value boxes cover this window; committed emissions '
+                   'after 2050 show for 2026–2050 only.'),
+    'budget': 'AR keeps the sector’s past share; AtP shares by wealth and is much smaller.',
+}
 
 
 # ---------------------------------------------------------------- overbuild absorption ----
-ABSORPTION_HELP = ('The size of the surplus is fixed by the census, stock and consent data (dwellings built since the '
-                   '2023 census, or already in the consent pipeline, beyond household demand); this option only sets '
-                   'when it is taken up. Each surplus dwelling taken up is '
-                   'one new dwelling not built. The carbon budgets do not change (they are built from past building '
-                   'only). A run with another timing than 2035 has no uncertainty band: the Monte Carlo was set up '
-                   'with the 2035 rule. By 2030, by 2045 and never were published for the Reference without levers '
-                   'only; with levers or another year the run is exploratory.')
+ABSORPTION_HELP = ('The carbon budgets do not change. Other timings have no uncertainty band; with levers on they are '
+                   'exploratory, and another year always is.')
 
 # ---------------------------------------------------------------- your own budget ----
-USER_BUDGET_HELP = ('Your own budget is a Miletus option: the run is marked exploratory. A total is spread evenly over '
-                    'the 25 years on the annual chart (labelled so); a shorter reporting window takes its share of the '
-                    'years. A file needs the columns year and budget_kt with a number of at least 0 for every year '
-                    '2026–2050; it is checked, never filled in, and kept in the run record. The acquired-rights and '
-                    'ability-to-pay budgets are still shown beside it.')
+USER_BUDGET_HELP = ('A total is spread evenly over 2026–2050. A file needs the columns year and budget_kt, with a '
+                    'value of at least 0 for every year 2026–2050 (see the template).')
 
 # ---------------------------------------------------------------- material chart ----
 # Every run is split by material (miletus/materials.py, D24) except runs with L8, which have no material composition.
-MATERIAL_UNAVAILABLE = ('Material breakdown is not shown for runs with L8 (material carbon): L8 lowers material carbon '
-                        'through one ratio on all materials together (a quantile of case-study ratios), with no '
-                        'material composition, so a split would need a new assumption. See carbon by life-cycle '
+MATERIAL_UNAVAILABLE = ('Material breakdown is not shown for runs with L8 (material carbon); see carbon by life-cycle '
                         'stage.')
 
 
 # ---------------------------------------------------------------- setting flag ----
 SETTING_LABEL = {
-    'validated': 'Validated setting (matches the published reference analysis)',
-    'exploratory': 'Exploratory setting (outside the tested range / Miletus option)',
+    'validated': 'Validated setting: matches the published analysis.',
+    'exploratory': 'Exploratory setting:',
 }
 
 
@@ -340,7 +351,7 @@ GLOSSARY = [
      'occupants need, vacancy, net replacement of existing dwellings and market balance. Maintenance is carbon only.'),
     ('Committed emissions', 'Carbon that the homes built in 2026–2050 will cause after 2050 (later maintenance and end '
      'of life). Shown as a range beside the total, not added to it.'),
-    ('Monte Carlo band', 'The spread of results when the uncertain inputs (population, dwelling size, completion rate, '
+    ('Uncertainty band (Monte Carlo)', 'The spread of results when the uncertain inputs (population, dwelling size, completion rate, '
      'carbon factors, replacement) vary together over 5\u202f000 draws; the band shows the 5–95 % and 25–75 % ranges.'),
     ('Shapley split', 'An order-free way to share the carbon saved among levers that act together: each lever gets '
      'its average contribution over every order in which the levers could be added.'),
@@ -484,9 +495,7 @@ START_STEPS = (
 
 
 # ---------------------------------------------------------------- published scenarios ----
-SCENARIOS_HELP = ('Run the four scenarios exactly as published. Each button resets every setting — levers, adoption, '
-                  'replacement, overbuild absorption, completion rate and lag, carbon factors and budget — to that '
-                  'scenario and runs it.')
+SCENARIOS_HELP = 'Each button resets every setting to the published scenario and runs it.'
 # key -> (name, lever level of every lever, or None for no lever); every other setting at its default
 SCENARIOS = {'reference': ('Reference', None), 'moderate': ('Moderate Pathway', 'moderate'),
              'ambitious': ('Ambitious Pathway', 'ambitious'), 'tl': ('Theoretical Limit', 'tl')}
