@@ -1,4 +1,4 @@
-"""WCAG 2.2 contrast of every UI colour pair of Miletus (D37).
+"""WCAG 2.2 contrast of every UI colour pair of Miletus (D37, D38).
 
 Text needs 4.5:1 (1.4.3); UI components, their states and focus rings need 3:1 (1.4.11). Pairs marked
 "informational" are decorative or redundant with a text cue and are reported, not required.
@@ -52,49 +52,60 @@ def over(hex_colour, alpha, backdrop):
 
 def pairs():
     p = palette()
-    ink, muted, navy, navy_dark = p['ink'], p['muted'], p['navy'], p['navy-dark']
-    white, page, border, hover = p['white'], p['page'], p['control-border'], p['hover-grey']
-    overlay = over(page, 0.88, white)          # the pause overlay over a white card (its lightest backdrop)
+    ink, muted, white, grid = p['ink'], p['muted'], p['white'], p['grid']
+    border, hover = p['control-border'], p['hover-grey']
+    frame, frame_hover, frame_text, frame_muted = p['frame'], p['frame-hover'], p['frame-text'], p['frame-muted']
+    frame_line = p['frame-line']
+    red, red_dark, error = p['red'], p['red-on-dark'], p['error']
+    overlay = over(white, 0.9, ink)            # the pause overlay over ink text (its darkest backdrop)
     rows = [
         # (what, foreground, background, need)
-        ('Body text on cards', ink, white, TEXT),
-        ('Body text on the page', ink, page, TEXT),
-        ('Secondary text on cards', muted, white, TEXT),
-        ('Secondary text on the page (run bar, footer)', muted, page, TEXT),
-        ('Headings and links on cards', navy, white, TEXT),
-        ('Headings and links on the page', navy, page, TEXT),
-        ('Run button: white text on navy', white, navy, TEXT),
-        ('Run button hover: white text on dark navy', white, navy_dark, TEXT),
-        ('Neutral button: ink text on white', ink, white, TEXT),
+        ('Body text on the page and cards', ink, white, TEXT),
+        ('Secondary text on the page and cards', muted, white, TEXT),
+        ('Headings and links (ink) on white', ink, white, TEXT),
         ('Neutral button hover: ink text on light grey', ink, hover, TEXT),
-        ('Toast: white text on ink', white, ink, TEXT),
+        ('Secondary text on light grey (hover, surface)', muted, hover, TEXT),
+        ('Run button: white text on the logo black', white, frame, TEXT),
+        ('Run button hover: white text on dark grey', white, frame_hover, TEXT),
+        ('Navbar: active tab label on the frame', frame_text, frame, TEXT),
+        ('Navbar: inactive tab label on the frame', frame_muted, frame, TEXT),
+        ('Navbar: edition code and beta badge on the frame', frame_text, frame, TEXT),
+        ('Footer: text on the frame', frame_muted, frame, TEXT),
+        ('Footer: link on the frame', frame_text, frame, TEXT),
+        ('Toast: white text on the logo black', white, frame, TEXT),
+        ('Pause overlay: card text on white', ink, white, TEXT),
         ('Pause overlay note: secondary text on the overlay', muted, overlay, TEXT),
         ('Validated flag: text on green', BS['success-text'], BS['success-bg'], TEXT),
         ('Exploratory flag and stale note: text on amber', BS['warning-text'], BS['warning-bg'], TEXT),
-        ('Error box: text on red', BS['danger-text'], BS['danger-bg'], TEXT),
-        ('Error text on cards', p['error'], white, TEXT),
-        ('Error text on the page (run bar)', p['error'], page, TEXT),
+        ('Error text (logo red) on white', error, white, TEXT),
+        ('Error box: ink text on white', ink, white, TEXT),
     ]
     for s, (full, tint) in TINT.items():
         rows += [(f'Lever card ({s}): ink text on the tint', ink, tint, TEXT),
                  (f'Lever card ({s}): secondary text on the tint', muted, tint, TEXT),
                  (f'Lever card ({s}): radio border on the tint', border, tint, UI),
-                 (f'Lever card ({s}): checked radio (navy) on the tint', navy, tint, UI),
-                 (f'Lever card ({s}): focus ring on the tint', navy, tint, UI),
-                 (f'Lever card ({s}): left border on the page (the group label names it)', full, page, INFO),
+                 (f'Lever card ({s}): checked radio (black) on the tint', frame, tint, UI),
+                 (f'Lever card ({s}): focus ring (ink) on the tint', ink, tint, UI),
+                 (f'Lever card ({s}): left border on white (the group label names it)', full, white, INFO),
                  (f'Lever card ({s}): left border on the tint (the group label names it)', full, tint, INFO)]
     rows += [
         ('Neutral button border on white', border, white, UI),
-        ('Neutral button border on the page', border, page, UI),
         ('Form control border on white', border, white, UI),
-        ('Invalid form control border (red) on white', BS['danger-border'], white, UI),
-        ('Checked radio and checkbox (navy) on white', navy, white, UI),
-        ('Active tab underline (navy) on the white navbar', navy, white, UI),
-        ('Focus ring (navy) on white', navy, white, UI),
-        ('Focus ring (navy) on the page', navy, page, UI),
-        ('Run button (navy) on the page', navy, page, UI),
-        ('Value box and verdict stripe (navy) on white', navy, white, INFO),
-        ('Card border on the page', p['grid'], page, INFO),
+        ('Invalid form control border (logo red) on white', error, white, UI),
+        ('Error box border (logo red) on white', error, white, UI),
+        ('Checked radio and checkbox (black) on white', frame, white, UI),
+        ('Run button (black) on white', frame, white, UI),
+        ('Focus ring (ink) on white', ink, white, UI),
+        ('Focus ring on the frame (off-white)', frame_text, frame, UI),
+        ('Navbar: tab icon strokes (as the label) on the frame', frame_muted, frame, UI),
+        ('Navbar: tab icon fill on the frame (the label names the tab)', frame_line, frame, INFO),
+        ('Navbar: active-tab underline (dark logo red) on the frame', red_dark, frame, UI),
+        ('Navbar: menu button border on the frame', frame_muted, frame, UI),
+        ('Navbar rule (logo red) on white', red, white, INFO),
+        ('Navbar rule (logo red) on the frame', red, frame, INFO),
+        ('Navbar: beta badge border and tab hover underline on the frame', frame_line, frame, INFO),
+        ('Value box and verdict accent line (ink) on white', ink, white, INFO),
+        ('Card border on white', grid, white, INFO),
     ]
     return rows
 

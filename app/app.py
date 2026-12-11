@@ -312,11 +312,12 @@ run_bar = ui.div(                       # the Model page only (sticky there)
            class_='d-flex align-items-center flex-wrap gap-1'),
     class_='run-bar')
 
-# Tab icons: inline SVGs, no icon library. One style: 2 px ink strokes with round caps and joins, and one muted-grey
-# fill each (app/_brand.yml ink and muted). No data colour: the active tab is marked by its navy underline (D37).
+# Tab icons: inline SVGs, no icon library. One style: 2 px strokes in the tab label's colour (currentColor: light grey,
+# off-white when active or hovered, on the dark navbar) with round caps and joins, and one fill each in the frame's
+# line grey (app/_brand.yml frame-line). No data colour: the active tab is marked by its red underline (D38).
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '_brand.yml'), encoding='utf-8') as _f:
     _PAL = YAML(typ='safe').load(_f)['color']['palette']
-ICON_INK, ICON_FILL = _PAL['ink'], _PAL['muted']
+ICON_INK, ICON_FILL = 'currentColor', _PAL['frame-line']
 _ICON_PATHS = {
     'Getting Started': '<path d="M4.5 4v12l8.5-6z"/><circle cx="16.5" cy="10" r="1.9" fill="{b}" stroke="none"/>',
     'Model': '<path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z"/><path d="M3.5 6.25L10 10l6.5-3.75M10 10v7.5"/>'
@@ -542,7 +543,7 @@ THEME = ui.Theme.from_brand(BRAND)
 with open(BRAND, 'rb') as _f:                 # the theme's CSS path carries a hash of _brand.yml: a browser loads the
     THEME.name = f'Miletus-{hashlib.sha256(_f.read()).hexdigest()[:10]}'     # new styling after an update
 _logo = THEME.brand.logo.images                             # paths relative to _brand.yml, served from app/www
-LOGO, FAVICON = (str(_logo[k].path.root.as_posix()) for k in ('wordmark', 'icon'))
+LOGO, LOGO_ON_DARK, FAVICON = (str(_logo[k].path.root.as_posix()) for k in ('wordmark', 'wordmark-on-dark', 'icon'))
 
 JS = """
 Shiny.addCustomMessageHandler('invalid', function(m) {
@@ -661,10 +662,11 @@ Shiny.addCustomMessageHandler('set_url', function(s) {
 
 app_ui = ui.page_navbar(
     page_start, page_model, page_results, page_compare, page_glossary, page_about,
-    id='nav', title=ui.tags.span(ui.img(src=asset(LOGO), alt='Miletus', class_='logo-wide'),
+    id='nav', title=ui.tags.span(ui.img(src=asset(LOGO_ON_DARK), alt='Miletus', class_='logo-wide'),
                                  ui.span(T.edition()[0], class_='edition-code'),
                                  ui.span('beta', class_='badge-beta')), selected='Getting Started',
     window_title=f'{T.edition_title()} (beta)', theme=THEME,
+    navbar_options=ui.navbar_options(theme='dark'),    # light toggler and text on the dark frame (D38)
     header=ui.TagList(ui.head_content(ui.tags.link(rel='icon', href=asset('www/favicon.ico'), sizes='16x16 32x32 48x48'),
                                       ui.tags.link(rel='icon', type='image/svg+xml', href=asset(FAVICON)),
                                       ui.tags.link(rel='icon', type='image/png', sizes='32x32', href=asset('www/favicon-32.png')),
