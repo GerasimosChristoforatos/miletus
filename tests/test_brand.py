@@ -81,10 +81,16 @@ def test_ui_colours_are_not_data_colours(brand):
 def test_self_hosted_font(brand):
     from shiny import ui
     fonts = brand.typography.fonts
-    assert [f.family for f in fonts] == ['Inter'] and fonts[0].source == 'file'
-    for f in fonts[0].files:
-        assert (APP / str(f.path.root)).is_file()
+    # D39: Inter for body and controls, Source Serif 4 (the wordmark's typeface) for headings; only the weights used
+    assert [f.family for f in fonts] == ['Inter', 'Source Serif 4'] and all(f.source == 'file' for f in fonts)
+    assert [int(str(f.weight.root)) for f in fonts[0].files if f.style == 'normal'] == [400, 500, 600, 700]
+    assert [(int(str(f.weight.root)), f.style) for f in fonts[1].files] == [(600, 'normal')]
+    for font in fonts:
+        for f in font.files:
+            assert (APP / str(f.path.root)).is_file() and str(f.path.root).endswith('.woff2')
+    assert brand.typography.headings.family == 'Source Serif 4' and brand.typography.base.family == 'Inter'
     assert (APP / 'www' / 'fonts' / 'OFL-LICENSE.txt').is_file()
+    assert (APP / 'www' / 'fonts' / 'SourceSerif4-LICENSE.md').is_file()
     css = ui.Theme.from_brand(APP / '_brand.yml').to_css()
     assert not re.search(r'fonts\.googleapis|fonts\.gstatic|@import\s+url', css)
     assert 'tabular-nums' in css
@@ -93,3 +99,16 @@ def test_self_hosted_font(brand):
 def test_logo_and_favicon_are_files(brand):
     for k in ('wordmark', 'icon'):
         assert (APP / str(brand.logo.images[k].path.root)).is_file()
+
+
+def test_type_scale():
+    # D39: ratio 1.25 from a 16 px body: 13 / 16 / 20 / 25 / 31 / 39 px
+    text = (APP / '_brand.yml').read_text(encoding='utf-8')
+    want = {'h1': 39, 'h2': 31, 'h3': 25, 'h4': 20}
+    for h, px in want.items():
+        m = re.search(rf'^\s+{h}-font-size: ([0-9.]+)rem', text, re.M)
+        assert m and float(m.group(1)) * 16 == px, h
+    assert re.search(r'^\s+small-font-size: 0\.8125rem', text, re.M)
+    rules = text[text.index('rules: |'):]
+    sizes = {float(x) for x in re.findall(r'font-size: ([0-9.]+)rem', rules)}
+    assert sizes <= {0.8125, 1.0, 1.25, 1.5625, 1.9375, 2.4375}, sizes

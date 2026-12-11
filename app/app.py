@@ -484,7 +484,7 @@ page_compare = panel(
 
 page_glossary = panel(
     'Glossary',
-    ui.div(ui.h3('Glossary', class_='mt-3'),
+    ui.div(ui.h2('Glossary', class_='page-title mt-3'),
            ui.tags.dl(*[x for term, text in T.GLOSSARY for x in (ui.tags.dt(term), ui.tags.dd(text, class_='mb-3'))]),
            class_='container', style='max-width: 900px'))
 
@@ -549,12 +549,16 @@ JS = """
 Shiny.addCustomMessageHandler('invalid', function(m) {
   $('#' + m.id).toggleClass('is-invalid', !!m.on);
 });
-// the loading screen: shown from the first paint until the app has drawn its first outputs (at most 30 s)
+// the loading screen: shown from the first paint until the app has drawn its first outputs and its fonts have loaded
+// (so the page never shows in a fallback font; the font wait is capped at 3 s, the whole screen at 30 s)
 (function() {
   let done = false;
   function hide() { if (done) return; done = true; const el = document.getElementById('app-loading');
                     if (el) { el.classList.add('loaded'); setTimeout(function() { el.remove(); }, 400); } }
-  $(document).one('shiny:idle', function() { setTimeout(hide, 150); });
+  $(document).one('shiny:idle', function() {
+    const fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    Promise.race([fonts, new Promise(function(r) { setTimeout(r, 3000); })]).then(function() { setTimeout(hide, 150); });
+  });
   setTimeout(hide, 30000);
 })();
 // no double submission: while the server is working, the Run, scenario and set-all buttons wait
@@ -1573,7 +1577,7 @@ def server(input, output, session):
     def compare():
         runs = saved()
         if not runs:
-            return ui.div(ui.h3('Compare runs'),
+            return ui.div(ui.h2('Compare runs', class_='page-title'),
                           ui.p(f'No saved runs yet. Press “Save this run” on the Results page (up to {MAX_SAVED}).'))
         end = int(input.window_end() or 2050)
         views = [W.view(r, end) for _, r in runs]
@@ -1602,7 +1606,7 @@ def server(input, output, session):
         note = (f'Figures are for {yrs}, the reporting window on the Model page.'
                 + (' Runs made with another window are shown over this one.' if own else ''))
         return ui.div(
-            ui.h3('Compare runs'), help_(note),
+            ui.h2('Compare runs', class_='page-title'), help_(note),
             ui.div(ui.tags.table(head, *rows, class_='table table-sm w-auto'), class_='table-responsive'),
             ui.layout_columns(ui.div(fig_html(CH.compare_annual(runs, end))),
                               ui.div(fig_html(CH.compare_cumulative_bands(runs, end))),

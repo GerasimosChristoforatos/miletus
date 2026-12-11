@@ -28,13 +28,14 @@ _P = brand().color.palette
 INK, MUTED, GRID, KEY_GREY = _P['ink'], _P['axis-grey'], _P['grid'], '#E6E6E6'   # KEY_GREY: legend swatch (style.py)
 FONT = dict(family='Inter, system-ui, Arial, sans-serif', size=13, color=INK)
 
-# One Plotly template matching the page: white ground, light grid, the page font, ink text, no heavy lines.
+# One Plotly template matching the page: white ground, light grid, the page font, ink text, no heavy lines. Text
+# sizes from the page's type scale (D39): titles 16 px, ticks, legend, labels and hover 13 px.
 pio.templates['miletus'] = go.layout.Template(layout=dict(
-    font=FONT, title=dict(x=0, font=dict(size=15, color=INK, weight=600)),
+    font=FONT, title=dict(x=0, font=dict(size=16, color=INK, weight=600)),
     plot_bgcolor='white', paper_bgcolor='white', colorway=[INK, MUTED],
     xaxis=dict(gridcolor=GRID, linecolor=GRID, zerolinecolor=MUTED, tickfont=dict(color=INK), automargin=True, title=dict(standoff=12)),
     yaxis=dict(gridcolor=GRID, linecolor=GRID, zerolinecolor=MUTED, tickfont=dict(color=INK), automargin=True, title=dict(standoff=12)),
-    legend=dict(orientation='h', y=-0.18, x=0, font=dict(size=12)),
+    legend=dict(orientation='h', y=-0.18, x=0, font=dict(size=13)),
     hoverlabel=dict(font=dict(family=FONT['family'], size=13), bgcolor='white', bordercolor=GRID),
     separators='.\u202f',                 # thousands as a narrow no-break space (U+202F, a thin space that never breaks a number), as on the pages
     margin=dict(l=72, r=24, t=56, b=48)))
@@ -110,10 +111,10 @@ def annual_carbon(r, budget=None, ref=None, band=None, band_label=None):
     if end < int(a['year'].max()):                 # the reporting window: the years after it are shaded
         fig.add_vrect(x0=end + 0.5, x1=int(a['year'].max()) + 0.5, fillcolor=MUTED, opacity=0.12, line_width=0,
                       annotation_text=f'after the reporting window (2026–{end})', annotation_position='top left',
-                      annotation_font_size=11)
+                      annotation_font_size=13)
     title = 'Annual embodied carbon, 2026–2050'
     if band_label:
-        title += f'<br><sup>{band_label}</sup>'
+        title += f'<br><span style="font-size:13px;font-weight:400">{band_label}</span>'   # 13 px: the scale's small step
     return _layout(fig, title, 'kt CO2e per year', 420)
 
 
@@ -154,7 +155,7 @@ def cumulative(r, band=None):
                              name='Committed after 2050', customdata=[[lo, hi]],
                              hovertemplate='Committed after 2050: midpoint %{y:,.0f} kt, range %{customdata[0]:,.0f}'
                                            '–%{customdata[1]:,.0f} kt (not in the total)<extra></extra>'))
-        fig.add_annotation(x=x, y=hi, text='range', showarrow=False, xshift=30, yshift=0, font=dict(size=11, color=MUTED))
+        fig.add_annotation(x=x, y=hi, text='range', showarrow=False, xshift=30, yshift=0, font=dict(size=13, color=MUTED))
         fig.add_shape(type='line', xref='x', yref='paper', x0=n_main - 0.5, x1=n_main - 0.5, y0=0, y1=1,
                       line=dict(color=MUTED, width=1, dash='dash'))
     fig.update_layout(showlegend=False, barmode='overlay', hovermode='closest')
@@ -293,7 +294,7 @@ def compare_waterfalls(names, wfs):
                                  hoverinfo='skip'), row=r, col=c)
             fig.add_annotation(text='No levers in this run: nothing to split.', showarrow=False,
                                xref=f'x{i + 1 if i else ""} domain', yref=f'y{i + 1 if i else ""} domain',
-                               x=0.5, y=0.5, font=dict(color=MUTED, size=12))
+                               x=0.5, y=0.5, font=dict(color=MUTED, size=13))
             fig.update_xaxes(showticklabels=False, row=r, col=c)
             continue
         steps = df.iloc[1:]
@@ -348,7 +349,7 @@ def compare_annual(runs, end=2050):
         if end < top:
             fig.add_vrect(x0=end + 0.5, x1=top + 0.5, fillcolor=MUTED, opacity=0.12, line_width=0,
                           annotation_text=f'after the window (2026–{end})', annotation_position='top left',
-                          annotation_font_size=11)
+                          annotation_font_size=13)
     return _layout(fig, 'Annual embodied carbon of the saved runs', 'kt CO2e per year', 420)
 
 
