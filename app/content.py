@@ -304,6 +304,12 @@ MODEL_HELP = {
 }
 
 
+# ---------------------------------------------------------------- where this run sits ----
+SITS_NOTE = ('Floor area: new floor area built in the reporting window. Carbon per m²: the window\u2019s embodied '
+             'carbon (materials, construction, soil carbon loss, maintenance; the headline total) divided by that floor '
+             'area, so each rectangle\u2019s area is the total. Each budget curve joins every combination that uses '
+             'exactly that budget.')
+
 # ---------------------------------------------------------------- overbuild absorption ----
 ABSORPTION_HELP = ('The carbon budgets do not change. Other timings have no uncertainty band; with levers on they are '
                    'exploratory, and another year always is.')

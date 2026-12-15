@@ -443,6 +443,8 @@ page_results = panel(
                                                   selected='AR', inline=True), class_='small'),
                     ui.output_ui('fig_annual', class_='chart-output')),
             ui.card(ui.output_ui('fig_cumulative', class_='chart-output')), col_widths=(7, 5)),
+        ui.card(ui.card_header('Where this run sits'), ui.output_ui('fig_sits', class_='chart-output'),
+                help_(CH.SITS_CAPTION + ' ' + T.SITS_NOTE)),
         ui.card(ui.card_header('Uncertainty'), ui.output_ui('uncertainty')),
         ui.card(ui.card_header('Why the floor area is built: demand bands'),
                 ui.input_radio_buttons('bands_what', None, {'floor': 'Floor area', 'carbon': 'Carbon'},
@@ -1222,6 +1224,18 @@ def server(input, output, session):
                                          band_label=label))
 
     @render.ui
+    def fig_sits():
+        res = need()
+        if res is None:
+            return None
+        r = res['r']
+        v = W.view(r)
+        pts = [] if r.run_label == 'REF' else [('Reference', W.view(reference_and_tl()[0], v['end']),
+                                                CH.palette()['runs']['reference'])]
+        pts.append(('This run', v, CH.INK))
+        return fig_html(CH.where_it_sits(pts, CH._budget_styles(v['B_kt']), v['years']))
+
+    @render.ui
     def fig_cumulative():
         res = need()
         if res is None:
@@ -1676,6 +1690,10 @@ def server(input, output, session):
             ui.layout_columns(ui.div(fig_html(CH.compare_annual(runs, end))),
                               ui.div(fig_html(CH.compare_cumulative_bands(runs, end))),
                               col_widths={'sm': (12, 12), 'lg': (6, 6)}),
+            ui.div(fig_html(CH.where_it_sits(
+                [(n, v, CH.compare_colours()[i % len(CH.compare_colours())]) for i, ((n, _), v) in enumerate(zip(runs, views))],
+                CH.compare_budgets([n for n, _ in runs], views), yrs, title=f'Where the saved runs sit, {yrs}')),
+                   help_(CH.SITS_CAPTION + ' ' + T.SITS_NOTE)),
             ui.div(fig_html(CH.compare_waterfalls([n for n, _ in runs], [waterfall_of(r.config, end) for _, r in runs],
                                                   yrs)),
                    help_(f'Lever contributions: {yrs}, one scale for every run. Key: '

@@ -439,3 +439,27 @@ About lists one sentence per version: 1.0.0 first release; 1.1.0 the exact bands
 **Downloads.** Every CSV (results, by year, demand bands, uncertainty band) starts with one line, beginning with `#`, that states the release, the run, the window and, for a shorter window, what is left out. Below that line, the annual tables hold the window's years only. Fields named after 2050 are named after the window's last year (e.g. `stock_vacancy_2035`, `floor_area_2027_2035_Mm2`). The run record's headline (`reporting_window`, carbon, LoE) and its own-budget part (`B_user_kt`, `LoE_user`) are for the window. The record still holds every setting, including your budget by year for 2026–2050, because it is an input needed to repeat the run. Two demand-band labels of the model's vocabulary name the whole period. 'Maintenance (B2, B4), 2026–2050' holds each year's maintenance, so for a shorter window it is labelled 2026–end. 'Surplus kept vacant (2050)' is booked in 2050 only (core bands.py, `rem[-1] = 1`) and is zero in every earlier year, so a shorter window leaves its rows out; `window.window_bands` checks that they are zero, so the window totals are unchanged. In the uncertainty-band CSV of a shorter window, the source column gives the run's own band source, because the annual percentiles shown are the run's precomputed ones (`precomputed_2050_only` is only the app's internal marker that no window-total band exists).
 
 **Not a result.** The settings of a run (e.g. adoption "by2045" with a 2030 window) are shown as set.
+
+## D42. "Where this run sits": floor area against carbon per m² (1.4.0)
+
+**What it shows.** The new Results card plots each run as one point:
+- x is the new floor area built in the reporting window, the sum of the annual `floor_area_Mm2` over 2026–end.
+- y is the window's embodied carbon divided by that floor area. In kt ÷ Mm², this is kg CO2e per m².
+- The carbon is the headline total (`window.view()['carbon_kt']`): materials (A1–A3), construction (A4–A5), soil carbon loss and maintenance (B2, B4) within the window. Committed emissions after 2050 are not included.
+- So x × y is the window's total, and the faint rectangle from the origin to the point has that total as its area.
+- For 2026–2050, y equals the model's own `carbon_per_m2_kg` metric (tests/test_where_it_sits.py).
+
+**Budget curves.** Each budget curve is x × y = B, using the window budgets the value boxes and the annual chart use:
+- acquired rights: solid red;
+- ability to pay: dotted;
+- your budget, if set: ink dash-dot.
+
+Every point on a curve uses exactly that budget, so a point below a curve is within that budget.
+
+**The Reference point.** It is the default Reference (no levers, default settings) over the same window. This is the same Reference line the annual chart shows.
+
+**Compare.** The same chart shows one point per saved run, in the Compare colours:
+- AR and AtP get one curve per distinct window budget. A changed completion rate, consent lag or carbon factors changes the AR budget (D3). When budgets differ, each curve names its runs.
+- Your own budget is not drawn on Compare. The Compare table already gives its LoE.
+
+**Numbers.** No new numbers: only the existing window values are combined. The tests check x × y against the headline total (relative 1e-9) and each curve against the budget the LoE uses.

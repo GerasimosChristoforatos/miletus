@@ -421,3 +421,70 @@ def shapley(df, years='2026–2050'):
 def _rgba(hex_colour, alpha):
     h = hex_colour.lstrip('#')
     return f'rgba({int(h[0:2], 16)},{int(h[2:4], 16)},{int(h[4:6], 16)},{alpha})'
+
+
+# ---------------------------------------------------------------- where this run sits ----
+SITS_CAPTION = 'Below the red line = within that budget.'
+
+
+def _budget_styles(B):
+    """[(label, kt, colour, dash)] of the window's budgets B ({'AR', 'AtP', 'user'}), in the styles of the annual
+    chart: AR solid, AtP dotted (the boundary colours), your budget ink dash-dot."""
+    pb = palette()['boundaries']
+    out = [('Budget, acquired rights', B['AR'], pb['acquired_rights'], 'solid'),
+           ('Budget, ability to pay', B['AtP'], pb['ability_to_pay'], 'dot')]
+    if B.get('user') is not None:
+        out.append(('Your budget', B['user'], INK, 'dashdot'))
+    return out
+
+
+def where_it_sits(points, budgets, years, title=None):
+    """Floor area against carbon per m² (D42). points: [(name, view, colour)] with view = window.view(run, end): x is the
+    new floor area of the window (Mm2), y the window's embodied carbon ÷ that floor area (kt / Mm2 = kg CO2e per m2),
+    so x × y is the window's total carbon (the headline). Each point has a faint rectangle from the origin (its area is
+    the total). budgets: [(label, kt, colour, dash)]; each is drawn as the curve x × y = kt (every point on it uses
+    exactly that budget)."""
+    fig = go.Figure()
+    xs = [v['floor_area_Mm2'] for _, v, _ in points]
+    ys = [v['carbon_kt'] / v['floor_area_Mm2'] for _, v, _ in points]
+    xmax, ymax = 1.15 * max(xs), 1.2 * max(ys)
+    for (name, v, col), x, y in zip(points, xs, ys):
+        fig.add_shape(type='rect', x0=0, y0=0, x1=x, y1=y, line=dict(color=col, width=1),
+                      fillcolor=_rgba(col, 0.08), layer='below')
+    for label, kt, col, dash in budgets:
+        lo = kt / ymax                                  # where the curve enters the plot at its top
+        n = 160
+        cx = [lo + (xmax - lo) * i / (n - 1) for i in range(n)]
+        fig.add_trace(go.Scatter(x=cx, y=[kt / x for x in cx], mode='lines', name=label,
+                                 line=dict(color=col, width=2.5, dash=dash),
+                                 customdata=[kt] * n,
+                                 hovertemplate=f'{label}: ' + '%{customdata:,.0f} kt CO2e<extra></extra>'))
+    for (name, v, col), x, y in zip(points, xs, ys):
+        loe = ' · '.join(f'LoE {k} {v["LoE"][k]:.2f}' for k in ('AR', 'AtP', 'user') if v['LoE'].get(k))
+        fig.add_trace(go.Scatter(
+            x=[x], y=[y], mode='markers', name=name,
+            marker=dict(size=13, color=col, line=dict(color=INK, width=1.5)), customdata=[[v['carbon_kt']]],
+            hovertemplate=(f'<b>{name}</b><br>Floor area %{{x:,.2f}} Mm²<br>Carbon per m² %{{y:,.0f}} kg CO2e<br>'
+                           'Total carbon %{customdata[0]:,.0f} kt CO2e<br>' + loe + '<extra></extra>')))
+    fig = _layout(fig, title or f'Reporting window {years}', 'Carbon per m² (kg CO2e)', 440)
+    fig.update_layout(hovermode='closest', separators='. ')
+    fig.update_xaxes(title='New floor area (Mm²)', range=[0, xmax], zeroline=True)
+    fig.update_yaxes(range=[0, ymax])
+    return fig
+
+
+def compare_budgets(names, views):
+    """The AR and AtP budget curves of saved runs for where_it_sits: one curve per distinct window budget. Runs whose
+    budget differs (a changed completion rate, lag or carbon factors changes the AR budget) get their own curve, named
+    with the runs it belongs to."""
+    out = []
+    for key, label, colour, dash in (('AR', 'Budget, acquired rights', palette()['boundaries']['acquired_rights'], 'solid'),
+                                     ('AtP', 'Budget, ability to pay', palette()['boundaries']['ability_to_pay'], 'dot')):
+        groups = {}
+        for n, v in zip(names, views):
+            b = v['B_kt'][key]
+            k = next((g for g in groups if abs(g - b) <= 1e-9 * abs(g)), b)
+            groups.setdefault(k, []).append(n)
+        for b, ns in groups.items():
+            out.append((label if len(groups) == 1 else f'{label} ({", ".join(ns)})', b, colour, dash))
+    return out
