@@ -286,6 +286,8 @@ defaults:
         @media (max-width: 948px) { .model-diagram { overflow-x: auto; }
           .model-diagram svg { min-width: 900px; } .diagram-hint { display: block !important; } }
         .diagram-hint { display: none; }
+        /* Getting Started: "Two ways to cut carbon" under the diagram, about half its width (1.4.1); full width on phones */
+        .cut-plot { max-width: 620px; }
         .bslib-value-box .value-box-value { font-size: 1.9375rem; font-weight: 600; line-height: 1.2; }
         .bslib-value-box .value-box-title { font-size: 0.8125rem; color: #595959; text-transform: none; }
         .bslib-value-box { background: #FFFFFF !important; color: #1A1A1A !important; border: 1px solid #E5E5E5;

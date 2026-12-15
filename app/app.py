@@ -355,8 +355,8 @@ page_start = panel(
         ui.div(ui.HTML(T.model_svg(with_path=True)), class_='model-diagram my-3'),
         ui.p('Scroll sideways to see the whole diagram.', class_='diagram-hint small text-muted'),
         ui.h5(T.CUT_TITLE, class_='mt-4'),
-        ui.div(ui.HTML(T.cut_svg()), class_='d-none d-sm-block'),
-        ui.div(ui.HTML(T.cut_svg(narrow=True)), class_='d-block d-sm-none'),
+        ui.div(ui.div(ui.HTML(T.cut_svg()), class_='d-none d-sm-block'),
+               ui.div(ui.HTML(T.cut_svg(narrow=True)), class_='d-block d-sm-none'), class_='cut-plot'),
         ui.p(T.CUT_SENTENCE, class_='mt-2'),
         class_='container', style='max-width: 1450px'))
 

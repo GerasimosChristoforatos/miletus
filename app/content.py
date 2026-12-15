@@ -531,7 +531,7 @@ def cut_svg(narrow=False):
     if narrow:
         W, H, ox, oy, xr, yt, rw, rh, xmax = 360, 590, 30, 330, 340, 60, 230, 200, 310
     else:
-        W, H, ox, oy, xr, yt, rw, rh, xmax = 860, 420, 70, 370, 640, 70, 400, 240, 570
+        W, H, ox, oy, xr, yt, rw, rh, xmax = 700, 380, 60, 330, 490, 80, 300, 220, 430     # shown at about 620 px
     B = 0.28 * rw * rh                                           # the budget: a constant area below the rectangle's
     w0 = B / (oy - yt - 10)
     curve = [(ox + w, oy - B / w) for w in [w0 + (xmax - w0) * i / 79 for i in range(80)]]
@@ -549,7 +549,7 @@ def cut_svg(narrow=False):
         o.append(f'<marker id="m{name}-{v}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" '
                  f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{col}"/></marker>')
     o.append('</defs><g aria-hidden="true">')
-    fs, fsub = (15, 12) if narrow else (15, 13)
+    fs, fsub = (15, 12) if narrow else (16, 14)
     o += [f'<text x="{ox - 14}" y="24" font-size="{fs}" font-weight="600" fill="{ink}">{e(L["y"])}</text>',
           f'<text x="{ox - 14}" y="{42 if narrow else 44}" font-size="{fsub}" fill="{muted}">{e(L["y_sub"])}</text>']
     # rectangle (the total), the area within the budget, the budget curve
@@ -566,13 +566,13 @@ def cut_svg(narrow=False):
           f'<text x="{ox + 10}" y="{oy - 12}" font-size="{fsub}" font-style="italic" fill="{muted}">'
           f'{e(L["within"])}</text>']
     # the rectangle's label
-    cx, cy = (ox + 0.70 * rw, oy - rh + 26) if narrow else (ox + 0.70 * rw, oy - rh + 45)    # above the budget curve
-    lines = _wrap(L['area'], 16) if narrow else ['Total carbon =', 'floor area \u00d7 carbon per m\u00b2']
-    o += [f'<text x="{cx:.0f}" y="{cy + 18 * i:.0f}" font-size="{13 if narrow else 15}" font-weight="600" fill="{ink}" '
+    cx, cy = (ox + 0.70 * rw, oy - rh + 26) if narrow else (ox + 0.70 * rw, oy - rh + 40)    # above the budget curve
+    lines = _wrap(L['area'], 16)
+    o += [f'<text x="{cx:.0f}" y="{cy + (18 if narrow else 20) * i:.0f}" font-size="{13 if narrow else 16}" font-weight="600" fill="{ink}" '
           f'text-anchor="middle">{e(t)}</text>' for i, t in enumerate(lines)]
     # the two arrows: Avoid shrinks the width, Switch and Improve lower the height
     ay = oy - rh - 16
-    o.append(f'<line x1="{ox + rw}" y1="{ay}" x2="{ox + rw - (70 if narrow else 110)}" y2="{ay}" stroke="{avoid}" '
+    o.append(f'<line x1="{ox + rw}" y1="{ay}" x2="{ox + rw - (70 if narrow else 100)}" y2="{ay}" stroke="{avoid}" '
              f'stroke-width="4" marker-end="url(#mav-{v})"/>')
     vx = ox + rw + 16
     o += [f'<line x1="{vx}" y1="{oy - rh}" x2="{vx}" y2="{oy - rh + (70 if narrow else 80)}" stroke="{switch}" '
@@ -580,13 +580,13 @@ def cut_svg(narrow=False):
           f'<line x1="{vx + 6}" y1="{oy - rh}" x2="{vx + 6}" y2="{oy - rh + (56 if narrow else 66)}" stroke="{improve}" '
           f'stroke-width="3"/>']
     if not narrow:
-        o.append(f'<text x="{ox + rw}" y="{ay - 12}" font-size="15" fill="{ink}" text-anchor="end">'
+        o.append(f'<text x="{ox + rw}" y="{ay - 22}" font-size="16" fill="{ink}" text-anchor="end">'
                  f'{e(L["avoid"])}</text>')
-        for i, t in enumerate(_wrap(L['switch'], 30)):
-            o.append(f'<text x="{vx + 18}" y="{oy - rh + 16 + 19 * i}" font-size="15" fill="{ink}">{e(t)}</text>')
-        for i, t in enumerate(_wrap(L['budget'], 36)):
-            o.append(f'<text x="{vx + 18}" y="{oy - 100 + 18 * i}" font-size="14" fill="{red}">{e(t)}</text>')
-        o.append(f'<text x="{W - 10}" y="24" font-size="13" font-style="italic" fill="{muted}" text-anchor="end">'
+        for i, t in enumerate(_wrap(L['switch'], 32)):
+            o.append(f'<text x="{vx + 18}" y="{oy - rh + 16 + 20 * i}" font-size="16" fill="{ink}">{e(t)}</text>')
+        for i, t in enumerate(_wrap(L['budget'], 34)):
+            o.append(f'<text x="{vx + 18}" y="{oy - 110 + 19 * i}" font-size="15" fill="{red}">{e(t)}</text>')
+        o.append(f'<text x="{W - 10}" y="24" font-size="14" font-style="italic" fill="{muted}" text-anchor="end">'
                  f'{e(L["note"])}</text>')
     else:                                                        # the key below the plot
         y = oy + 66

@@ -84,3 +84,14 @@ def test_the_budget_curve_has_constant_area_below_the_rectangle_corner():
     areas = [(x - ox) * (oy - y) for x, y in xy]
     assert (max(areas) - min(areas)) / min(areas) < 5e-3   # one budget: the same area everywhere (0.1 px rounding)
     assert areas[0] < w * h                             # the rectangle's corner lies above the budget curve
+
+
+def test_the_cut_diagram_is_half_the_diagram_wide_and_its_avoid_label_clears_the_arrowhead():
+    import re
+    svg = T.cut_svg()
+    W = float(re.search(r'viewBox="0 0 ([\d.]+) ', svg).group(1))
+    assert W == 700                                     # drawn for about 620 px (.cut-plot), text 14-16 units
+    ay = float(re.search(r'<line x1="[\d.]+" y1="([\d.]+)" x2="[\d.]+" y2="[\d.]+" stroke="#C16131"', svg).group(1))
+    base = float(re.search(r'<text x="[\d.]+" y="([\d.]+)" font-size="16"[^>]*>Avoid', svg).group(1))
+    # Inter's descender is 0.24 em; the arrowhead is 7 stroke widths (4) wide, centred on the arrow
+    assert base + 0.24 * 16 < ay - 3.5 * 4 - 2
