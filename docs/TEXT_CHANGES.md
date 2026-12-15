@@ -98,3 +98,11 @@ Step 9.
 | 3 | Getting Started | Two ways to cut carbon (new) | — | Schematic labels: "Carbon per m² built" (materials, construction, site soil, maintenance); "Floor area built, 2026–2050"; "Total carbon = floor area × carbon per m²"; "Budget share: every combination on this line uses exactly the budget"; "within the budget"; "Avoid — build less floor area (L1–L5)"; "Switch and Improve — build with less carbon per m² (L6–L10)"; "Illustration, not to scale". Below it: "Levers shrink the rectangle; the aim is to bring its corner below the red line." |
 | 4 | Results, Compare | Where this run sits (new) | — | Caption: "Below the red line = within that budget." Note: what the floor area and carbon per m² are, and that each budget curve joins every combination that uses exactly that budget |
 | 5 | About | What's new | (1.3.1 first) | New first line: "1.4.0: Explainer diagrams on Getting Started; new “Where this run sits” chart; no change to results." |
+
+# Interface text changes, version 1.4.1
+
+Step 10.
+
+| # | Page | Element | Before | After |
+|---|---|---|---|---|
+| 1 | Getting Started | How the model works | Three steps (Start, Change, See) | The detailed model diagram of 1.3.1, unchanged, with two additions: above the LEVERS column "You choose: which levers, how far (Moderate → Theoretical Limit), how fast (full strength by 2030, 2035 or 2045)"; under step 5, with an arrow from it, a box in ink outline "Result: embodied carbon 2026–2050 against the budget share you pick (LoE, budget-use year, uncertainty)". "Scroll sideways to see the whole diagram." on screens narrower than 948 px. The diagram's accessible name gives both additions |

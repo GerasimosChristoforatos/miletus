@@ -352,11 +352,8 @@ page_start = panel(
         ui.h4('How to use it', class_='mt-4'),
         ui.tags.ol(*[ui.tags.li(ui.strong(head + ' '), text) for head, text in T.START_STEPS], class_='text-block'),
         ui.h4('How the model works', class_='mt-4'),
-        ui.div(*[ui.div(ui.div(ui.div(ui.span(num, class_='step-num', aria_hidden='true'), ui.HTML(T.step_icon(key)),
-                                      class_='d-flex align-items-center gap-2 mb-2'),
-                               ui.h5(f'{num}. {head}', class_='step-head'), ui.p(text, class_='mb-0'),
-                               class_='step-card h-100'), class_='col-12 col-md-4')
-                 for key, num, head, text in T.STEPS], class_='row g-3'),
+        ui.div(ui.HTML(T.model_svg(with_path=True)), class_='model-diagram my-3'),
+        ui.p('Scroll sideways to see the whole diagram.', class_='diagram-hint small text-muted'),
         ui.h5(T.CUT_TITLE, class_='mt-4'),
         ui.div(ui.HTML(T.cut_svg()), class_='d-none d-sm-block'),
         ui.div(ui.HTML(T.cut_svg(narrow=True)), class_='d-block d-sm-none'),

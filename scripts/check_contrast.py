@@ -90,7 +90,6 @@ def pairs():
         ('Explainer: Avoid arrow on white', TINT['avoid'][0], white, UI),
         ('Explainer: Switch arrow on white', TINT['switch'][0], white, UI),
         ('Explainer: Improve stripe beside the Switch arrow (the label names it)', TINT['improve'][0], white, INFO),
-        ('Getting Started: step number, white on ink', white, ink, TEXT),
     ]
     for s, (full, tint) in TINT.items():
         rows += [(f'Lever card ({s}): ink text on the tint', ink, tint, TEXT),
