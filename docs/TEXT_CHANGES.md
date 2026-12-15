@@ -108,3 +108,11 @@ Step 10.
 | 1 | Getting Started | How the model works | Three steps (Start, Change, See) | The detailed model diagram of 1.3.1, unchanged, with two additions: above the LEVERS column "You choose: which levers, how far (Moderate → Theoretical Limit), how fast (full strength by 2030, 2035 or 2045)"; under step 5, with an arrow from it, a box in ink outline "Result: embodied carbon 2026–2050 against the budget share you pick (LoE, budget-use year, uncertainty)". "Scroll sideways to see the whole diagram." on screens narrower than 948 px. The diagram's accessible name gives both additions |
 | 2 | Getting Started | Two ways to cut carbon | 860 px wide; the Avoid arrowhead touched its label | Same labels, caption and meaning; redrawn for about 620 px (half the diagram) with text at 14–16 units, so it stays at 12 px or more; "Total carbon = floor area × carbon per m²" on three lines; the Avoid label clears its arrowhead. Phones: unchanged (full width, key below the plot) |
 | 3 | About | How Miletus works | The detailed model diagram and "Scroll sideways to see the whole diagram." (1.4.0) | (removed: the diagram is on Getting Started again; the About page is as in 1.3.1 apart from What's new) |
+
+# Interface text changes, version 1.4.2
+
+Step 11. Getting Started and About are restored from git to their state at the v1.3.1 release (merge 6520ae9).
+
+| # | Page | Element | Before | After |
+|---|---|---|---|---|
+| 1 | Getting Started | How the model works | The 1.3.1 diagram with "You choose: …" above the levers, a "Result: …" box under step 5, the phone hint "Scroll sideways to see the whole diagram." and, below, "Two ways to cut carbon" with its labels and caption (1.4.0–1.4.1) | The 1.3.1 diagram only, as released in 1.3.1 |
