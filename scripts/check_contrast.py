@@ -81,6 +81,16 @@ def pairs():
         ('Exploratory status chip and stale note: text on amber', BS['warning-text'], BS['warning-bg'], TEXT),
         ('Error text (logo red) on white', error, white, TEXT),
         ('Error box: ink text on white', ink, white, TEXT),
+        # Getting Started, "Two ways to cut carbon" (1.4.0): the rectangle #E4E4E4, the area within the budget white at
+        # 72 % over it; the budget curve and its label in the AR red; arrows in the strategy colours
+        ('Explainer: ink label on the rectangle', ink, '#E4E4E4', TEXT),
+        ('Explainer: secondary label on the area within the budget', muted, over(white, 0.72, '#E4E4E4'), TEXT),
+        ('Explainer: budget label (AR red) on white', '#C9483F', white, TEXT),
+        ('Explainer: budget curve (AR red) on the rectangle', '#C9483F', '#E4E4E4', UI),
+        ('Explainer: Avoid arrow on white', TINT['avoid'][0], white, UI),
+        ('Explainer: Switch arrow on white', TINT['switch'][0], white, UI),
+        ('Explainer: Improve stripe beside the Switch arrow (the label names it)', TINT['improve'][0], white, INFO),
+        ('Getting Started: step number, white on ink', white, ink, TEXT),
     ]
     for s, (full, tint) in TINT.items():
         rows += [(f'Lever card ({s}): ink text on the tint', ink, tint, TEXT),

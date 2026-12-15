@@ -286,6 +286,10 @@ defaults:
         @media (max-width: 948px) { .model-diagram { left: 0; transform: none; width: calc(100vw - 48px); overflow-x: auto; }
           .model-diagram svg { min-width: 900px; } .diagram-hint { display: block !important; } }
         .diagram-hint { display: none; }
+        /* Getting Started: the three steps (1.4.0) */
+        .step-card { border: 1px solid #E5E5E5; border-radius: 8px; padding: 1rem 1.25rem; background: #FFFFFF; }
+        .step-num { display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: #1A1A1A; color: #FFFFFF; font-weight: 600; font-size: 0.875rem; }
+        .step-head { margin-bottom: 0.25rem; }
         .bslib-value-box .value-box-value { font-size: 1.9375rem; font-weight: 600; line-height: 1.2; }
         .bslib-value-box .value-box-title { font-size: 0.8125rem; color: #595959; text-transform: none; }
         .bslib-value-box { background: #FFFFFF !important; color: #1A1A1A !important; border: 1px solid #E5E5E5;
