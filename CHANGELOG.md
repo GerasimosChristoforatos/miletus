@@ -2,6 +2,13 @@
 
 A release that changes any published or computed result is marked **Results change**. Such a release always raises the version, and the version is stated in every run record.
 
+## 1.4.1 (2026-12-15)
+
+1.4.1: Full model diagram restored on Getting Started with the user's choices and result marked; no change to results.
+
+- **Getting Started:** the detailed model diagram of 1.3.1 is back in place of the three steps, drawn as before. Two additions mark the user's path: above the levers, "You choose: which levers, how far (Moderate → Theoretical Limit), how fast (full strength by 2030, 2035 or 2045)"; under step 5, with an arrow from it, a result box: "Result: embodied carbon 2026–2050 against the budget share you pick (LoE, budget-use year, uncertainty)" (decision D43). "Two ways to cut carbon" stays under it, with the same meaning, at about half the diagram's width on desktop; its Avoid label no longer touches its arrowhead.
+- **About:** the copy of the diagram added in 1.4.0 is removed.
+
 ## 1.4.0 (2026-12-15)
 
 1.4.0: Explainer diagrams on Getting Started; new 'Where this run sits' chart; no change to results.

@@ -255,6 +255,7 @@ CHANGELOG_URL = 'https://github.com/GerasimosChristoforatos/miletus/blob/main/CH
 # for changes to results or methods; the full detail stays in CHANGELOG.md. Every CHANGELOG version is listed here
 # (tests/test_version.py).
 WHATS_NEW = (
+    (('1.4.1',), "Full model diagram restored on Getting Started with the user's choices and result marked; no change to results."),
     (('1.4.0',), 'Explainer diagrams on Getting Started; new “Where this run sits” chart; no change to results.'),
     (('1.2.0', '1.3.0', '1.3.1'), 'Appearance, logo and wording; no change to results.'),
     (('1.1.0',), 'Exact uncertainty bands for lever pairs, within-strategy combinations and halfway slider values.'),
@@ -263,7 +264,7 @@ WHATS_NEW = (
 
 
 HOW_TO_CITE = (   # the same three items in README.md (How to cite) and docs/fallback/index.qmd (tests/test_app_text.py)
-    'Miletus NZ: Christoforatos, G. (2026). Miletus NZ, version 1.4.0. https://github.com/GerasimosChristoforatos/miletus (DOI to follow).',
+    'Miletus NZ: Christoforatos, G. (2026). Miletus NZ, version 1.4.1. https://github.com/GerasimosChristoforatos/miletus (DOI to follow).',
     'The model: Christoforatos, G. (2026). housing-carbon-pathways-nz, version 5.0.0 (commit f8d21fb). https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz (Zenodo archive in preparation).',
     'The paper: Christoforatos, G. & Pickering, K. (in preparation). "Keeping housing within a 2 °C carbon budget is challenging, even at the theoretical limit" (working title).',
 )
