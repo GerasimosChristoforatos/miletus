@@ -463,3 +463,20 @@ Every point on a curve uses exactly that budget, so a point below a curve is wit
 - Your own budget is not drawn on Compare. The Compare table already gives its LoE.
 
 **Numbers.** No new numbers: only the existing window values are combined. The tests check x × y against the headline total (relative 1e-9) and each curve against the budget the LoE uses.
+
+## D43. The model diagram back on Getting Started, with the user's path marked (1.4.1)
+
+**What.** Getting Started shows the detailed model diagram of 1.3.1 again, in place of the three steps of 1.4.0. The drawing is not redrawn. `model_svg()` still renders the 1.3.1 diagram byte for byte; this was checked against the 1.3.1 source. `model_svg(with_path=True)` moves that drawing down 40 units as one group and adds three things:
+- a header line above the LEVERS column: "You choose: which levers, how far (Moderate → Theoretical Limit), how fast (full strength by 2030, 2035 or 2045)";
+- under step 5, an arrow from step 5 to one result box (white, ink outline): "Result: embodied carbon 2026–2050 against the budget share you pick (LoE, budget-use year, uncertainty)";
+- the strategy legend, moved to the new bottom.
+
+The column headers and every other text are unchanged. `tests/test_start_text.py` checks this. Only the svg tag and the three legend entries of the 1.3.1 drawing are missing from the new one, and exactly one box and one arrow are added. The diagram's accessible name gives both added texts.
+
+**Phones.** As in 1.4.0, below 948 px the diagram keeps 900 px, scrolls sideways in its box and shows "Scroll sideways to see the whole diagram.". Its 13-unit text is then about 9.6 px. Scaling the 1210-unit drawing down to a 375 px screen would make it about 3.5 px.
+
+**Two ways to cut carbon.** The plot stays under the diagram with the same labels, caption and meaning. On desktop it is about 620 px wide, half the diagram. Its desktop layout is drawn in a 700-unit viewBox with text at 14–16 units, so that at that width every text is at least 12 px. Shrinking the 860-unit layout of 1.4.0 instead would give 9 px text. The label "Total carbon = floor area × carbon per m²" is set on three lines so that the budget curve does not cross it. The Avoid label sits 22 units above its arrow. In 1.4.0 the arrowhead touched that label, measured in Chromium against the exact arrowhead triangle. Phones keep the narrow layout, which has the key below the plot.
+
+**About.** The copy of the diagram added in 1.4.0 is removed.
+
+The results, the "Where this run sits" chart (D42) and every published number are unchanged.

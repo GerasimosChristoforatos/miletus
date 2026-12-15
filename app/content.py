@@ -255,6 +255,7 @@ CHANGELOG_URL = 'https://github.com/GerasimosChristoforatos/miletus/blob/main/CH
 # for changes to results or methods; the full detail stays in CHANGELOG.md. Every CHANGELOG version is listed here
 # (tests/test_version.py).
 WHATS_NEW = (
+    (('1.4.1',), "Full model diagram restored on Getting Started with the user's choices and result marked; no change to results."),
     (('1.4.0',), 'Explainer diagrams on Getting Started; new “Where this run sits” chart; no change to results.'),
     (('1.2.0', '1.3.0', '1.3.1'), 'Appearance, logo and wording; no change to results.'),
     (('1.1.0',), 'Exact uncertainty bands for lever pairs, within-strategy combinations and halfway slider values.'),
@@ -263,7 +264,7 @@ WHATS_NEW = (
 
 
 HOW_TO_CITE = (   # the same three items in README.md (How to cite) and docs/fallback/index.qmd (tests/test_app_text.py)
-    'Miletus NZ: Christoforatos, G. (2026). Miletus NZ, version 1.4.0. https://github.com/GerasimosChristoforatos/miletus (DOI to follow).',
+    'Miletus NZ: Christoforatos, G. (2026). Miletus NZ, version 1.4.1. https://github.com/GerasimosChristoforatos/miletus (DOI to follow).',
     'The model: Christoforatos, G. (2026). housing-carbon-pathways-nz, version 5.0.0 (commit f8d21fb). https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz (Zenodo archive in preparation).',
     'The paper: Christoforatos, G. & Pickering, K. (in preparation). "Keeping housing within a 2 °C carbon budget is challenging, even at the theoretical limit" (working title).',
 )
@@ -494,26 +495,7 @@ def _chip(x, y, text, fill, w=None):
 
 
 # ---------------------------------------------------------------- Getting Started explainer (1.4.0) ----
-# Three steps (cards with an inline icon) and the schematic "Two ways to cut carbon". The icons are drawn in ink;
-# their meaning is in the visible text, so they are hidden from screen readers.
-_STEP_ICONS = {
-    'start': ('<path d="M4 15 L16 5 L28 15"/><path d="M7 13 V27 H25 V13"/><path d="M13 27 V19 H19 V27"/>'),
-    'change': ('<path d="M5 9 H27"/><path d="M5 16 H27"/><path d="M5 23 H27"/>'
-               '<circle cx="12" cy="9" r="3" fill="#FFFFFF"/><circle cx="21" cy="16" r="3" fill="#FFFFFF"/>'
-               '<circle cx="9" cy="23" r="3" fill="#FFFFFF"/>'),
-    'see': ('<path d="M5 5 V27 H28"/><path d="M9 11 L14 15 L19 13 L26 21"/>'
-            '<path d="M9 22 H27" stroke-dasharray="3 3" stroke="#C9483F"/>'),
-}
-STEPS = (('start', '1', 'Start', 'New Zealand’s housing stock and population trends from 2026.'),
-         ('change', '2', 'Change', 'Choose Policy Intervention Levers, how far (Moderate to Theoretical Limit) and how '
-                                   'fast (full strength by 2030, 2035 or 2045).'),
-         ('see', '3', 'See', 'Embodied carbon to 2050 against New Zealand housing’s share of the carbon budget.'))
-
-
-def step_icon(key):
-    return (f'<svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="{CH.INK}" stroke-width="2" '
-            f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
-            f'{_STEP_ICONS[key]}</svg>')
+# The schematic "Two ways to cut carbon", shown under the model diagram.
 
 
 CUT_TITLE = 'Two ways to cut carbon'
@@ -550,7 +532,7 @@ def cut_svg(narrow=False):
     if narrow:
         W, H, ox, oy, xr, yt, rw, rh, xmax = 360, 590, 30, 330, 340, 60, 230, 200, 310
     else:
-        W, H, ox, oy, xr, yt, rw, rh, xmax = 860, 420, 70, 370, 640, 70, 400, 240, 570
+        W, H, ox, oy, xr, yt, rw, rh, xmax = 700, 380, 60, 330, 490, 80, 300, 220, 430     # shown at about 620 px
     B = 0.28 * rw * rh                                           # the budget: a constant area below the rectangle's
     w0 = B / (oy - yt - 10)
     curve = [(ox + w, oy - B / w) for w in [w0 + (xmax - w0) * i / 79 for i in range(80)]]
@@ -568,7 +550,7 @@ def cut_svg(narrow=False):
         o.append(f'<marker id="m{name}-{v}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" '
                  f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{col}"/></marker>')
     o.append('</defs><g aria-hidden="true">')
-    fs, fsub = (15, 12) if narrow else (15, 13)
+    fs, fsub = (15, 12) if narrow else (16, 14)
     o += [f'<text x="{ox - 14}" y="24" font-size="{fs}" font-weight="600" fill="{ink}">{e(L["y"])}</text>',
           f'<text x="{ox - 14}" y="{42 if narrow else 44}" font-size="{fsub}" fill="{muted}">{e(L["y_sub"])}</text>']
     # rectangle (the total), the area within the budget, the budget curve
@@ -585,13 +567,13 @@ def cut_svg(narrow=False):
           f'<text x="{ox + 10}" y="{oy - 12}" font-size="{fsub}" font-style="italic" fill="{muted}">'
           f'{e(L["within"])}</text>']
     # the rectangle's label
-    cx, cy = (ox + 0.70 * rw, oy - rh + 26) if narrow else (ox + 0.70 * rw, oy - rh + 45)    # above the budget curve
-    lines = _wrap(L['area'], 16) if narrow else ['Total carbon =', 'floor area \u00d7 carbon per m\u00b2']
-    o += [f'<text x="{cx:.0f}" y="{cy + 18 * i:.0f}" font-size="{13 if narrow else 15}" font-weight="600" fill="{ink}" '
+    cx, cy = (ox + 0.70 * rw, oy - rh + 26) if narrow else (ox + 0.70 * rw, oy - rh + 40)    # above the budget curve
+    lines = _wrap(L['area'], 16)
+    o += [f'<text x="{cx:.0f}" y="{cy + (18 if narrow else 20) * i:.0f}" font-size="{13 if narrow else 16}" font-weight="600" fill="{ink}" '
           f'text-anchor="middle">{e(t)}</text>' for i, t in enumerate(lines)]
     # the two arrows: Avoid shrinks the width, Switch and Improve lower the height
     ay = oy - rh - 16
-    o.append(f'<line x1="{ox + rw}" y1="{ay}" x2="{ox + rw - (70 if narrow else 110)}" y2="{ay}" stroke="{avoid}" '
+    o.append(f'<line x1="{ox + rw}" y1="{ay}" x2="{ox + rw - (70 if narrow else 100)}" y2="{ay}" stroke="{avoid}" '
              f'stroke-width="4" marker-end="url(#mav-{v})"/>')
     vx = ox + rw + 16
     o += [f'<line x1="{vx}" y1="{oy - rh}" x2="{vx}" y2="{oy - rh + (70 if narrow else 80)}" stroke="{switch}" '
@@ -599,13 +581,13 @@ def cut_svg(narrow=False):
           f'<line x1="{vx + 6}" y1="{oy - rh}" x2="{vx + 6}" y2="{oy - rh + (56 if narrow else 66)}" stroke="{improve}" '
           f'stroke-width="3"/>']
     if not narrow:
-        o.append(f'<text x="{ox + rw}" y="{ay - 12}" font-size="15" fill="{ink}" text-anchor="end">'
+        o.append(f'<text x="{ox + rw}" y="{ay - 22}" font-size="16" fill="{ink}" text-anchor="end">'
                  f'{e(L["avoid"])}</text>')
-        for i, t in enumerate(_wrap(L['switch'], 30)):
-            o.append(f'<text x="{vx + 18}" y="{oy - rh + 16 + 19 * i}" font-size="15" fill="{ink}">{e(t)}</text>')
-        for i, t in enumerate(_wrap(L['budget'], 36)):
-            o.append(f'<text x="{vx + 18}" y="{oy - 100 + 18 * i}" font-size="14" fill="{red}">{e(t)}</text>')
-        o.append(f'<text x="{W - 10}" y="24" font-size="13" font-style="italic" fill="{muted}" text-anchor="end">'
+        for i, t in enumerate(_wrap(L['switch'], 32)):
+            o.append(f'<text x="{vx + 18}" y="{oy - rh + 16 + 20 * i}" font-size="16" fill="{ink}">{e(t)}</text>')
+        for i, t in enumerate(_wrap(L['budget'], 34)):
+            o.append(f'<text x="{vx + 18}" y="{oy - 110 + 19 * i}" font-size="15" fill="{red}">{e(t)}</text>')
+        o.append(f'<text x="{W - 10}" y="24" font-size="14" font-style="italic" fill="{muted}" text-anchor="end">'
                  f'{e(L["note"])}</text>')
     else:                                                        # the key below the plot
         y = oy + 66
@@ -634,8 +616,20 @@ def cut_svg(narrow=False):
 LEVER_STAGE = (('L1',), ('L2', 'L3'), ('L4', 'L5'), ('L6', 'L7', 'L8', 'L9', 'L10'), ())
 
 
-def model_svg():
-    """Inputs (five groups) -> five stages, with the ten levers (full names) where they act."""
+MODEL_PATH_CHOOSE = ('You choose: which levers, how far (Moderate \u2192 Theoretical Limit), how fast (full strength by '
+                     '2030, 2035 or 2045)')
+MODEL_PATH_CHOOSE_LINES = ('You choose: which levers, how far (Moderate \u2192 Theoretical Limit),',
+                           'how fast (full strength by 2030, 2035 or 2045)')
+MODEL_PATH_RESULT = ('Result: embodied carbon 2026\u20132050 against the budget share you pick (LoE, budget-use year, '
+                     'uncertainty)')
+MODEL_PATH_RESULT_LINES = ('embodied carbon 2026\u20132050 against the', 'budget share you pick (LoE, budget-use',
+                           'year, uncertainty)')
+
+
+def model_svg(with_path=False):
+    """Inputs (five groups) -> five stages, with the ten levers (full names) where they act. with_path (Getting
+    Started, 1.4.1): the v1.3.1 drawing unchanged, moved down as one group, with the user's path added: a header line
+    above the LEVERS column (MODEL_PATH_CHOOSE) and a result box in ink under step 5 (MODEL_PATH_RESULT)."""
     import levers as LV
     p = CH.palette()
     st = p['strategies']
@@ -671,10 +665,15 @@ def model_svg():
     for hh in heights[:-1]:
         ys.append(ys[-1] + hh + space)
     W, H = xmax + 20, ys[-1] + heights[-1] + 50
-    out = [f'<svg viewBox="0 0 {W} {H:.0f}" width="100%" role="img" aria-label="How the model works" '
+    dy, res_h = (40, 96) if with_path else (0, 0)       # room for the header line above; for the result box below
+    H = H + dy + (res_h + 26 if with_path else 0)
+    label = ('How the model works. ' + MODEL_PATH_CHOOSE + '. ' + MODEL_PATH_RESULT + '.') if with_path \
+        else 'How the model works'
+    out = [f'<svg viewBox="0 0 {W} {H:.0f}" width="100%" role="img" aria-label="{label}" '
            f'xmlns="http://www.w3.org/2000/svg" style="max-width:{W}px;font-family:Arial,Helvetica,sans-serif">',
            '<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
            f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{muted}"/></marker></defs>',
+           *([f'<g transform="translate(0,{dy})">'] if with_path else []),
            f'<text x="{xi}" y="30" font-size="14" font-weight="700" fill="{muted}">INPUTS (published data)</text>',
            f'<text x="{xs}" y="30" font-size="14" font-weight="700" fill="{muted}">THE MODEL, YEAR BY YEAR 2026–2050</text>',
            f'<text x="{xl}" y="30" font-size="14" font-weight="700" fill="{muted}">LEVERS (where each acts)</text>']
@@ -704,6 +703,22 @@ def model_svg():
     out += [f'<line x1="{xs + ws}" y1="{mid}" x2="{xl - 6}" y2="{mid}" stroke="{muted}" '
             f'stroke-width="1.5" stroke-dasharray="4 4"/>', c1, c2, c3,
             f'<text x="{xl}" y="{mid - 22}" font-size="12" fill="{muted}">your choice of budget</text>']
+    if with_path:     # the result of a run: under step 5, in ink, with an arrow from it
+        ry = ys[4] + heights[4] + 26
+        out.append(_arrow(xs + ws / 2, ys[4] + heights[4] + 2, xs + ws / 2, ry - 4))
+        lines = MODEL_PATH_RESULT_LINES
+        out.append(f'<rect x="{xs}" y="{ry}" width="{ws}" height="{res_h}" rx="10" fill="#FFFFFF" stroke="{ink}" '
+                   f'stroke-width="2.5"/>')
+        out.append(f'<text x="{xs + 14}" y="{ry + 24}" font-size="15" font-weight="700" fill="{ink}">Result:</text>')
+        for i, t in enumerate(lines):
+            out.append(f'<text x="{xs + 14}" y="{ry + 45 + 18 * i}" font-size="13" fill="#3A3A3A">{t}</text>')
+    if with_path:
+        out.append('</g>')
+    if with_path:     # the user's choices: a header line above the LEVERS column
+        for i, t in enumerate(MODEL_PATH_CHOOSE_LINES):
+            out.append(f'<text x="{xl}" y="{22 + 17 * i}" font-size="13" fill="{ink}">'
+                       + (f'<tspan font-weight="700">You choose:</tspan>{t[len("You choose:"):]}' if i == 0 else t)
+                       + '</text>')
     leg = [('Avoid', st['avoid']), ('Switch', st['switch']), ('Improve', st['improve'])]
     x = xl
     for lab, col in leg:

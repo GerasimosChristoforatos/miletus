@@ -280,16 +280,14 @@ defaults:
         .help-text, .form-text, .small, small { font-size: 0.8125rem; }
         /* body lines at most 75 characters: 30em keeps every measured line at 75 characters or fewer (measured on every page, D39) */
         .text-block, .tab-pane p, .tab-pane li, .tab-pane dd, .tab-pane dt, .verdict, .glossary-def { max-width: 30em; }
-        /* About: the detailed model diagram (1.4.0) leaves the 30em text column: centred on the page up to its own
-           width (1210 px); below 900 px it keeps 900 px and scrolls sideways in its box, so its text stays legible. */
-        .model-diagram { position: relative; left: 50%; transform: translateX(-50%); width: calc(100vw - 48px); max-width: 1210px; }
-        @media (max-width: 948px) { .model-diagram { left: 0; transform: none; width: calc(100vw - 48px); overflow-x: auto; }
+        /* Getting Started: the model diagram, up to its own width (1210 px); below 948 px it keeps 900 px and
+           scrolls sideways in its box, so its text stays legible (as in 1.4.0). */
+        .model-diagram { max-width: 1210px; }
+        @media (max-width: 948px) { .model-diagram { overflow-x: auto; }
           .model-diagram svg { min-width: 900px; } .diagram-hint { display: block !important; } }
         .diagram-hint { display: none; }
-        /* Getting Started: the three steps (1.4.0) */
-        .step-card { border: 1px solid #E5E5E5; border-radius: 8px; padding: 1rem 1.25rem; background: #FFFFFF; }
-        .step-num { display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: #1A1A1A; color: #FFFFFF; font-weight: 600; font-size: 0.8125rem; }
-        .step-head { margin-bottom: 0.25rem; }
+        /* Getting Started: "Two ways to cut carbon" under the diagram, about half its width (1.4.1); full width on phones */
+        .cut-plot { max-width: 620px; }
         .bslib-value-box .value-box-value { font-size: 1.9375rem; font-weight: 600; line-height: 1.2; }
         .bslib-value-box .value-box-title { font-size: 0.8125rem; color: #595959; text-transform: none; }
         .bslib-value-box { background: #FFFFFF !important; color: #1A1A1A !important; border: 1px solid #E5E5E5;

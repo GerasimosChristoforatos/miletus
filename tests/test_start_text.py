@@ -30,12 +30,27 @@ def test_the_schematic_names_every_lever_once_at_one_stage():
         assert svg.count(f'>{L} {LV.LEVER_NAMES[L]}<') == 1
 
 
-def test_the_three_steps_and_the_cut_diagram_say_what_was_asked():
-    assert [(h, t) for _, _, h, t in T.STEPS] == [
-        ('Start', 'New Zealand’s housing stock and population trends from 2026.'),
-        ('Change', 'Choose Policy Intervention Levers, how far (Moderate to Theoretical Limit) and how fast (full strength '
-                   'by 2030, 2035 or 2045).'),
-        ('See', 'Embodied carbon to 2050 against New Zealand housing’s share of the carbon budget.')]
+def test_getting_started_shows_the_full_diagram_unchanged_with_the_users_path_added():
+    """1.4.1: the v1.3.1 drawing is kept as it was (moved down as one group); only the header line above the levers,
+    the result box under step 5 (with an arrow from step 5) and the legend's height change."""
+    import html
+    import re
+    plain, path = T.model_svg().split('\n'), T.model_svg(with_path=True).split('\n')
+    dropped = [ln for ln in plain if ln not in path]
+    assert len(dropped) == 4 and dropped[0].startswith('<svg ')     # the svg tag and the three legend entries only
+    assert all(any(k in ln for k in ('>Avoid<', '>Switch<', '>Improve<')) for ln in dropped[1:])
+    shown = ' '.join(html.unescape(t) for t in re.findall(r'>([^<>]+)<', T.model_svg(with_path=True)))
+    assert T.MODEL_PATH_CHOOSE == ('You choose: which levers, how far (Moderate \u2192 Theoretical Limit), how fast '
+                                   '(full strength by 2030, 2035 or 2045)')
+    assert T.MODEL_PATH_RESULT == ('Result: embodied carbon 2026\u20132050 against the budget share you pick (LoE, '
+                                   'budget-use year, uncertainty)')
+    assert ' '.join(shown.split()).count(' '.join(T.MODEL_PATH_CHOOSE.split(': ', 1)[1].split())) == 1
+    assert ' '.join(T.MODEL_PATH_RESULT.split(': ', 1)[1].split()) in ' '.join(shown.split())
+    assert T.MODEL_PATH_CHOOSE in html.unescape(path[0]) and T.MODEL_PATH_RESULT in html.unescape(path[0])  # name
+    added = [ln for ln in path if ln not in plain]
+    box = [ln for ln in added if ln.startswith('<rect') and 'stroke="#1A1A1A" stroke-width="2.5"' in ln]
+    assert len(box) == 1 and 'fill="#FFFFFF"' in box[0]                                   # one box, ink outline
+    assert sum('marker-end="url(#arr)"' in ln for ln in added) == 1                      # one arrow, from step 5
     assert T.CUT_SENTENCE == 'Levers shrink the rectangle; the aim is to bring its corner below the red line.'
 
 
@@ -69,3 +84,14 @@ def test_the_budget_curve_has_constant_area_below_the_rectangle_corner():
     areas = [(x - ox) * (oy - y) for x, y in xy]
     assert (max(areas) - min(areas)) / min(areas) < 5e-3   # one budget: the same area everywhere (0.1 px rounding)
     assert areas[0] < w * h                             # the rectangle's corner lies above the budget curve
+
+
+def test_the_cut_diagram_is_half_the_diagram_wide_and_its_avoid_label_clears_the_arrowhead():
+    import re
+    svg = T.cut_svg()
+    W = float(re.search(r'viewBox="0 0 ([\d.]+) ', svg).group(1))
+    assert W == 700                                     # drawn for about 620 px (.cut-plot), text 14-16 units
+    ay = float(re.search(r'<line x1="[\d.]+" y1="([\d.]+)" x2="[\d.]+" y2="[\d.]+" stroke="#C16131"', svg).group(1))
+    base = float(re.search(r'<text x="[\d.]+" y="([\d.]+)" font-size="16"[^>]*>Avoid', svg).group(1))
+    # Inter's descender is 0.24 em; the arrowhead is 7 stroke widths (4) wide, centred on the arrow
+    assert base + 0.24 * 16 < ay - 3.5 * 4 - 2
