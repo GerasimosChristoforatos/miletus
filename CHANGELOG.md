@@ -2,6 +2,14 @@
 
 A release that changes any published or computed result is marked **Results change**. Such a release always raises the version, and the version is stated in every run record.
 
+## 1.4.2 (2026-12-15)
+
+1.4.2: Getting Started diagram restored to the v1.3.1 version; no change to results.
+
+- **Getting Started:** restored from git to the 1.3.1 release: the "How the model works" diagram with no additions. The three steps (1.4.0), the "You choose" line and the result box (1.4.1) and "Two ways to cut carbon" are removed, with the code, styles and tests used only by them (decision D44).
+- **About:** as in 1.3.1 (unchanged since 1.4.1).
+- **Results and Compare:** "Where this run sits" is unchanged.
+
 ## 1.4.1 (2026-12-15)
 
 1.4.1: Full model diagram restored on Getting Started with the user's choices and result marked; no change to results.
