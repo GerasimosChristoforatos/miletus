@@ -86,3 +86,15 @@ Step 8. Glossary entries are listed separately in docs/GLOSSARY_CHANGES.md.
 | 7 | Results | Budget share used up | not before 2050 / … reaches NZ housing's 2026–2050 share | not by <end> / … reaches NZ housing's <window> share |
 | 8 | Model | Budget and reporting window, help | The carbon, the budgets, the verdict and the value boxes cover this window; committed emissions after 2050 show for 2026–2050 only. | Every result shown covers this window only; results that exist only for 2026–2050 are hidden with a note. |
 | 9 | Glossary | Whole page | One list of 17 terms | Four sections (Key terms, Policy Intervention Levers, Budgets and results, Uncertainty and methods), 44 entries; each new or changed entry with its source in docs/GLOSSARY_CHANGES.md |
+
+# Interface text changes, version 1.4.0
+
+Step 9.
+
+| # | Page | Element | Before | After |
+|---|---|---|---|---|
+| 1 | About | How Miletus works | (text only) | The detailed model diagram (moved from Getting Started, unchanged), with "Scroll sideways to see the whole diagram." on screens narrower than 948 px |
+| 2 | Getting Started | How the model works | The detailed model diagram | Three steps: 1. Start "New Zealand’s housing stock and population trends from 2026." 2. Change "Choose Policy Intervention Levers, how far (Moderate to Theoretical Limit) and how fast (full strength by 2030, 2035 or 2045)." 3. See "Embodied carbon to 2050 against New Zealand housing’s share of the carbon budget." |
+| 3 | Getting Started | Two ways to cut carbon (new) | — | Schematic labels: "Carbon per m² built" (materials, construction, site soil, maintenance); "Floor area built, 2026–2050"; "Total carbon = floor area × carbon per m²"; "Budget share: every combination on this line uses exactly the budget"; "within the budget"; "Avoid — build less floor area (L1–L5)"; "Switch and Improve — build with less carbon per m² (L6–L10)"; "Illustration, not to scale". Below it: "Levers shrink the rectangle; the aim is to bring its corner below the red line." |
+| 4 | Results, Compare | Where this run sits (new) | — | Caption: "Below the red line = within that budget." Note: what the floor area and carbon per m² are, and that each budget curve joins every combination that uses exactly that budget |
+| 5 | About | What's new | (1.3.1 first) | New first line: "1.4.0: Explainer diagrams on Getting Started; new “Where this run sits” chart; no change to results." |

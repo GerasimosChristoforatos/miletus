@@ -352,7 +352,15 @@ page_start = panel(
         ui.h4('How to use it', class_='mt-4'),
         ui.tags.ol(*[ui.tags.li(ui.strong(head + ' '), text) for head, text in T.START_STEPS], class_='text-block'),
         ui.h4('How the model works', class_='mt-4'),
-        ui.HTML(T.model_svg()),
+        ui.div(*[ui.div(ui.div(ui.div(ui.span(num, class_='step-num', aria_hidden='true'), ui.HTML(T.step_icon(key)),
+                                      class_='d-flex align-items-center gap-2 mb-2'),
+                               ui.h5(f'{num}. {head}', class_='step-head'), ui.p(text, class_='mb-0'),
+                               class_='step-card h-100'), class_='col-12 col-md-4')
+                 for key, num, head, text in T.STEPS], class_='row g-3'),
+        ui.h5(T.CUT_TITLE, class_='mt-4'),
+        ui.div(ui.HTML(T.cut_svg()), class_='d-none d-sm-block'),
+        ui.div(ui.HTML(T.cut_svg(narrow=True)), class_='d-block d-sm-none'),
+        ui.p(T.CUT_SENTENCE, class_='mt-2'),
         class_='container', style='max-width: 1450px'))
 
 page_model = panel(
@@ -443,6 +451,8 @@ page_results = panel(
                                                   selected='AR', inline=True), class_='small'),
                     ui.output_ui('fig_annual', class_='chart-output')),
             ui.card(ui.output_ui('fig_cumulative', class_='chart-output')), col_widths=(7, 5)),
+        ui.card(ui.card_header('Where this run sits'), ui.output_ui('fig_sits', class_='chart-output'),
+                help_(CH.SITS_CAPTION + ' ' + T.SITS_NOTE)),
         ui.card(ui.card_header('Uncertainty'), ui.output_ui('uncertainty')),
         ui.card(ui.card_header('Why the floor area is built: demand bands'),
                 ui.input_radio_buttons('bands_what', None, {'floor': 'Floor area', 'carbon': 'Carbon'},
@@ -518,6 +528,8 @@ page_about = panel(
         ui.p(T.BASED_ON[0].upper() + T.BASED_ON[1:]),
         ui.h5('How Miletus works'),
         *[ui.p(ui.strong(h + '. '), t) for h, t in T.HOW_IT_WORKS],
+        ui.div(ui.HTML(T.model_svg()), class_='model-diagram my-3'),     # moved from Getting Started (1.4.0), unchanged
+        ui.p('Scroll sideways to see the whole diagram.', class_='diagram-hint small text-muted'),
         ui.p(ui.a(T.PAPER_LINK[0], href=T.PAPER_LINK[1], target='_blank', rel='noopener')),
         ui.h5('What’s new'),
         ui.tags.ul(*[ui.tags.li(ui.strong(vs[0] if len(vs) == 1 else f'{vs[0]}–{vs[-1]}'), ': ', text)
@@ -1222,6 +1234,18 @@ def server(input, output, session):
                                          band_label=label))
 
     @render.ui
+    def fig_sits():
+        res = need()
+        if res is None:
+            return None
+        r = res['r']
+        v = W.view(r)
+        pts = [] if r.run_label == 'REF' else [('Reference', W.view(reference_and_tl()[0], v['end']),
+                                                CH.palette()['runs']['reference'])]
+        pts.append(('This run', v, CH.INK))
+        return fig_html(CH.where_it_sits(pts, CH._budget_styles(v['B_kt']), v['years']))
+
+    @render.ui
     def fig_cumulative():
         res = need()
         if res is None:
@@ -1676,6 +1700,10 @@ def server(input, output, session):
             ui.layout_columns(ui.div(fig_html(CH.compare_annual(runs, end))),
                               ui.div(fig_html(CH.compare_cumulative_bands(runs, end))),
                               col_widths={'sm': (12, 12), 'lg': (6, 6)}),
+            ui.div(fig_html(CH.where_it_sits(
+                [(n, v, CH.compare_colours()[i % len(CH.compare_colours())]) for i, ((n, _), v) in enumerate(zip(runs, views))],
+                CH.compare_budgets([n for n, _ in runs], views), yrs, title=f'Where the saved runs sit, {yrs}')),
+                   help_(CH.SITS_CAPTION + ' ' + T.SITS_NOTE)),
             ui.div(fig_html(CH.compare_waterfalls([n for n, _ in runs], [waterfall_of(r.config, end) for _, r in runs],
                                                   yrs)),
                    help_(f'Lever contributions: {yrs}, one scale for every run. Key: '

@@ -255,6 +255,7 @@ CHANGELOG_URL = 'https://github.com/GerasimosChristoforatos/miletus/blob/main/CH
 # for changes to results or methods; the full detail stays in CHANGELOG.md. Every CHANGELOG version is listed here
 # (tests/test_version.py).
 WHATS_NEW = (
+    (('1.4.0',), 'Explainer diagrams on Getting Started; new “Where this run sits” chart; no change to results.'),
     (('1.2.0', '1.3.0', '1.3.1'), 'Appearance, logo and wording; no change to results.'),
     (('1.1.0',), 'Exact uncertainty bands for lever pairs, within-strategy combinations and halfway slider values.'),
     (('1.0.0',), 'First release.'),
@@ -262,7 +263,7 @@ WHATS_NEW = (
 
 
 HOW_TO_CITE = (   # the same three items in README.md (How to cite) and docs/fallback/index.qmd (tests/test_app_text.py)
-    'Miletus NZ: Christoforatos, G. (2026). Miletus NZ, version 1.3.1. https://github.com/GerasimosChristoforatos/miletus (DOI to follow).',
+    'Miletus NZ: Christoforatos, G. (2026). Miletus NZ, version 1.4.0. https://github.com/GerasimosChristoforatos/miletus (DOI to follow).',
     'The model: Christoforatos, G. (2026). housing-carbon-pathways-nz, version 5.0.0 (commit f8d21fb). https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz (Zenodo archive in preparation).',
     'The paper: Christoforatos, G. & Pickering, K. (in preparation). "Keeping housing within a 2 °C carbon budget is challenging, even at the theoretical limit" (working title).',
 )
@@ -303,6 +304,12 @@ MODEL_HELP = {
     'budget': 'AR keeps the sector’s past share; AtP shares by wealth and is much smaller.',
 }
 
+
+# ---------------------------------------------------------------- where this run sits ----
+SITS_NOTE = ('Floor area: new floor area built in the reporting window. Carbon per m²: the window\u2019s embodied '
+             'carbon (materials, construction, soil carbon loss, maintenance; the headline total) divided by that floor '
+             'area, so each rectangle\u2019s area is the total. Each budget curve joins every combination that uses '
+             'exactly that budget.')
 
 # ---------------------------------------------------------------- overbuild absorption ----
 ABSORPTION_HELP = ('The carbon budgets do not change. Other timings have no uncertainty band; with levers on they are '
@@ -484,6 +491,140 @@ def _chip(x, y, text, fill, w=None):
     return (f'<rect x="{x}" y="{y}" width="{w:.0f}" height="26" rx="13" fill="{fill}"/>'
             f'<text x="{x + 10}" y="{y + 18}" font-size="13" font-weight="600" '
             f'fill="{"#FFFFFF" if dark else "#1A1A1A"}">{text}</text>'), w
+
+
+# ---------------------------------------------------------------- Getting Started explainer (1.4.0) ----
+# Three steps (cards with an inline icon) and the schematic "Two ways to cut carbon". The icons are drawn in ink;
+# their meaning is in the visible text, so they are hidden from screen readers.
+_STEP_ICONS = {
+    'start': ('<path d="M4 15 L16 5 L28 15"/><path d="M7 13 V27 H25 V13"/><path d="M13 27 V19 H19 V27"/>'),
+    'change': ('<path d="M5 9 H27"/><path d="M5 16 H27"/><path d="M5 23 H27"/>'
+               '<circle cx="12" cy="9" r="3" fill="#FFFFFF"/><circle cx="21" cy="16" r="3" fill="#FFFFFF"/>'
+               '<circle cx="9" cy="23" r="3" fill="#FFFFFF"/>'),
+    'see': ('<path d="M5 5 V27 H28"/><path d="M9 11 L14 15 L19 13 L26 21"/>'
+            '<path d="M9 22 H27" stroke-dasharray="3 3" stroke="#C9483F"/>'),
+}
+STEPS = (('start', '1', 'Start', 'New Zealand’s housing stock and population trends from 2026.'),
+         ('change', '2', 'Change', 'Choose Policy Intervention Levers, how far (Moderate to Theoretical Limit) and how '
+                                   'fast (full strength by 2030, 2035 or 2045).'),
+         ('see', '3', 'See', 'Embodied carbon to 2050 against New Zealand housing’s share of the carbon budget.'))
+
+
+def step_icon(key):
+    return (f'<svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="{CH.INK}" stroke-width="2" '
+            f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+            f'{_STEP_ICONS[key]}</svg>')
+
+
+CUT_TITLE = 'Two ways to cut carbon'
+CUT_LABELS = dict(
+    y='Carbon per m² built', y_sub='materials, construction, site soil, maintenance',
+    x='Floor area built, 2026–2050', area='Total carbon = floor area × carbon per m²',
+    budget='Budget share: every combination on this line uses exactly the budget', within='within the budget',
+    avoid='Avoid — build less floor area (L1–L5)',
+    switch='Switch and Improve — build with less carbon per m² (L6–L10)',
+    note='Illustration, not to scale')
+CUT_SENTENCE = 'Levers shrink the rectangle; the aim is to bring its corner below the red line.'
+
+
+def _wrap(text, n):
+    out, line = [], ''
+    for w in text.split():
+        if line and len(line) + 1 + len(w) > n:
+            out.append(line)
+            line = w
+        else:
+            line = f'{line} {w}'.strip()
+    return out + [line]
+
+
+def cut_svg(narrow=False):
+    """'Two ways to cut carbon': a schematic (not to scale) of floor area x carbon per m2 = total carbon, the budget as
+    the curve of constant area, and the two directions the levers move the corner. narrow: the phone layout (the labels
+    of the arrows and the curve in a key below the plot). Every text is also in the SVG's title and desc."""
+    import html
+    L, p = CUT_LABELS, CH.palette()
+    ink, muted, red = CH.INK, '#595959', p['boundaries']['acquired_rights']
+    avoid, switch, improve = (p['strategies'][k] for k in ('avoid', 'switch', 'improve'))
+    v = 'n' if narrow else 'w'                                  # ids unique per variant (both are in the page)
+    if narrow:
+        W, H, ox, oy, xr, yt, rw, rh, xmax = 360, 590, 30, 330, 340, 60, 230, 200, 310
+    else:
+        W, H, ox, oy, xr, yt, rw, rh, xmax = 860, 420, 70, 370, 640, 70, 400, 240, 570
+    B = 0.28 * rw * rh                                           # the budget: a constant area below the rectangle's
+    w0 = B / (oy - yt - 10)
+    curve = [(ox + w, oy - B / w) for w in [w0 + (xmax - w0) * i / 79 for i in range(80)]]
+    path = 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in curve)
+    shade = (f'M{ox},{curve[0][1]:.1f} L' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in curve)
+             + f' L{xr},{oy} L{ox},{oy} Z')
+    e = html.escape
+    desc = (f'{L["y"]} ({L["y_sub"]}) against {L["x"]}. A rectangle from the origin: {L["area"]}. '
+            f'A red dashed curve: {L["budget"]}; below and left of it is {L["within"]}. Arrows: {L["avoid"]}; '
+            f'{L["switch"]}. {L["note"]}.')
+    o = [f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-labelledby="cut-t-{v} cut-d-{v}" '
+         f'class="cut-svg cut-{v}" style="font-family: Inter, system-ui, Arial, sans-serif; max-width: {W}px">',
+         f'<title id="cut-t-{v}">{e(CUT_TITLE)}</title><desc id="cut-d-{v}">{e(desc)}</desc><defs>']
+    for name, col in (('ax', ink), ('av', avoid), ('sw', switch)):
+        o.append(f'<marker id="m{name}-{v}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" '
+                 f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{col}"/></marker>')
+    o.append('</defs><g aria-hidden="true">')
+    fs, fsub = (15, 12) if narrow else (15, 13)
+    o += [f'<text x="{ox - 14}" y="24" font-size="{fs}" font-weight="600" fill="{ink}">{e(L["y"])}</text>',
+          f'<text x="{ox - 14}" y="{42 if narrow else 44}" font-size="{fsub}" fill="{muted}">{e(L["y_sub"])}</text>']
+    # rectangle (the total), the area within the budget, the budget curve
+    o += [f'<rect x="{ox}" y="{oy - rh}" width="{rw}" height="{rh}" fill="#E4E4E4" stroke="{ink}" stroke-width="1.5"/>',
+          f'<path d="{shade}" fill="#FFFFFF" fill-opacity="0.72"/>',
+          f'<path d="{path}" fill="none" stroke="{red}" stroke-width="2.5" stroke-dasharray="7 5"/>',
+          f'<circle cx="{ox + rw}" cy="{oy - rh}" r="5" fill="{ink}"/>']
+    # axes
+    o += [f'<line x1="{ox}" y1="{oy}" x2="{xr}" y2="{oy}" stroke="{ink}" stroke-width="1.5" marker-end="url(#max-{v})"/>',
+          f'<line x1="{ox}" y1="{oy}" x2="{ox}" y2="{yt - 10}" stroke="{ink}" stroke-width="1.5" '
+          f'marker-end="url(#max-{v})"/>',
+          f'<text x="{(ox + xr) / 2:.0f}" y="{oy + 30}" font-size="{fs}" font-weight="600" fill="{ink}" '
+          f'text-anchor="middle">{e(L["x"])}</text>',
+          f'<text x="{ox + 10}" y="{oy - 12}" font-size="{fsub}" font-style="italic" fill="{muted}">'
+          f'{e(L["within"])}</text>']
+    # the rectangle's label
+    cx, cy = (ox + 0.70 * rw, oy - rh + 26) if narrow else (ox + 0.70 * rw, oy - rh + 45)    # above the budget curve
+    lines = _wrap(L['area'], 16) if narrow else ['Total carbon =', 'floor area \u00d7 carbon per m\u00b2']
+    o += [f'<text x="{cx:.0f}" y="{cy + 18 * i:.0f}" font-size="{13 if narrow else 15}" font-weight="600" fill="{ink}" '
+          f'text-anchor="middle">{e(t)}</text>' for i, t in enumerate(lines)]
+    # the two arrows: Avoid shrinks the width, Switch and Improve lower the height
+    ay = oy - rh - 16
+    o.append(f'<line x1="{ox + rw}" y1="{ay}" x2="{ox + rw - (70 if narrow else 110)}" y2="{ay}" stroke="{avoid}" '
+             f'stroke-width="4" marker-end="url(#mav-{v})"/>')
+    vx = ox + rw + 16
+    o += [f'<line x1="{vx}" y1="{oy - rh}" x2="{vx}" y2="{oy - rh + (70 if narrow else 80)}" stroke="{switch}" '
+          f'stroke-width="4" marker-end="url(#msw-{v})"/>',
+          f'<line x1="{vx + 6}" y1="{oy - rh}" x2="{vx + 6}" y2="{oy - rh + (56 if narrow else 66)}" stroke="{improve}" '
+          f'stroke-width="3"/>']
+    if not narrow:
+        o.append(f'<text x="{ox + rw}" y="{ay - 12}" font-size="15" fill="{ink}" text-anchor="end">'
+                 f'{e(L["avoid"])}</text>')
+        for i, t in enumerate(_wrap(L['switch'], 30)):
+            o.append(f'<text x="{vx + 18}" y="{oy - rh + 16 + 19 * i}" font-size="15" fill="{ink}">{e(t)}</text>')
+        for i, t in enumerate(_wrap(L['budget'], 36)):
+            o.append(f'<text x="{vx + 18}" y="{oy - 100 + 18 * i}" font-size="14" fill="{red}">{e(t)}</text>')
+        o.append(f'<text x="{W - 10}" y="24" font-size="13" font-style="italic" fill="{muted}" text-anchor="end">'
+                 f'{e(L["note"])}</text>')
+    else:                                                        # the key below the plot
+        y = oy + 66
+        for sym, text, col in (('budget', L['budget'], red), ('avoid', L['avoid'], ink), ('switch', L['switch'], ink)):
+            if sym == 'budget':
+                o.append(f'<line x1="14" y1="{y - 5}" x2="40" y2="{y - 5}" stroke="{red}" stroke-width="2.5" '
+                         'stroke-dasharray="7 5"/>')
+            elif sym == 'avoid':
+                o.append(f'<line x1="40" y1="{y - 5}" x2="16" y2="{y - 5}" stroke="{avoid}" stroke-width="4" '
+                         f'marker-end="url(#mav-{v})"/>')
+            else:
+                o.append(f'<line x1="27" y1="{y - 16}" x2="27" y2="{y + 4}" stroke="{switch}" stroke-width="4" '
+                         f'marker-end="url(#msw-{v})"/>')
+            for i, t in enumerate(_wrap(text, 38)):
+                o.append(f'<text x="50" y="{y + 18 * i}" font-size="13" fill="{col}">{e(t)}</text>')
+            y += 18 * len(_wrap(text, 38)) + 16
+        o.append(f'<text x="14" y="{y + 4}" font-size="12" font-style="italic" fill="{muted}">{e(L["note"])}</text>')
+    o.append('</g></svg>')
+    return '\n'.join(o)
 
 
 # Where each lever acts (checked against the model code, miletus/core/levers.py: L1 household size -> households;

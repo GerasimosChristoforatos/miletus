@@ -2,6 +2,10 @@
 
 A release that changes any published or computed result is marked **Results change**. Such a release always raises the version, and the version is stated in every run record.
 
+## 1.4.0 (2026-12-15)
+
+1.4.0: Explainer diagrams on Getting Started; new 'Where this run sits' chart; no change to results.
+
 ## 1.3.1 (2026-12-11)
 
 1.3.1: Layout, reporting window and Glossary. The 2026–2050 results and every published number are unchanged; with a reporting window shorter than 2050, every result shown now covers that window only (**Results change for windows shorter than 2050**).
