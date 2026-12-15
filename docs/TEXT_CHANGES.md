@@ -86,3 +86,11 @@ Step 8. Glossary entries are listed separately in docs/GLOSSARY_CHANGES.md.
 | 7 | Results | Budget share used up | not before 2050 / … reaches NZ housing's 2026–2050 share | not by <end> / … reaches NZ housing's <window> share |
 | 8 | Model | Budget and reporting window, help | The carbon, the budgets, the verdict and the value boxes cover this window; committed emissions after 2050 show for 2026–2050 only. | Every result shown covers this window only; results that exist only for 2026–2050 are hidden with a note. |
 | 9 | Glossary | Whole page | One list of 17 terms | Four sections (Key terms, Policy Intervention Levers, Budgets and results, Uncertainty and methods), 44 entries; each new or changed entry with its source in docs/GLOSSARY_CHANGES.md |
+
+# Interface text changes, version 1.4.0
+
+Step 9.
+
+| # | Page | Element | Before | After |
+|---|---|---|---|---|
+| 1 | About | How Miletus works | (text only) | The detailed model diagram (moved from Getting Started, unchanged), with "Scroll sideways to see the whole diagram." on screens narrower than 948 px |
