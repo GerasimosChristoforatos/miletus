@@ -480,3 +480,7 @@ The column headers and every other text are unchanged. `tests/test_start_text.py
 **About.** The copy of the diagram added in 1.4.0 is removed.
 
 The results, the "Where this run sits" chart (D42) and every published number are unchanged.
+
+## D44. Getting Started restored to the v1.3.1 version (1.4.2)
+
+Getting Started is restored from git to its state at the v1.3.1 release (merge 6520ae9): the "How the model works" diagram with no additions. This replaces the Getting Started part of D43 and the explainers of 1.4.0: the three steps, the "You choose" line, the result box, the phone scroll hint and "Two ways to cut carbon". Restored means not redrawn: `model_svg`, the page markup, the styles and the Getting Started tests are the v1.3.1 source. The code, styles, contrast pairs and tests used only by the removed parts are deleted. About → How Miletus works is as in 1.3.1. The "Where this run sits" chart (D42) stays. The results and every published number are unchanged.
