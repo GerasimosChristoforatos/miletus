@@ -2,6 +2,16 @@
 
 A release that changes any published or computed result is marked **Results change**. Such a release always raises the version, and the version is stated in every run record.
 
+## 1.5.0 (2026-12-16)
+
+1.5.0: Sufficiency/efficiency decomposition (LMDI) on Results and Compare; formal wording; no change to model results.
+
+- **Results:** the card "Where this run sits" is now "Floor area and carbon intensity" (cumulative over the reporting window). The scatter takes half the card on desktop; beside it (below it on phones) a new chart, "Reduction from Reference by driver", splits the change in embodied carbon from the Reference into less floor area (sufficiency) and less carbon per m² (efficiency) by the additive LMDI-I decomposition (Ang 2004), from the same totals as the scatter. The two parts add up exactly to the total change. For the Reference run a note takes the chart's place (decision D45).
+- **Compare:** the same pair: the scatter with one point per saved run, and grouped bars (sufficiency and efficiency for each saved run against the Reference), for the reporting window of the page.
+- **Formal wording:** titles are descriptive noun phrases in sentence case, body text is neutral, and the budget the user enters is called the "user-defined budget" throughout; every change is listed in docs/TEXT_CHANGES.md (decision D46).
+- **Glossary:** new entries LMDI decomposition, Sufficiency and Efficiency. **About:** one sentence on the decomposition under Method, and the method reference (Ang 2004).
+- **Model results:** unchanged. The scatter's two zero labels at the origin no longer overlap.
+
 ## 1.4.2 (2026-12-15)
 
 1.4.2: Getting Started diagram restored to the v1.3.1 version; no change to results.
