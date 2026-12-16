@@ -1670,6 +1670,18 @@ def server(input, output, session):
         ui.update_select('cmp_pick', selected=new)
         ui.update_text('cmp_name', value='')
 
+    def compare_lmdi(runs, views, end, yrs):
+        """Compare: the LMDI split of each saved run against the Reference over the same window (D45); a run that is the
+        Reference has no change to split and is named in a note instead."""
+        ref = W.view(reference_and_tl()[0], end)
+        items = [(n, DEC.lmdi_views(ref, v)) for (n, r), v in zip(runs, views) if r.run_label != 'REF']
+        refs = [n for n, r in runs if r.run_label == 'REF']
+        out = [fig_html(CH.lmdi_bars(items, yrs))] if items else []
+        if refs:
+            out.append(help_(T.lmdi_reference_runs(refs)))
+        out.append(help_(CH.LMDI_CAPTION))
+        return out
+
     @render.ui
     def compare():
         runs = saved()
@@ -1708,10 +1720,16 @@ def server(input, output, session):
             ui.layout_columns(ui.div(fig_html(CH.compare_annual(runs, end))),
                               ui.div(fig_html(CH.compare_cumulative_bands(runs, end))),
                               col_widths={'sm': (12, 12), 'lg': (6, 6)}),
-            ui.div(fig_html(CH.where_it_sits(
-                [(n, v, CH.compare_colours()[i % len(CH.compare_colours())]) for i, ((n, _), v) in enumerate(zip(runs, views))],
-                CH.compare_budgets([n for n, _ in runs], views), yrs, title=f'Where the saved runs sit, {yrs}')),
-                   help_(CH.SITS_CAPTION + ' ' + T.SITS_NOTE)),
+            ui.h5('Floor area and carbon intensity', class_='mt-4 mb-0'),
+            ui.p('Cumulative over the reporting window', class_='card-subtitle-line mb-2'),
+            ui.layout_columns(
+                ui.div(fig_html(CH.where_it_sits(
+                    [(n, v, CH.compare_colours()[i % len(CH.compare_colours())])
+                     for i, ((n, _), v) in enumerate(zip(runs, views))],
+                    CH.compare_budgets([n for n, _ in runs], views), yrs, title=f'Reporting window {yrs}')),
+                       help_(CH.SITS_CAPTION + ' ' + T.SITS_NOTE)),
+                ui.div(*compare_lmdi(runs, views, end, yrs)),
+                col_widths={'sm': (12, 12), 'lg': (6, 6)}),
             ui.div(fig_html(CH.compare_waterfalls([n for n, _ in runs], [waterfall_of(r.config, end) for _, r in runs],
                                                   yrs)),
                    help_(f'Lever contributions: {yrs}, one scale for every run. Key: '

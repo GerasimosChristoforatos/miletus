@@ -98,3 +98,10 @@ def test_compare_groups_one_bar_per_driver_for_each_run():
         tr = [t for t in fig.data if t.name == label]
         assert len(tr) == 1 and list(tr[0].y) == [n for n, _ in items]
         assert list(tr[0].x) == [-d[key] for _, d in items]
+
+
+def test_compare_names_saved_reference_runs_in_a_note():
+    import content as T
+    assert T.lmdi_reference_runs(['Reference']) == ('The saved run \u201cReference\u201d is the Reference run, so there is no '
+                                                    'change from the Reference to split.')
+    assert T.lmdi_reference_runs(['A', 'B', 'C']).startswith('The saved runs \u201cA\u201d, \u201cB\u201d and \u201cC\u201d are')

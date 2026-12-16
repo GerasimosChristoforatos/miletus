@@ -531,10 +531,11 @@ def lmdi_bars(items, years, title=None):
     hi = max([0.0] + xs_all)
     lo = min([0.0] + xs_all)
     pad = 0.4 * max(hi - lo, 1.0)                        # room for the value labels outside the bars
-    fig = _layout(fig, title or LMDI_TITLE, None, 440 if single else max(300, 120 + 90 * len(items)))
+    fig = _layout(fig, title or LMDI_TITLE, None, 440 if single else max(440, 160 + 110 * len(items)))
     fig.update_layout(hovermode='closest', barmode='overlay' if single else 'group', bargap=0.5,
-                      separators='. ', legend=dict(orientation='h', yanchor='top', y=-0.2, x=0))
-    fig.update_xaxes(title=f'kt CO2e, {years}', range=[lo - (pad if lo < 0 else 0), hi + pad],
+                      separators='. ', legend=dict(orientation='h', yanchor='top', y=-0.3, x=0),
+                      margin=dict(b=120))
+    fig.update_xaxes(title=f'kt CO2e, {years}', range=[lo - (pad if lo < 0 else 0), hi + pad], tickformat=',.0f',
                      zeroline=True, zerolinecolor=INK, zerolinewidth=1)
     order = [short for _, _, short in DRIVERS] if single else [name for name, _ in items]
     # each category's label on a line of its own above its bars, so the bars and their values keep the full width
@@ -543,7 +544,7 @@ def lmdi_bars(items, years, title=None):
                      showticklabels=False)
     names = [label for _, label, _ in DRIVERS] if single else order
     for i, text in enumerate(names):
-        fig.add_annotation(x=0, xref='paper', xanchor='left', y=i - 0.27 - (0 if single else 0.1), yref='y',
+        fig.add_annotation(x=0, xref='paper', xanchor='left', y=i - (0.27 if single else 0.36), yref='y',
                            yanchor='bottom', text=text, showarrow=False, font=dict(size=13, color=INK),
                            bgcolor='rgba(255,255,255,0.9)')
     return fig

@@ -321,6 +321,13 @@ SITS_NOTE = ('Floor area: new floor area built in the reporting window. Carbon p
 
 LMDI_REFERENCE_NOTE = 'This run is the Reference, so there is no change from the Reference to split.'
 
+
+def lmdi_reference_runs(names):
+    """Compare: the note for saved runs that are the Reference (no bars for them)."""
+    q = [f'\u201c{n}\u201d' for n in names]
+    return (f'The saved run {q[0]} is the Reference run' if len(q) == 1 else 'The saved runs ' + ', '.join(q[:-1])
+            + f' and {q[-1]} are the Reference run') + ', so there is no change from the Reference to split.'
+
 # ---------------------------------------------------------------- overbuild absorption ----
 ABSORPTION_HELP = ('The carbon budgets do not change. Other timings have no uncertainty band; with levers on they are '
                    'exploratory, and another year always is.')
