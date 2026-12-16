@@ -41,6 +41,7 @@ from miletus import record as REC                               # noqa: E402
 from miletus import budget_file as BFILE                        # noqa: E402
 from miletus import share as SH                                 # noqa: E402
 from miletus import window as W                                 # noqa: E402
+from miletus import decomposition as DEC                         # noqa: E402
 from miletus import more_results as MR                          # noqa: E402
 from miletus import __version__ as MILETUS_VERSION              # noqa: E402
 from miletus import views as V                                  # noqa: E402
@@ -443,8 +444,12 @@ page_results = panel(
                                                   selected='AR', inline=True), class_='small'),
                     ui.output_ui('fig_annual', class_='chart-output')),
             ui.card(ui.output_ui('fig_cumulative', class_='chart-output')), col_widths=(7, 5)),
-        ui.card(ui.card_header('Where this run sits'), ui.output_ui('fig_sits', class_='chart-output'),
-                help_(CH.SITS_CAPTION + ' ' + T.SITS_NOTE)),
+        ui.card(ui.card_header(ui.div('Floor area and carbon intensity'),
+                               ui.div('Cumulative over the reporting window', class_='card-subtitle-line')),
+                ui.layout_columns(ui.div(ui.output_ui('fig_sits', class_='chart-output'),
+                                         help_(CH.SITS_CAPTION + ' ' + T.SITS_NOTE)),
+                                  ui.div(ui.output_ui('fig_lmdi', class_='chart-output'), help_(CH.LMDI_CAPTION)),
+                                  col_widths={'sm': (12, 12), 'lg': (6, 6)})),
         ui.card(ui.card_header('Uncertainty'), ui.output_ui('uncertainty')),
         ui.card(ui.card_header('Why the floor area is built: demand bands'),
                 ui.input_radio_buttons('bands_what', None, {'floor': 'Floor area', 'carbon': 'Carbon'},
@@ -536,6 +541,7 @@ page_about = panel(
         ui.h5('References'),
         ui.tags.ol(*[ui.tags.li(ui.markdown(e)) for _, e in T.reference_entries()], class_='references'),
         help_(T.REFERENCES_NOTE),
+        ui.p(ui.strong('Method reference. '), *T.METHOD_REFERENCES),
         ui.h5('How to cite', id='how-to-cite'),
         ui.tags.ul(*[cite_item(c) for c in T.HOW_TO_CITE]),
         ui.h5('Licence'),
@@ -1234,6 +1240,18 @@ def server(input, output, session):
                                                 CH.palette()['runs']['reference'])]
         pts.append(('This run', v, CH.INK))
         return fig_html(CH.where_it_sits(pts, CH._budget_styles(v['B_kt']), v['years']))
+
+    @render.ui
+    def fig_lmdi():
+        res = need()
+        if res is None:
+            return None
+        r = res['r']
+        if r.run_label == 'REF':
+            return ui.p(T.LMDI_REFERENCE_NOTE, class_='mt-3')
+        v = W.view(r)
+        dec = DEC.lmdi_views(W.view(reference_and_tl()[0], v['end']), v)
+        return fig_html(CH.lmdi_bars([('This run', dec)], v['years']))
 
     @render.ui
     def fig_cumulative():

@@ -226,7 +226,9 @@ HOW_IT_WORKS = (
     ('Levers', 'Ten levers change one step of the chain each, from the Reference (current practice) to Moderate, '
      'Ambitious or the Theoretical Limit, or to a custom share of the way. They follow the PAS 2080 strategies: Avoid '
      'building floor area (L1\u2013L5), Switch to lower-carbon land and materials (L6\u2013L8), and Improve '
-     'construction and production (L9, L10). An adoption ramp sets how fast they reach full strength.'),
+     'construction and production (L9, L10). An adoption ramp sets how fast they reach full strength. Results and '
+     'Compare split each run\u2019s change in embodied carbon from the Reference into less floor area (sufficiency) '
+     'and less carbon per m\u00b2 (efficiency) by the LMDI decomposition (Ang 2004).'),
     ('Budgets: AR and AtP', 'The global budget is shared down to New Zealand new housing in two ways (an absolute '
      'environmental sustainability assessment). Acquired rights (AR) keeps the share of emissions the sector had in '
      'the past; ability to pay (AtP) shares by wealth and gives a much smaller budget. The level of exceedance (LoE) '
@@ -239,6 +241,10 @@ HOW_IT_WORKS = (
      '(B6) and benefits beyond the system (D). End of life (C) is not in the totals; it appears only in the range of '
      'emissions committed after 2050. The budget is a fixed yearly share of a 2\u00a0\u00b0C budget, not a '
      'remaining-budget path.'),
+)
+METHOD_REFERENCES = (   # methods of the app itself (not lever sources: those are the pack's list, word for word)
+    'Ang, B.W. (2004). Decomposition analysis for policymaking in energy: which is the preferred method? Energy '
+    'Policy 32(9), 1131\u20131139.',
 )
 PAPER_LINK = ('The paper: Christoforatos & Pickering (in preparation); the model and its documentation are in the '
               'model repository.', 'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz')
@@ -312,6 +318,8 @@ SITS_NOTE = ('Floor area: new floor area built in the reporting window. Carbon p
              'carbon (materials, construction, soil carbon loss, maintenance; the headline total) divided by that floor '
              'area, so each rectangle\u2019s area is the total. Each budget curve joins every combination that uses '
              'exactly that budget.')
+
+LMDI_REFERENCE_NOTE = 'This run is the Reference, so there is no change from the Reference to split.'
 
 # ---------------------------------------------------------------- overbuild absorption ----
 ABSORPTION_HELP = ('The carbon budgets do not change. Other timings have no uncertainty band; with levers on they are '
@@ -461,6 +469,15 @@ GLOSSARY_SECTIONS = (
          'how much the result could vary.'),
         ('Uncertainty band (percentiles)', 'The spread of the Monte Carlo results. The 5th–95th percentile band holds '
          'the middle 90 % of the draws and the 25th–75th the middle 50 %; the median is the 50th percentile.'),
+        ('LMDI decomposition', 'A method that splits a change in carbon exactly into the parts due to each factor of '
+         'a product, with no remainder (logarithmic mean Divisia index, LMDI-I; Ang 2004). Miletus splits the change '
+         'from the Reference, carbon = floor area \u00d7 carbon per m\u00b2, into sufficiency and efficiency.'),
+        ('Sufficiency', 'Meeting housing needs with less new floor area: fewer households to house, fewer empty or '
+         'demolished dwellings, and less floor area per dwelling and per occupant (the Avoid levers, L1\u2013L5). In '
+         'the LMDI decomposition, the part of the change in carbon due to the change in floor area.'),
+        ('Efficiency', 'Building each m\u00b2 with less embodied carbon: lower-carbon land and materials, cleaner '
+         'construction and production (the Switch and Improve levers, L6\u2013L10). In the LMDI decomposition, the '
+         'part of the change in carbon due to the change in carbon per m\u00b2.'),
         ('Shapley split', 'An order-free way to share the carbon saved among levers that act together: each lever gets '
          'its average contribution over every order in which the levers could be added.'),
         ('Published vs exploratory run', 'A published run matches a setting of the published analysis. An '

@@ -469,7 +469,83 @@ def where_it_sits(points, budgets, years, title=None):
     fig = _layout(fig, title or f'Reporting window {years}', 'Carbon per m² (kg CO2e)', 440)
     fig.update_layout(hovermode='closest', separators='. ')
     fig.update_xaxes(title='New floor area (Mm²)', range=[0, xmax], zeroline=True)
-    fig.update_yaxes(range=[0, ymax])
+    fig.update_yaxes(range=[0, ymax], ticklabelstandoff=8)   # the two 0 labels at the origin do not touch
+    return fig
+
+
+DRIVERS = (('area', 'Less floor area (sufficiency)', 'Less floor area<br>(sufficiency)'),
+           ('intensity', 'Less carbon per m² (efficiency)', 'Less carbon per m²<br>(efficiency)'))
+LMDI_TITLE = 'Reduction from Reference by driver'
+LMDI_CAPTION = 'Split by LMDI decomposition (Ang 2004). The per-lever split is shown under Lever contributions.'
+INCREASE = MUTED                    # an effect that adds carbon: the muted neutral grey (style.NEUTRALS)
+
+
+def _driver_colours():
+    st = palette()['strategies']
+    return {'area': st['avoid'], 'intensity': st['switch']}   # L1-L5 act on floor area; L6-L10 on carbon per m²
+
+
+def _lmdi_bar(dec, key):
+    """(x, text, hover) of one LMDI effect: x is the reduction (positive) or, for an effect that adds carbon, minus
+    the increase, so it plots to the left of zero."""
+    d, share = dec[key], dec[f'share_{key}']
+    if abs(d) < 0.5:                                    # no change, e.g. L9 and L10 leave the floor area as it is
+        return 0.0, '0', 'No change<br>0 % of the total change'
+    what = 'Reduction' if d < 0 else 'Increase'
+    n = (lambda v: f'{v:,.0f}'.replace(',', '\u202f'))          # as the pages: thousands by a narrow space (tnum)
+    pct = '–' if share is None else f'{100 * share:.0f} %'
+    text = n(-d) if d < 0 else '+' + n(d)
+    return -d, text, f'{what} {n(abs(d))} kt CO2e<br>{pct} of the total change'
+
+
+def lmdi_bars(items, years, title=None):
+    """The LMDI split of the change in carbon from the Reference (D45). items: [(name, dec)] with dec =
+    decomposition.lmdi(); one item: one bar per driver; several (Compare): one group per run, a bar per driver. A
+    reduction is a positive bar in the driver's colour; an effect that adds carbon is a bar left of zero in grey."""
+    cols = _driver_colours()
+    fig = go.Figure()
+    single = len(items) == 1
+    xs_all = []
+    for key, label, short in DRIVERS:
+        for inc in (False, True):
+            ys, xs, texts, hovers = [], [], [], []
+            for name, dec in items:
+                x, text, hover = _lmdi_bar(dec, key)
+                if (dec[key] > 0) != inc:
+                    continue
+                ys.append(short if single else name)
+                xs.append(x)
+                texts.append(text)
+                hovers.append(f'<b>{label}</b>' + ('' if single else f' · {name}') + f'<br>{hover}')
+                xs_all.append(x)
+            if not ys:
+                continue
+            fig.add_trace(go.Bar(
+                x=xs, y=ys, orientation='h', name='Increase in carbon' if inc else label,
+                legendgroup='inc' if inc else key,
+                showlegend=(inc or not single) and not (inc and any(t.legendgroup == 'inc' for t in fig.data)),
+                offsetgroup=None if single else key,
+                marker=dict(color=INCREASE if inc else cols[key], line=dict(width=0)),
+                text=texts, textposition='outside', cliponaxis=False,
+                hovertext=hovers, hovertemplate='%{hovertext}<extra></extra>'))
+    hi = max([0.0] + xs_all)
+    lo = min([0.0] + xs_all)
+    pad = 0.4 * max(hi - lo, 1.0)                        # room for the value labels outside the bars
+    fig = _layout(fig, title or LMDI_TITLE, None, 440 if single else max(300, 120 + 90 * len(items)))
+    fig.update_layout(hovermode='closest', barmode='overlay' if single else 'group', bargap=0.5,
+                      separators='. ', legend=dict(orientation='h', yanchor='top', y=-0.2, x=0))
+    fig.update_xaxes(title=f'kt CO2e, {years}', range=[lo - (pad if lo < 0 else 0), hi + pad],
+                     zeroline=True, zerolinecolor=INK, zerolinewidth=1)
+    order = [short for _, _, short in DRIVERS] if single else [name for name, _ in items]
+    # each category's label on a line of its own above its bars, so the bars and their values keep the full width
+    # on a phone (left-hand tick labels took half of a 320 px chart)
+    fig.update_yaxes(title=None, categoryorder='array', categoryarray=order, range=[len(order) - 0.5, -0.75],
+                     showticklabels=False)
+    names = [label for _, label, _ in DRIVERS] if single else order
+    for i, text in enumerate(names):
+        fig.add_annotation(x=0, xref='paper', xanchor='left', y=i - 0.27 - (0 if single else 0.1), yref='y',
+                           yanchor='bottom', text=text, showarrow=False, font=dict(size=13, color=INK),
+                           bgcolor='rgba(255,255,255,0.9)')
     return fig
 
 

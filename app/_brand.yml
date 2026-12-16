@@ -280,6 +280,9 @@ defaults:
         .help-text, .form-text, .small, small { font-size: 0.8125rem; }
         /* body lines at most 75 characters: 30em keeps every measured line at 75 characters or fewer (measured on every page, D39) */
         .text-block, .tab-pane p, .tab-pane li, .tab-pane dd, .tab-pane dt, .verdict, .glossary-def { max-width: 30em; }
+        /* a card's subtitle: one line under its title, in the body font (1.5.0) */
+        .card-subtitle-line { display: block; font-family: Inter, system-ui, Arial, sans-serif; font-size: 0.8125rem; font-weight: 400; color: #595959; }
+        .card-header:has(.card-subtitle-line) { display: flex; flex-direction: column; align-items: flex-start; }
         .bslib-value-box .value-box-value { font-size: 1.9375rem; font-weight: 600; line-height: 1.2; }
         .bslib-value-box .value-box-title { font-size: 0.8125rem; color: #595959; text-transform: none; }
         .bslib-value-box { background: #FFFFFF !important; color: #1A1A1A !important; border: 1px solid #E5E5E5;

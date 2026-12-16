@@ -116,3 +116,16 @@ Step 11. Getting Started and About are restored from git to their state at the v
 | # | Page | Element | Before | After |
 |---|---|---|---|---|
 | 1 | Getting Started | How the model works | The 1.3.1 diagram with "You choose: …" above the levers, a "Result: …" box under step 5, the phone hint "Scroll sideways to see the whole diagram." and, below, "Two ways to cut carbon" with its labels and caption (1.4.0–1.4.1) | The 1.3.1 diagram only, as released in 1.3.1 |
+
+# Interface text changes, version 1.5.0
+
+Step 12. Items 1 and 2: the reduction by driver (D45). Item 3, the formal wording across the app, follows in its own table below.
+
+| # | Page | Element | Before | After |
+|---|---|---|---|---|
+| 1 | Results | Card title | Where this run sits | Floor area and carbon intensity; subtitle "Cumulative over the reporting window" |
+| 2 | Results | Reduction from Reference by driver (new chart) | — | Bars "Less floor area (sufficiency)" and "Less carbon per m² (efficiency)"; x-axis "kt CO2e, 2026–<end>"; legend "Increase in carbon" when an effect adds carbon; hover "Reduction/Increase <n> kt CO2e", "<n> % of the total change". Caption: "Split by LMDI decomposition (Ang 2004). The per-lever split is shown under Lever contributions." |
+| 3 | Results | Reference run, in place of the chart | — | This run is the Reference, so there is no change from the Reference to split. |
+| 4 | Glossary | Uncertainty and methods | — | New entries: LMDI decomposition, Sufficiency, Efficiency (text in docs/GLOSSARY_CHANGES.md) |
+| 5 | About | How Miletus works, Levers | … An adoption ramp sets how fast they reach full strength. | … An adoption ramp sets how fast they reach full strength. Results and Compare split each run’s change in embodied carbon from the Reference into less floor area (sufficiency) and less carbon per m² (efficiency) by the LMDI decomposition (Ang 2004). |
+| 6 | About | References | — | Method reference. Ang, B.W. (2004). Decomposition analysis for policymaking in energy: which is the preferred method? Energy Policy 32(9), 1131–1139. |

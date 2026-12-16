@@ -81,6 +81,11 @@ def pairs():
         ('Exploratory status chip and stale note: text on amber', BS['warning-text'], BS['warning-bg'], TEXT),
         ('Error text (logo red) on white', error, white, TEXT),
         ('Error box: ink text on white', ink, white, TEXT),
+        # Results and Compare, reduction by driver (1.5.0): bars on white, their labels in ink; the card subtitle
+        ('Driver bars: sufficiency (Avoid colour) on white', TINT['avoid'][0], white, UI),
+        ('Driver bars: efficiency (Switch colour) on white', TINT['switch'][0], white, UI),
+        ('Driver bars: an increase (muted grey #6E6E6E) on white', '#6E6E6E', white, UI),
+        ('Card subtitle (#595959) on white', '#595959', white, TEXT),
     ]
     for s, (full, tint) in TINT.items():
         rows += [(f'Lever card ({s}): ink text on the tint', ink, tint, TEXT),
