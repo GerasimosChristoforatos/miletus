@@ -521,3 +521,13 @@ It also checks that the scatter and the bars use the same totals.
 Improve only at Ambitious (S3): sufficiency 0.0 exactly (L9 and L10 leave the floor area as it is) and efficiency −1 796.0 kt CO2e. The chart shows an effect that adds carbon as a grey bar left of zero, labelled with a plus sign, with "Increase in carbon" in the legend.
 
 **Display.** On desktop the scatter and the bars each take half the card; on phones they are stacked, the scatter first. Each driver's or run's label sits on its own line above its bars, so the bars and their values keep the whole width on a phone. A Reference run shows a one-line note instead of the chart. The caption is "Split by LMDI decomposition (Ang 2004). The per-lever split is shown under Lever contributions." The y-axis tick labels of the scatter are moved 8 px left, so that the two 0 labels at the origin no longer touch; in 1.4.0 they did.
+
+## D46. Formal wording across the interface (1.5.0)
+
+**Rule.** Titles are descriptive noun phrases in sentence case. Body text is plain and neutral, with no second person and no questions; instructions are in direct form ("Select…", "Press Run…"). The budget the user enters is called the "user-defined budget" everywhere: in labels, charts, error messages, the settings table and the settings descriptions. Before this change it was called "your budget" in some places and "your own budget" in others. Scientific statements, numbers, citations and method text keep their content; only the wording changes. docs/TEXT_CHANGES.md (1.5.0, item 3) lists every change, before and after.
+
+**Names kept.** The navigation page names (Getting Started, Model, Results, Compare, Glossary, About), "Policy Intervention Levers" and the scenario and level names are names, so they keep their capitals.
+
+**Headings in About.** "How Miletus works" is now "Method". "How to cite" is now "Citation". The anchor #how-to-cite is kept, so links made before this change still open the section.
+
+**Getting Started.** The page was restored to its v1.3.1 form in 1.4.2 (D44). Its headings and two labels in the diagram are now changed under this rule. The diagram itself, its layout and its colours are as in v1.3.1.

@@ -295,7 +295,7 @@ def mult_grid():
 
 def preset_bar():
     return ui.card(
-        ui.card_header('Published Scenarios'),
+        ui.card_header('Published scenarios'),
         help_(T.SCENARIOS_HELP),
         ui.div(*[ui.input_action_button(k, T.SCENARIOS[key][0], class_='btn-scenario me-1 mb-1 run-control')
                  for k, key in READY.items()]))
@@ -350,9 +350,9 @@ page_start = panel(
     ui.div(
         ui.h2(T.START_TITLE, class_='start-title mt-3'),
         ui.p(T.START_TEXT, class_='text-block'),
-        ui.h4('How to use it', class_='mt-4'),
+        ui.h4('Steps', class_='mt-4'),
         ui.tags.ol(*[ui.tags.li(ui.strong(head + ' '), text) for head, text in T.START_STEPS], class_='text-block'),
-        ui.h4('How the model works', class_='mt-4'),
+        ui.h4('Model structure', class_='mt-4'),
         ui.HTML(T.model_svg()),
         class_='container', style='max-width: 1450px'))
 
@@ -381,7 +381,7 @@ page_model = panel(
                                                    DEF['const_rate'])),
                 help_(T.MODEL_HELP['replacement']), help_(T.MODEL_HELP['constant_rate_pct'])),
             ui.accordion_panel(
-                'Overbuild Absorption',
+                'Overbuild absorption',
                 ui.input_radio_buttons('absorb_choice', 'The 2026 overbuild surplus is taken up',
                                        M.ABSORPTION_CHOICES, selected=DEF['absorb_choice']),
                 ui.panel_conditional("input.absorb_choice === 'year'",
@@ -389,7 +389,7 @@ page_model = panel(
                                                       min=ABSORPTION_END_MIN, max=ABSORPTION_END_MAX, step=1)),
                 help_(T.MODEL_HELP['overbuild_absorption']), help_(T.ABSORPTION_HELP)),
             ui.accordion_panel(
-                'Completion Rate & Consent Lag',
+                'Completion rate and consent lag',
                 ui.input_numeric('completion_rate', 'Completion rate (share of consented floor area built)',
                                  DEF['completion_rate'], min=COMPLETION_RATE_MIN, max=COMPLETION_RATE_MAX,
                                  step=0.005),
@@ -416,10 +416,10 @@ page_model = panel(
                     ui.input_radio_buttons('user_mode', None, M.USER_MODE_CHOICES, selected=DEF['user_mode'],
                                            inline=True),
                     ui.panel_conditional("input.user_mode === 'total'",
-                                         ui.input_numeric('user_total', 'Your budget, total 2026–2050 (kt CO2e)',
+                                         ui.input_numeric('user_total', 'User-defined budget, total 2026–2050 (kt CO2e)',
                                                           DEF['user_total'], min=0)),
                     ui.panel_conditional("input.user_mode === 'file'",
-                                         ui.input_file('user_file', 'Your budget by year (CSV or Excel)',
+                                         ui.input_file('user_file', 'User-defined budget by year (CSV or Excel)',
                                                        accept=['.csv', '.xlsx'], multiple=False),
                                          ui.download_button('dl_template', 'Template (CSV)', class_='btn-sm mb-2'),
                                          ui.output_ui('user_file_status')),
@@ -451,7 +451,7 @@ page_results = panel(
                                   ui.div(ui.output_ui('fig_lmdi', class_='chart-output'), help_(CH.LMDI_CAPTION)),
                                   col_widths={'sm': (12, 12), 'lg': (6, 6)})),
         ui.card(ui.card_header('Uncertainty'), ui.output_ui('uncertainty')),
-        ui.card(ui.card_header('Why the floor area is built: demand bands'),
+        ui.card(ui.card_header('Demand bands'),
                 ui.input_radio_buttons('bands_what', None, {'floor': 'Floor area', 'carbon': 'Carbon'},
                                        selected='floor', inline=True),
                 ui.layout_columns(ui.output_ui('fig_bands', class_='chart-output'), ui.output_ui('fig_shares', class_='chart-output'), col_widths=(7, 5))),
@@ -514,19 +514,19 @@ def cite_item(text):
 
 FOOTER = ui.tags.footer(
     ui.span(T.edition_title()), ' · ', ui.span(f'model version {_M["version"]}'), ' · ',
-    ui.a('How to cite', href='#how-to-cite', class_='go-cite'), class_='app-footer')
+    ui.a('Citation', href='#how-to-cite', class_='go-cite'), class_='app-footer')
 
 page_about = panel(
     'About',
     ui.div(
         ui.img(src=asset('www/miletus-logo.svg'), alt='Miletus', class_='about-logo'),
         ui.p(T.ABOUT_WHAT),
-        ui.h5('Based on'),
+        ui.h5('Underlying analysis'),
         ui.p(T.BASED_ON[0].upper() + T.BASED_ON[1:]),
-        ui.h5('How Miletus works'),
+        ui.h5('Method'),
         *[ui.p(ui.strong(h + '. '), t) for h, t in T.HOW_IT_WORKS],
         ui.p(ui.a(T.PAPER_LINK[0], href=T.PAPER_LINK[1], target='_blank', rel='noopener')),
-        ui.h5('What’s new'),
+        ui.h5('Version history'),
         ui.tags.ul(*[ui.tags.li(ui.strong(vs[0] if len(vs) == 1 else f'{vs[0]}–{vs[-1]}'), ': ', text)
                      for vs, text in T.WHATS_NEW], class_='whats-new'),
         ui.p('Full change log: ', ui.a('CHANGELOG.md in the repository', href=T.CHANGELOG_URL, target='_blank',
@@ -542,7 +542,7 @@ page_about = panel(
         ui.tags.ol(*[ui.tags.li(ui.markdown(e)) for _, e in T.reference_entries()], class_='references'),
         help_(T.REFERENCES_NOTE),
         ui.p(ui.strong('Method reference. '), *T.METHOD_REFERENCES),
-        ui.h5('How to cite', id='how-to-cite'),
+        ui.h5('Citation', id='how-to-cite'),
         ui.tags.ul(*[cite_item(c) for c in T.HOW_TO_CITE]),
         ui.h5('Licence'),
         ui.p(T.LICENCE),
@@ -655,7 +655,7 @@ $(document).on('click', '#copy_link', function() {
   function done() { mToast('Share link copied'); mTrack('share-link-copied', 'Share link copied', true); }
   function fallback() {
     ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    if (ok) done(); else mToast('Copying did not work here: the link is selected, copy it with Ctrl+C or ⌘C');
+    if (ok) done(); else mToast('The link could not be copied automatically. It is selected: copy it with Ctrl+C or ⌘C.');
   }
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, fallback);
   else fallback();
@@ -679,11 +679,11 @@ $(document).on('click', 'a.shiny-download-link', function() {
     if (paused) return; paused = true;
     const o = document.createElement('div'); o.id = 'pause-overlay';
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pause-card';
-    b.textContent = 'Paused to save resources — click to continue';
+    b.textContent = 'Session paused to save resources. Click to continue.';
     o.appendChild(b);
     if (saved > 0) { const n = document.createElement('p'); n.className = 'pause-note';
-      n.textContent = 'Your ' + (saved === 1 ? 'saved run' : saved + ' saved runs') +
-                      ' for Compare cannot be restored; the current settings will be.'; o.appendChild(n); }
+      n.textContent = (saved === 1 ? 'The saved run' : 'The ' + saved + ' saved runs') +
+                      ' for Compare cannot be restored; the current settings will be restored.'; o.appendChild(n); }
     o.addEventListener('click', function() { location.reload(); });
     document.body.appendChild(o); b.focus();
   }
@@ -1092,7 +1092,7 @@ def server(input, output, session):
             return ui.span('Not run: ' + res['error'], class_='run-summary text-danger')
         if stale():                                   # a setting changed since: the message no longer holds
             return None
-        return ui.span('Run complete — ', ui.input_action_link('goto_results', 'see Results'),
+        return ui.span('Run complete. ', ui.input_action_link('goto_results', 'Open Results'),
                        ui.span(f'  ({res["seconds"]:.2f} s)', class_='text-muted small'), class_='run-summary')
 
     @reactive.effect
@@ -1118,7 +1118,7 @@ def server(input, output, session):
         cfg = res['cfg']
         ch = {'AR': 'Budget: acquired rights (AR)', 'AtP': 'Budget: ability to pay (AtP)'}
         if cfg.budget == 'user':
-            ch['user'] = 'Your budget' + (' (spread evenly)' if cfg.user_budget_total_kt is not None else '')
+            ch['user'] = 'User-defined budget' + (' (spread evenly)' if cfg.user_budget_total_kt is not None else '')
         ui.update_radio_buttons('annual_budget', choices=ch, selected=cfg.budget, inline=True)
 
     @render.ui
@@ -1198,7 +1198,7 @@ def server(input, output, session):
 
         r = res['r']
         principles = ['AR', 'AtP'] + (['user'] if v['B_kt']['user'] is not None else [])
-        pname = {'AR': 'acquired rights', 'AtP': 'ability to pay', 'user': 'your budget'}
+        pname = {'AR': 'acquired rights', 'AtP': 'ability to pay', 'user': 'user-defined budget'}
 
         def loe_box(k):
             name = {'AR': 'LoE_AR', 'AtP': 'LoE_AtP', 'user': 'LoE_user'}[k]
@@ -1309,7 +1309,7 @@ def server(input, output, session):
                 ui.notification_show('The uncertainty run was cancelled.', type='message', duration=5)
             except MCJOB.WorkerFailed as e:
                 print(f'uncertainty run failed: {e}', file=sys.stderr)
-                ui.notification_show('The uncertainty run stopped before it finished. Your run is not affected.',
+                ui.notification_show('The uncertainty run stopped before it finished. The results of the run are not affected.',
                                      type='error', duration=15)
             except Exception:
                 ui.notification_show('The uncertainty run failed. Try again.', type='error', duration=10)
@@ -1342,7 +1342,7 @@ def server(input, output, session):
                           ui.download_button('dl_band', 'Uncertainty band (CSV)', class_='btn-sm'), note)
         busy = mc_task.status() == 'running'
         if busy and mc_key() != MC.draws_key(cfg):
-            return ui.div(ui.p('Another of your uncertainty runs is in progress.'),
+            return ui.div(ui.p('Another uncertainty run of this session is in progress.'),
                           ui.input_action_button('mc_cancel', 'Cancel it', class_='btn-sm btn-outline-secondary'),
                           ui.output_ui('mc_progress'))
         secs = MC.estimated_seconds()
@@ -1367,7 +1367,7 @@ def server(input, output, session):
         if st['phase'] == 'waiting':
             k = MCQ.position(st['ticket'])
             secs = MCQ.wait_seconds(st['ticket'], MC.estimated_seconds())
-            where = 'you are next in line' if not k else f'you are number {k + 1} in line'
+            where = 'next in the queue' if not k else f'number {k + 1} in the queue'
             return ui.div(f'Waiting: {where} (about {max(5, 5 * round(secs / 5))} s).', class_='small mt-2',
                           role='status')
         j, n = st['progress']
@@ -1558,7 +1558,7 @@ def server(input, output, session):
                 ui.div('Source: ' + row['source'], class_='small text-muted'),
                 class_='ref-item'))
         ref = ui.div(
-            ui.h6('Beside reference values', class_='mt-3'),
+            ui.h6('Comparison with reference values', class_='mt-3'),
             *items,
             ui.p(REFERENCE_CAVEAT, class_='small fw-semibold'),
             help_('This run: the carbon of the stages named, summed over the reporting window, per m2 of floor area '
@@ -1603,8 +1603,8 @@ def server(input, output, session):
             ui.p('This link opens Miletus with this run’s settings:'),
             ui.tags.textarea(url, readonly=True, rows=3, class_='form-control', onclick='this.select()', id='share_url'),
             ui.tags.button('Copy link', type='button', id='copy_link', class_='btn btn-sm btn-primary mt-2'),
-            help_('The page address in your browser is the same link.'),
-            title='Share this run', easy_close=True, footer=ui.modal_button('Close')))
+            help_('The address in the browser shows the same link.'),
+            title='Share link', easy_close=True, footer=ui.modal_button('Close')))
 
     @reactive.effect
     @reactive.event(input.save_btn)
@@ -1613,12 +1613,12 @@ def server(input, output, session):
         if res is None:
             return
         if len(saved()) >= MAX_SAVED:
-            ui.notification_show(f'You can keep {MAX_SAVED} runs: remove one on the Compare page first.',
+            ui.notification_show(f'Up to {MAX_SAVED} runs can be saved. Remove one on the Compare page first.',
                                  type='warning', duration=6)
             return
         ui.modal_show(ui.modal(
-            ui.input_text('save_name', 'Name this run', value=res['name'][:40]),
-            title='Save this run', easy_close=True,
+            ui.input_text('save_name', 'Name of the run', value=res['name'][:40]),
+            title='Saved run', easy_close=True,
             footer=ui.TagList(ui.modal_button('Cancel'),
                               ui.input_action_button('save_ok', 'Save', class_='btn-primary'))))
 
@@ -1686,7 +1686,7 @@ def server(input, output, session):
     def compare():
         runs = saved()
         if not runs:
-            return ui.div(ui.h2('Compare runs', class_='page-title'),
+            return ui.div(ui.h2('Comparison of saved runs', class_='page-title'),
                           ui.p(f'No saved runs yet. Press “Save this run” on the Results page (up to {MAX_SAVED}).'))
         end = int(input.window_end() or 2050)
         views = [W.view(r, end) for _, r in runs]
@@ -1715,7 +1715,7 @@ def server(input, output, session):
         note = (f'Figures are for {yrs}, the reporting window on the Model page.'
                 + (' Runs made with another window are shown over this one.' if own else ''))
         return ui.div(
-            ui.h2('Compare runs', class_='page-title'), help_(note),
+            ui.h2('Comparison of saved runs', class_='page-title'), help_(note),
             ui.div(ui.tags.table(head, *rows, class_='table table-sm w-auto'), class_='table-responsive'),
             ui.layout_columns(ui.div(fig_html(CH.compare_annual(runs, end))),
                               ui.div(fig_html(CH.compare_cumulative_bands(runs, end))),
@@ -1768,4 +1768,4 @@ app = App(app_ui, server, static_assets={'/plotly': PLOTLY_JS, '/www': os.path.j
 # A public app shows no Python error text: any unexpected failure in an output gives this
 # plain message (the full traceback still goes to the server log).
 app.sanitize_errors = True
-app.sanitize_error_msg = 'Something went wrong while drawing this part. Change a setting or press Run again.'
+app.sanitize_error_msg = 'This output could not be drawn. Change a setting or press Run again.'

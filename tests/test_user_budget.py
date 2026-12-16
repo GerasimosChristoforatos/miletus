@@ -41,7 +41,7 @@ def test_total_and_even_file_give_the_same_loe(total, ref):
         assert b.loe == a.loe
     for r in (a, b):
         assert r.metrics == ref.metrics                                        # AR, AtP and the run unchanged
-        assert r.setting == 'exploratory' and any('own carbon budget' in w for w in r.setting_reasons)
+        assert r.setting == 'exploratory' and any('user-defined carbon budget' in w for w in r.setting_reasons)
 
 
 def test_window_share_of_a_total():

@@ -132,3 +132,70 @@ Step 12. Items 1 and 2: the reduction by driver (D45). Item 3, the formal wordin
 | 7 | Compare | Where the saved runs sit (chart title) | Where the saved runs sit, 2026–<end> | Section heading "Floor area and carbon intensity", subtitle "Cumulative over the reporting window"; chart title "Reporting window 2026–<end>" |
 | 8 | Compare | Reduction from Reference by driver (new chart) | — | One group per saved run, bars "Less floor area (sufficiency)" and "Less carbon per m² (efficiency)", same axis, legend, hover and caption as on Results |
 | 9 | Compare | Saved runs that are the Reference (new note) | — | The saved run “<name>” is the Reference run, so there is no change from the Reference to split. (several: The saved runs “<a>” and “<b>” are the Reference run, …) |
+
+## Item 3: formal wording
+
+Rules applied: titles are descriptive noun phrases in sentence case; no conversational or second-person text; instructions in direct form; one term for the budget the user enters ("user-defined budget"). Scientific statements, numbers, citations and method text are unchanged. A text that appears in several places is listed once, with every place named.
+
+| # | Page | Element | Before | After |
+|---|---|---|---|---|
+| 10 | Getting Started | Heading | How to use it | Steps |
+| 11 | Getting Started | Heading above the diagram | How the model works | Model structure |
+| 12 | Getting Started | Step 1 heading | Choose. | Settings. |
+| 13 | Getting Started | Step 3 heading | Compare & Share. | Comparison and sharing. |
+| 14 | Getting Started | Diagram, budget chip | your own budget | user-defined budget |
+| 15 | Getting Started | Diagram, label above the budget chips | your choice of budget | choice of budget |
+| 16 | Model | Card title | Published Scenarios | Published scenarios |
+| 17 | Model | Section title | Overbuild Absorption | Overbuild absorption |
+| 18 | Model | Section title | Completion Rate & Consent Lag | Completion rate and consent lag |
+| 19 | Model | Budget option | Your own budget (Miletus option, exploratory) | User-defined budget (Miletus option, exploratory) |
+| 20 | Model | Field label | Your budget, total 2026–2050 (kt CO2e) | User-defined budget, total 2026–2050 (kt CO2e) |
+| 21 | Model | Field label | Your budget by year (CSV or Excel) | User-defined budget by year (CSV or Excel) |
+| 22 | Model | Error message | Enter your own budget: the total for 2026–2050 in kt CO2e. | Enter the user-defined budget: the total for 2026–2050 in kt CO2e. |
+| 23 | Model | Error message | Upload your budget file (columns year and budget_kt, …) | Upload the budget file (columns year and budget_kt, …) |
+| 24 | Model | Field names in error messages | Your budget; Your budget file | User-defined budget; User-defined budget file |
+| 25 | Model | Run status | Run complete — see Results | Run complete. Open Results |
+| 26 | Results | Card title | Why the floor area is built: demand bands | Demand bands |
+| 27 | Results | Annual and cumulative charts, legend and bar label; Floor area and carbon intensity, budget curve | Your budget (spread evenly) / Your budget | User-defined budget (spread evenly) / User-defined budget |
+| 28 | Results | LoE value box | LoE, your budget | LoE, user-defined budget |
+| 29 | Results | Settings of this run, Budget row and run descriptions | your own (budget) | user-defined (budget) |
+| 30 | Results | Settings of this run, row name | Your budget | User-defined budget |
+| 31 | Results | Exploratory-setting reason | your own carbon budget | a user-defined carbon budget |
+| 32 | Results | Floor area and carbon intensity, caption | Below the red line = within that budget. | Below a budget line: within that budget. |
+| 33 | Results | Lever contributions, chart title | Each lever alone: carbon saved, 2026–<end> | Carbon saved by each lever alone, 2026–<end> |
+| 34 | Results | Lever contributions, chart title | Step by step (PAS 2080 order): carbon 2026–<end> | Carbon after each lever in PAS 2080 order, 2026–<end> |
+| 35 | Results | Uncertainty, status | Another of your uncertainty runs is in progress. | Another uncertainty run of this session is in progress. |
+| 36 | Results | Uncertainty, queue status | Waiting: you are next in line / you are number <n> in line (about … s). | Waiting: next in the queue / number <n> in the queue (about … s). |
+| 37 | Results | Toast | The uncertainty run stopped before it finished. Your run is not affected. | The uncertainty run stopped before it finished. The results of the run are not affected. |
+| 38 | Results | Share link, dialog title | Share this run | Share link |
+| 39 | Results | Share link, note | The page address in your browser is the same link. | The address in the browser shows the same link. |
+| 40 | Results | Toast after a failed copy | Copying did not work here: the link is selected, copy it with Ctrl+C or ⌘C | The link could not be copied automatically. It is selected: copy it with Ctrl+C or ⌘C. |
+| 41 | Results | Save run, dialog title | Save this run | Saved run |
+| 42 | Results | Save run, field label | Name this run | Name of the run |
+| 43 | Results | Toast when four runs are saved | You can keep 4 runs: remove one on the Compare page first. | Up to 4 runs can be saved. Remove one on the Compare page first. |
+| 44 | More results | Heading | Beside reference values | Comparison with reference values |
+| 45 | Compare | Page title (with and without saved runs) | Compare runs | Comparison of saved runs |
+| 46 | Compare | Chart title | Lever contributions per run, step by step (PAS 2080 order): carbon 2026–<end> | Carbon after each lever in PAS 2080 order, per run, 2026–<end> |
+| 47 | Glossary | Ramp (adoption) | … by 2030 and by 2045 are tested; or a year you choose) | … by 2030 and by 2045 are tested; or another year) |
+| 48 | About | Introduction | … runs the published model unchanged and lets you change its options and levers; … | … runs the published model unchanged and allows its options and levers to be changed; … |
+| 49 | About | Heading | Based on | Underlying analysis |
+| 50 | About | Heading | How Miletus works | Method |
+| 51 | About | Method, paragraph heading | What it covers, and what not | Scope |
+| 52 | About | Method, Uncertainty | … a full Monte Carlo on demand is available when you run Miletus locally (see the README). | … a full Monte Carlo on demand is available when Miletus is run locally (see the README). |
+| 53 | About | Heading | What’s new | Version history |
+| 54 | About | Feedback link | Found a problem or have an idea? Open an issue on GitHub. | Report a problem or suggest a change: open an issue on GitHub. |
+| 55 | About | Privacy | … We count anonymous visits … For each run we also count which lever levels … | … It counts anonymous visits … For each run it also counts which lever levels … |
+| 56 | About and footer | Heading and footer link | How to cite | Citation (the page anchor stays #how-to-cite, so older links still work) |
+| 57 | All pages | Error shown in place of an output | Something went wrong while drawing this part. Change a setting or press Run again. | This output could not be drawn. Change a setting or press Run again. |
+| 58 | All pages | Pause overlay | Paused to save resources — click to continue | Session paused to save resources. Click to continue. |
+| 59 | All pages | Pause overlay, note | Your saved run / Your <n> saved runs for Compare cannot be restored; the current settings will be. | The saved run / The <n> saved runs for Compare cannot be restored; the current settings will be restored. |
+| 60 | Settings schema | Descriptions of budget and user_budget_total_kt, user_budget_kt, replacement | your own budget …; Your own budget, one total …; Your own budget by year …; a constant rate you set | a user-defined budget …; User-defined budget, one total …; User-defined budget by year …; a constant rate set by the user |
+
+Checked and left as they are:
+
+- Page names in the navigation (Getting Started, Model, Results, Compare, Glossary, About) and the term "Policy Intervention Levers" are names, set in earlier steps; they keep their capitals.
+- Scenario and level names (Reference, Moderate Pathway, Ambitious Pathway, Theoretical Limit) are names.
+- No exclamation marks, emojis or the words "magic", "journey", "let's", "simply" or "powerful" were found in any interface text (app/, miletus/ and the JavaScript in app/app.py).
+- CSV headers: the first line of every CSV ("# Miletus NZ <version>: reporting window 2026-<end>; every value covers these years only.") and the column names were already plain; unchanged.
+- "Plastics & paint" is the model's material category (PLASTICS & PAINT) and stays as it is.
+- README.md and the static fallback page are not part of the app's interface; they are unchanged.

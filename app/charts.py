@@ -119,7 +119,7 @@ def annual_carbon(r, budget=None, ref=None, band=None, band_label=None):
             ub = ub[ub.index <= end]
             spread = r.config.user_budget_total_kt is not None
             fig.add_trace(go.Scatter(x=list(ub.index), y=ub.values, mode='lines',
-                                     name='Your budget' + (' (spread evenly)' if spread else ''),
+                                     name='User-defined budget' + (' (spread evenly)' if spread else ''),
                                      line=dict(color=INK, width=2.5, dash='dashdot' if spread else 'solid'),
                                      hovertemplate='%{y:,.0f} kt'))
     else:
@@ -155,8 +155,8 @@ def cumulative(r, band=None):
     fig.add_trace(go.Bar(x=[f'Budget AtP<br>{yrs}'], y=[v['B_kt']['AtP']], marker_color=pb['ability_to_pay'],
                          name=S.label('B_AtP_kt'), hovertemplate='%{y:,.0f} kt'))
     if v['B_kt']['user'] is not None:
-        fig.add_trace(go.Bar(x=[f'Your budget<br>{yrs}'], y=[v['B_kt']['user']], marker_color=INK,
-                             name='Your budget', hovertemplate='%{y:,.0f} kt'))
+        fig.add_trace(go.Bar(x=[f'User-defined budget<br>{yrs}'], y=[v['B_kt']['user']], marker_color=INK,
+                             name='User-defined budget', hovertemplate='%{y:,.0f} kt'))
     n_main = len(fig.data)
     if v['committed'] is not None:
         # committed after 2050: a column at the midpoint of its range, the range as an error bar labelled "range";
@@ -254,7 +254,7 @@ def single_lever(df, years='2026–2050'):
                            orientation='h', marker_color=[p[STRATEGY_OF[x]] for x in df['lever']],
                            hovertemplate='%{y}: %{x:,.0f} kt less<extra></extra>'))
     fig.update_layout(showlegend=False, hovermode='closest', yaxis=dict(autorange='reversed'))
-    fig = _layout(fig, f'Each lever alone: carbon saved, {years}', '', 150 + 34 * max(len(df), 2))   # title and axis title need about 150 px
+    fig = _layout(fig, f'Carbon saved by each lever alone, {years}', '', 150 + 34 * max(len(df), 2))   # title and axis title need about 150 px
     fig.update_xaxes(title='kt CO2e saved')
     return fig
 
@@ -286,7 +286,7 @@ def waterfall(df, years='2026–2050'):
         prev = now
     fig.update_layout(barmode='overlay', hovermode='closest', bargap=0.25,
                       xaxis=dict(categoryorder='array', categoryarray=codes))
-    fig = _layout(fig, f'Step by step (PAS 2080 order): carbon {years}', 'kt CO2e', 420)
+    fig = _layout(fig, f'Carbon after each lever in PAS 2080 order, {years}', 'kt CO2e', 420)
     fig.update_yaxes(rangemode='tozero')
     return fig
 
@@ -334,7 +334,7 @@ def compare_waterfalls(names, wfs, years='2026–2050'):
             prev = now
         fig.update_xaxes(categoryorder='array', categoryarray=codes, row=r, col=c)
     fig.update_layout(barmode='overlay', hovermode='closest', bargap=0.25)
-    fig = _layout(fig, f'Lever contributions per run, step by step (PAS 2080 order): carbon {years}', None,
+    fig = _layout(fig, f'Carbon after each lever in PAS 2080 order, per run, {years}', None,
                   380 if rows == 1 else 640)
     fig.update_layout(hovermode='closest', margin=dict(t=90))
     fig.update_yaxes(rangemode='tozero')
@@ -424,7 +424,7 @@ def _rgba(hex_colour, alpha):
 
 
 # ---------------------------------------------------------------- where this run sits ----
-SITS_CAPTION = 'Below the red line = within that budget.'
+SITS_CAPTION = 'Below a budget line: within that budget.'
 
 
 def _budget_styles(B):
@@ -434,7 +434,7 @@ def _budget_styles(B):
     out = [('Budget, acquired rights', B['AR'], pb['acquired_rights'], 'solid'),
            ('Budget, ability to pay', B['AtP'], pb['ability_to_pay'], 'dot')]
     if B.get('user') is not None:
-        out.append(('Your budget', B['user'], INK, 'dashdot'))
+        out.append(('User-defined budget', B['user'], INK, 'dashdot'))
     return out
 
 

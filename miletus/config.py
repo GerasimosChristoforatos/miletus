@@ -84,7 +84,7 @@ class RunConfig(BaseModel):
                            'additions). REF: the recent rate returns to the long-run rate (half-life 10 years). '
                            'LOW: the long-run rate (1991-2023) from now. HIGH: the 2018-2023 rate stays. '
                            'VHIGH: Very high (sensitivity, not adopted): the census-interval trend continues. '
-                           'CONST: a constant rate you set (constant_rate_pct; a Miletus option, not in the paper).')
+                           'CONST: a constant rate set by the user (constant_rate_pct; a Miletus option, not in the paper).')
     constant_rate_pct: Optional[Decimal] = Field(
         None, ge=CONST_RATE_MIN_PCT, le=CONST_RATE_MAX_PCT,
         description=f'Constant net replacement rate in % of the dwelling stock per year ({CONST_RATE_MIN_PCT:g}-'
@@ -129,13 +129,13 @@ class RunConfig(BaseModel):
     budget: Literal['AR', 'AtP', 'user'] = Field(
         'AR', description='Which carbon budget the level of exceedance (LoE) is shown against: AR (acquired rights: '
                           'the sector keeps its past share) or AtP (ability to pay); both are always computed. user: '
-                          'your own budget (user_budget_total_kt or user_budget_kt; a Miletus option, exploratory).')
+                          'a user-defined budget (user_budget_total_kt or user_budget_kt; a Miletus option, exploratory).')
     user_budget_total_kt: Optional[float] = Field(
         None, gt=0, allow_inf_nan=False,
-        description='Your own budget, one total for 2026-2050 in kt CO2e (with budget user). The annual chart '
+        description='User-defined budget, one total for 2026-2050 in kt CO2e (with budget user). The annual chart '
                     'shows it spread evenly over the 25 years; a shorter reporting window takes its share of years.')
     user_budget_kt: Optional[Dict[int, float]] = Field(
-        None, description=f'Your own budget by year, kt CO2e for every year {USER_BUDGET_YEARS[0]}-'
+        None, description=f'User-defined budget by year, kt CO2e for every year {USER_BUDGET_YEARS[0]}-'
                           f'{USER_BUDGET_YEARS[1]} (with budget user; from an uploaded file).')
     # ---- option 6: reporting window ------------------------------------------------------------
     window_end: Literal[2030, 2035, 2040, 2050] = Field(

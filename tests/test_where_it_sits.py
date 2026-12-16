@@ -47,7 +47,7 @@ def test_point_area_is_the_headline_total_and_curves_are_the_budgets(key, end):
     curves = {tr.name: tr for tr in fig.data if tr.mode == 'lines'}
     expected = {'Budget, acquired rights': v['B_kt']['AR'], 'Budget, ability to pay': v['B_kt']['AtP']}
     if v['B_kt']['user'] is not None:
-        expected['Your budget'] = v['B_kt']['user']
+        expected['User-defined budget'] = v['B_kt']['user']
     assert set(curves) == set(expected)
     for name, b in expected.items():
         xs, ys = np.asarray(curves[name].x), np.asarray(curves[name].y)

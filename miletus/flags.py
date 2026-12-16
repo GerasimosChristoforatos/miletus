@@ -107,7 +107,7 @@ def miletus_options(cfg: RunConfig):
     if not cfg.decarbonisation and cfg.lever_levels():
         out.append('decarbonisation off combined with levers (the paper ran frozen technology without levers, S1-1)')
     if cfg.budget == 'user':
-        out.append('your own carbon budget' + (' (a total, spread evenly)' if cfg.user_budget_total_kt is not None
+        out.append('a user-defined carbon budget' + (' (a total, spread evenly)' if cfg.user_budget_total_kt is not None
                                                else ' (by year, from a file)'))
     an = cfg.absorption_name()
     if an is not None and an not in ('by2030', 'by2045', 'never'):
