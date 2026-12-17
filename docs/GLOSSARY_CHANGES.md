@@ -69,3 +69,13 @@ Unchanged (6): Custom (Reference → TL), λ (lambda), LoE, level of exceedance,
 Removed: none as a term. Renamed or merged: Reference; Moderate / Ambitious; TL, Theoretical Limit; Avoid / Switch / Improve; Adoption ramp; Committed emissions; Uncertainty band (Monte Carlo) (each now covered by the entry named in its source line). Every previous term is still shown in the app, so none was dropped.
 
 Counts: 44 entries; 29 new, 9 changed (renamed, merged or rewritten), 6 unchanged, 0 removed.
+
+# Glossary changes, version 1.5.0
+
+Three new entries in Uncertainty and methods, for the reduction by driver on Results and Compare (decision D45). Counts: 47 entries; 3 new, 0 changed, 0 removed.
+
+| Term | Status | Text | Source |
+|---|---|---|---|
+| LMDI decomposition | new | A method that splits a change in carbon exactly into the parts due to each factor of a product, with no remainder (logarithmic mean Divisia index, LMDI-I; Ang 2004). Miletus splits the change from the Reference, carbon = floor area × carbon per m², into sufficiency and efficiency. | Ang, B.W. (2004), Energy Policy 32(9), 1131–1139; miletus/decomposition.py; docs/DECISIONS.md D45 |
+| Sufficiency | new | Meeting housing needs with less new floor area: fewer households to house, fewer empty or demolished dwellings, and less floor area per dwelling and per occupant (the Avoid levers, L1–L5). In the LMDI decomposition, the part of the change in carbon due to the change in floor area. | Ang, B.W. (2004), Energy Policy 32(9), 1131–1139; miletus/decomposition.py; docs/DECISIONS.md D45 |
+| Efficiency | new | Building each m² with less embodied carbon: lower-carbon land and materials, cleaner construction and production (the Switch and Improve levers, L6–L10). In the LMDI decomposition, the part of the change in carbon due to the change in carbon per m². | Ang, B.W. (2004), Energy Policy 32(9), 1131–1139; miletus/decomposition.py; docs/DECISIONS.md D45 |

@@ -22,7 +22,7 @@ ABSORPTION_CHOICES = {'by2035': 'By 2035 (model rule, default)', 'by2030': 'By 2
                       'never': 'Never: the surplus stays vacant, new building is not reduced (published sensitivity)',
                       'year': 'Another year (Miletus option)'}
 BUDGET_CHOICES = {'AR': 'Acquired rights (AR)', 'AtP': 'Ability to pay (AtP)',
-                  'user': 'Your own budget (Miletus option, exploratory)'}
+                  'user': 'User-defined budget (Miletus option, exploratory)'}
 WINDOW_CHOICES = {'2030': '2026–2030', '2035': '2026–2035', '2040': '2026–2040', '2050': '2026–2050 (default)'}
 USER_MODE_CHOICES = {'total': 'One total for 2026–2050', 'file': 'By year, from a CSV or Excel file'}
 
@@ -137,7 +137,7 @@ FIELD_LABEL = {
     'completion_rate': 'Completion rate', 'completion_lag_months': 'Months from consent to completion',
     'ramp': 'Year the levers reach full strength', 'overbuild_absorption': 'Year the overbuild is taken up',
     'decarbonisation': 'Decarbonisation', 'factor_multipliers': 'Carbon-factor multipliers', 'budget': 'Budget',
-    'user_budget_total_kt': 'Your budget', 'user_budget_kt': 'Your budget file', 'window_end': 'Reporting window'}
+    'user_budget_total_kt': 'User-defined budget', 'user_budget_kt': 'User-defined budget file', 'window_end': 'Reporting window'}
 
 
 def validation_message(e) -> str:
@@ -191,11 +191,11 @@ def config_from_inputs(inp: dict, lam_override: dict | None = None, user_budget:
     if inp['budget'] == 'user':
         if inp['user_mode'] == 'total':
             if inp.get('user_total') in (None, ''):
-                raise ValueError('Enter your own budget: the total for 2026–2050 in kt CO2e.')
-            cfg['user_budget_total_kt'] = _number(inp['user_total'], 'Your budget')
+                raise ValueError('Enter the user-defined budget: the total for 2026–2050 in kt CO2e.')
+            cfg['user_budget_total_kt'] = _number(inp['user_total'], 'User-defined budget')
         else:
             if not user_budget:
-                raise ValueError('Upload your budget file (columns year and budget_kt, every year 2026–2050; '
+                raise ValueError('Upload the budget file (columns year and budget_kt, every year 2026–2050; '
                                  'download the template).')
             cfg['user_budget_kt'] = dict(user_budget)
     if inp['replacement'] == 'CONST':

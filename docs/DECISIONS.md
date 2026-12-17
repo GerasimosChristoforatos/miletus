@@ -484,3 +484,50 @@ The results, the "Where this run sits" chart (D42) and every published number ar
 ## D44. Getting Started restored to the v1.3.1 version (1.4.2)
 
 Getting Started is restored from git to its state at the v1.3.1 release (merge 6520ae9): the "How the model works" diagram with no additions. This replaces the Getting Started part of D43 and the explainers of 1.4.0: the three steps, the "You choose" line, the result box, the phone scroll hint and "Two ways to cut carbon". Restored means not redrawn: `model_svg`, the page markup, the styles and the Getting Started tests are the v1.3.1 source. The code, styles, contrast pairs and tests used only by the removed parts are deleted. About → How Miletus works is as in 1.3.1. The "Where this run sits" chart (D42) stays. The results and every published number are unchanged.
+
+## D45. Reduction from Reference by driver: an LMDI split of floor area and carbon per m² (1.5.0)
+
+**What.** Results and Compare split each run's change in embodied carbon from the Reference into two drivers:
+- less floor area (sufficiency);
+- less carbon per m² (efficiency).
+
+The split is shown in kt CO2e for the reporting window, next to the floor area and carbon per m² scatter (D42; the card is now "Floor area and carbon intensity").
+
+**Method.** The additive LMDI-I decomposition (Ang 2004) of C = A × I, where:
+- A is the new floor area built in the reporting window (Mm²);
+- I = C / A is its carbon per m²;
+- C is the window's embodied carbon, the headline total.
+
+The formulas:
+- L = (C_run − C_ref) / (ln C_run − ln C_ref), with L = C_ref when C_run = C_ref;
+- ΔC_A = L · ln(A_run / A_ref);
+- ΔC_I = L · ln(I_run / I_ref).
+
+Since ln(C_run / C_ref) = ln(A_run / A_ref) + ln(I_run / I_ref), ΔC_A + ΔC_I = C_run − C_ref exactly; LMDI-I leaves no residual, which is why Ang recommends it. The code is `miletus/decomposition.py`: a few lines on the window totals the app already shows, with no model code.
+
+**Tests.** `tests/test_decomposition.py` checks that the two effects add up to the change within 1e-9 relative:
+- for the four published scenarios, a custom run and a run with replacement High;
+- for 2026–2050 and 2026–2030.
+
+It also checks that the scatter and the bars use the same totals.
+
+**Reference.** Both are the published Reference (`RunConfig()`) over the same window, the same point as the scatter shows. The lever contributions (single levers, waterfall, Shapley) start instead from the run's own settings with no levers. The two coincide for the published scenarios and for any run that changes only levers. For a run that also changes other options (replacement, carbon factors, completion rate and lag, absorption), the driver split also holds the effect of those options, while the lever contributions do not. This follows the brief, which asks for the scatter's totals.
+
+**Reading the efficiency effect.** With a two-factor split of totals over a window, I is a cumulative intensity, so the efficiency effect also carries changes in when and what is built. Example, Avoid only at Ambitious (S1), 2026–2050:
+- sufficiency −11 199.5 kt CO2e and efficiency +271.3 kt CO2e: carbon per m² rises from 241.87 to 245.26 kg CO2e/m².
+- Timing gives about half of that rise. The Reference's own yearly intensities, weighted by this run's yearly floor area, give 243.60. Avoid builds proportionally more in the early years, when carbon per m² is higher: 2026 is 7.3 % of the window's floor area against 4.1 % in the Reference.
+- Dwelling design gives the rest. From 2035 this run's yearly carbon per m² is about 1 % above the Reference's, because smaller dwellings carry more carbon per m².
+
+Improve only at Ambitious (S3): sufficiency 0.0 exactly (L9 and L10 leave the floor area as it is) and efficiency −1 796.0 kt CO2e. The chart shows an effect that adds carbon as a grey bar left of zero, labelled with a plus sign, with "Increase in carbon" in the legend.
+
+**Display.** On desktop the scatter and the bars each take half the card; on phones they are stacked, the scatter first. Each driver's or run's label sits on its own line above its bars, so the bars and their values keep the whole width on a phone. A Reference run shows a one-line note instead of the chart. The caption is "Split by LMDI decomposition (Ang 2004). The per-lever split is shown under Lever contributions." The y-axis tick labels of the scatter are moved 8 px left, so that the two 0 labels at the origin no longer touch; in 1.4.0 they did.
+
+## D46. Formal wording across the interface (1.5.0)
+
+**Rule.** Titles are descriptive noun phrases in sentence case. Body text is plain and neutral, with no second person and no questions; instructions are in direct form ("Select…", "Press Run…"). The budget the user enters is called the "user-defined budget" everywhere: in labels, charts, error messages, the settings table and the settings descriptions. Before this change it was called "your budget" in some places and "your own budget" in others. Scientific statements, numbers, citations and method text keep their content; only the wording changes. docs/TEXT_CHANGES.md (1.5.0, item 3) lists every change, before and after.
+
+**Names kept.** The navigation page names (Getting Started, Model, Results, Compare, Glossary, About), "Policy Intervention Levers" and the scenario and level names are names, so they keep their capitals.
+
+**Headings in About.** "How Miletus works" is now "Method". "How to cite" is now "Citation". The anchor #how-to-cite is kept, so links made before this change still open the section.
+
+**Getting Started.** The page was restored to its v1.3.1 form in 1.4.2 (D44). Its headings and two labels in the diagram are now changed under this rule. The diagram itself, its layout and its colours are as in v1.3.1.

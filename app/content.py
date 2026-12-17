@@ -203,7 +203,7 @@ def edition_title():
 # ---------------------------------------------------------------- About ----
 ABOUT_WHAT = ('Miletus is an open platform to explore how much embodied carbon new housing in New Zealand will cause '
               'from 2026 to 2050, and how policy levers can bring it within a fair-share carbon budget. It runs the '
-              'published model unchanged and lets you change its options and levers; every setting outside the '
+              'published model unchanged and allows its options and levers to be changed; every setting outside the '
               'published analysis is marked as exploratory. The first layer covers New Zealand now; layers for the '
               'European Union and the world will follow.')
 ABOUT_LINKS = (
@@ -226,26 +226,32 @@ HOW_IT_WORKS = (
     ('Levers', 'Ten levers change one step of the chain each, from the Reference (current practice) to Moderate, '
      'Ambitious or the Theoretical Limit, or to a custom share of the way. They follow the PAS 2080 strategies: Avoid '
      'building floor area (L1\u2013L5), Switch to lower-carbon land and materials (L6\u2013L8), and Improve '
-     'construction and production (L9, L10). An adoption ramp sets how fast they reach full strength.'),
+     'construction and production (L9, L10). An adoption ramp sets how fast they reach full strength. Results and '
+     'Compare split each run\u2019s change in embodied carbon from the Reference into less floor area (sufficiency) '
+     'and less carbon per m\u00b2 (efficiency) by the LMDI decomposition (Ang 2004).'),
     ('Budgets: AR and AtP', 'The global budget is shared down to New Zealand new housing in two ways (an absolute '
      'environmental sustainability assessment). Acquired rights (AR) keeps the share of emissions the sector had in '
      'the past; ability to pay (AtP) shares by wealth and gives a much smaller budget. The level of exceedance (LoE) '
      'is the carbon divided by the budget: below 1 is within it.'),
     ('Uncertainty', 'A Monte Carlo analysis varies the uncertain inputs together (population, dwelling size, completion '
      'rate, carbon factors, replacement) over 5\u202f000 draws. ' + BAND_COVERAGE + ' Other combinations show no '
-     'band; a full Monte Carlo on demand is available when you run Miletus locally (see the README).'),
-    ('What it covers, and what not', 'Covered: materials (A1\u2013A3), transport and construction (A4\u2013A5), soil '
+     'band; a full Monte Carlo on demand is available when Miletus is run locally (see the README).'),
+    ('Scope', 'Covered: materials (A1\u2013A3), transport and construction (A4\u2013A5), soil '
      'carbon lost on the site, and maintenance and replacement (B2, B4) up to 2050. Not covered: operational energy '
      '(B6) and benefits beyond the system (D). End of life (C) is not in the totals; it appears only in the range of '
      'emissions committed after 2050. The budget is a fixed yearly share of a 2\u00a0\u00b0C budget, not a '
      'remaining-budget path.'),
 )
+METHOD_REFERENCES = (   # methods of the app itself (not lever sources: those are the pack's list, word for word)
+    'Ang, B.W. (2004). Decomposition analysis for policymaking in energy: which is the preferred method? Energy '
+    'Policy 32(9), 1131\u20131139.',
+)
 PAPER_LINK = ('The paper: Christoforatos & Pickering (in preparation); the model and its documentation are in the '
               'model repository.', 'https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz')
-FEEDBACK = ('Found a problem or have an idea? Open an issue on GitHub.',
+FEEDBACK = ('Report a problem or suggest a change: open an issue on GitHub.',
             'https://github.com/GerasimosChristoforatos/miletus/issues')
-PRIVACY = ('Miletus uses no cookies and collects no personal data. We count anonymous visits and feature use '
-           '(GoatCounter) to improve the tool. For each run we also count which lever levels and adoption timing were '
+PRIVACY = ('Miletus uses no cookies and collects no personal data. It counts anonymous visits and feature use '
+           '(GoatCounter) to improve the tool. For each run it also counts which lever levels and adoption timing were '
            'used, so that the combinations people run most can get exact uncertainty bands; no other setting, result '
            'or name is sent.')
 
@@ -255,6 +261,7 @@ CHANGELOG_URL = 'https://github.com/GerasimosChristoforatos/miletus/blob/main/CH
 # for changes to results or methods; the full detail stays in CHANGELOG.md. Every CHANGELOG version is listed here
 # (tests/test_version.py).
 WHATS_NEW = (
+    (('1.5.0',), 'Sufficiency/efficiency decomposition (LMDI) on Results and Compare; formal wording; no change to model results.'),
     (('1.4.2',), 'Getting Started diagram restored to the v1.3.1 version; no change to results.'),
     (('1.4.1',), "Full model diagram restored on Getting Started with the user's choices and result marked; no change to results."),
     (('1.4.0',), 'Explainer diagrams on Getting Started; new “Where this run sits” chart; no change to results.'),
@@ -265,7 +272,7 @@ WHATS_NEW = (
 
 
 HOW_TO_CITE = (   # the same three items in README.md (How to cite) and docs/fallback/index.qmd (tests/test_app_text.py)
-    'Miletus NZ: Christoforatos, G. (2026). Miletus NZ, version 1.4.2. https://github.com/GerasimosChristoforatos/miletus (DOI to follow).',
+    'Miletus NZ: Christoforatos, G. (2026). Miletus NZ, version 1.5.0. https://github.com/GerasimosChristoforatos/miletus (DOI to follow).',
     'The model: Christoforatos, G. (2026). housing-carbon-pathways-nz, version 5.0.0 (commit f8d21fb). https://github.com/GerasimosChristoforatos/housing-carbon-pathways-nz (Zenodo archive in preparation).',
     'The paper: Christoforatos, G. & Pickering, K. (in preparation). "Keeping housing within a 2 °C carbon budget is challenging, even at the theoretical limit" (working title).',
 )
@@ -312,6 +319,15 @@ SITS_NOTE = ('Floor area: new floor area built in the reporting window. Carbon p
              'carbon (materials, construction, soil carbon loss, maintenance; the headline total) divided by that floor '
              'area, so each rectangle\u2019s area is the total. Each budget curve joins every combination that uses '
              'exactly that budget.')
+
+LMDI_REFERENCE_NOTE = 'This run is the Reference, so there is no change from the Reference to split.'
+
+
+def lmdi_reference_runs(names):
+    """Compare: the note for saved runs that are the Reference (no bars for them)."""
+    q = [f'\u201c{n}\u201d' for n in names]
+    return (f'The saved run {q[0]} is the Reference run' if len(q) == 1 else 'The saved runs ' + ', '.join(q[:-1])
+            + f' and {q[-1]} are the Reference run') + ', so there is no change from the Reference to split.'
 
 # ---------------------------------------------------------------- overbuild absorption ----
 ABSORPTION_HELP = ('The carbon budgets do not change. Other timings have no uncertainty band; with levers on they are '
@@ -383,7 +399,7 @@ GLOSSARY_SECTIONS = (
         ('Pathway', 'Every lever at the same level: the Moderate Pathway, the Ambitious Pathway, or every lever at '
          'its Theoretical Limit.'),
         ('Ramp (adoption)', 'How fast the levers reach full strength: an S-shaped path from 2026 to the chosen year (by 2035 by '
-         'default, as in the RECC model; by 2030 and by 2045 are tested; or a year you choose). Before that year a lever acts only in '
+         'default, as in the RECC model; by 2030 and by 2045 are tested; or another year). Before that year a lever acts only in '
          'part. Production decarbonisation (L10) follows its own path.'),
         ('Avoid / Switch / Improve (PAS 2080)', 'The carbon reduction hierarchy of the PAS 2080 standard, used to '
          'group the levers. Avoid: build less floor area (L1–L5). Switch: build on lower-carbon land and with '
@@ -461,6 +477,15 @@ GLOSSARY_SECTIONS = (
          'how much the result could vary.'),
         ('Uncertainty band (percentiles)', 'The spread of the Monte Carlo results. The 5th–95th percentile band holds '
          'the middle 90 % of the draws and the 25th–75th the middle 50 %; the median is the 50th percentile.'),
+        ('LMDI decomposition', 'A method that splits a change in carbon exactly into the parts due to each factor of '
+         'a product, with no remainder (logarithmic mean Divisia index, LMDI-I; Ang 2004). Miletus splits the change '
+         'from the Reference, carbon = floor area \u00d7 carbon per m\u00b2, into sufficiency and efficiency.'),
+        ('Sufficiency', 'Meeting housing needs with less new floor area: fewer households to house, fewer empty or '
+         'demolished dwellings, and less floor area per dwelling and per occupant (the Avoid levers, L1\u2013L5). In '
+         'the LMDI decomposition, the part of the change in carbon due to the change in floor area.'),
+        ('Efficiency', 'Building each m\u00b2 with less embodied carbon: lower-carbon land and materials, cleaner '
+         'construction and production (the Switch and Improve levers, L6\u2013L10). In the LMDI decomposition, the '
+         'part of the change in carbon due to the change in carbon per m\u00b2.'),
         ('Shapley split', 'An order-free way to share the carbon saved among levers that act together: each lever gets '
          'its average contribution over every order in which the levers could be added.'),
         ('Published vs exploratory run', 'A published run matches a setting of the published analysis. An '
@@ -568,10 +593,10 @@ def model_svg():
     pb = p['boundaries']
     c1, w1 = _chip(xl, mid - 13, 'AR  acquired rights', pb['acquired_rights'])
     c2, w2 = _chip(xl + w1 + 8, mid - 13, 'AtP  ability to pay', pb['ability_to_pay'])
-    c3, _ = _chip(xl + w1 + w2 + 16, mid - 13, 'your own budget', '#F4F4F4')
+    c3, _ = _chip(xl + w1 + w2 + 16, mid - 13, 'user-defined budget', '#F4F4F4')
     out += [f'<line x1="{xs + ws}" y1="{mid}" x2="{xl - 6}" y2="{mid}" stroke="{muted}" '
             f'stroke-width="1.5" stroke-dasharray="4 4"/>', c1, c2, c3,
-            f'<text x="{xl}" y="{mid - 22}" font-size="12" fill="{muted}">your choice of budget</text>']
+            f'<text x="{xl}" y="{mid - 22}" font-size="12" fill="{muted}">choice of budget</text>']
     leg = [('Avoid', st['avoid']), ('Switch', st['switch']), ('Improve', st['improve'])]
     x = xl
     for lab, col in leg:
@@ -591,12 +616,12 @@ START_TEXT = ('Miletus NZ projects the whole-life embodied carbon of new residen
               'pathways. Under current trends, new housing exceeds its acquired-rights budget almost sixfold; even the '
               'theoretical limit only just fits.')
 START_STEPS = (
-    ('Choose.', 'On the Model page, set the Policy Intervention Levers that shape the stock\'s trajectory — household size, vacancy, '
+    ('Settings.', 'On the Model page, set the Policy Intervention Levers that shape the stock\'s trajectory — household size, vacancy, '
                 'building lifetime, dwelling size, brownfield development, materials and decarbonisation — plus '
                 'adoption speed, replacement and the carbon budget.'),
     ('Results.', 'Press Run, then open the Results page to see emissions, the budget gap and what each lever '
                  'contributes.'),
-    ('Compare & Share.', 'Save up to four runs and compare them side by side; share any run with a link.'),
+    ('Comparison and sharing.', 'Save up to four runs and compare them side by side; share any run with a link.'),
 )
 
 
@@ -637,7 +662,7 @@ def scenario_name(cfg):
 
 
 # ---------------------------------------------------------------- the verdict ----
-BUDGET_NAME = {'AR': 'acquired-rights', 'AtP': 'ability-to-pay', 'user': 'your own'}
+BUDGET_NAME = {'AR': 'acquired-rights', 'AtP': 'ability-to-pay', 'user': 'user-defined'}
 
 
 def verdict(r, budget, band=None, name=None):
@@ -744,11 +769,11 @@ def settings_rows(cfg):
         a = cfg.absorption_name()
         rows.append(('Overbuild taken up', 'never' if a == 'never' else f'by {a[2:]}'))
     if cfg.budget != d.budget:
-        rows.append(('Budget', {'AtP': 'ability to pay', 'user': 'your own'}[cfg.budget]))
+        rows.append(('Budget', {'AtP': 'ability to pay', 'user': 'user-defined'}[cfg.budget]))
     if cfg.user_budget_total_kt is not None:
-        rows.append(('Your budget', f'{tnum(cfg.user_budget_total_kt)} kt 2026–2050, spread evenly'))
+        rows.append(('User-defined budget', f'{tnum(cfg.user_budget_total_kt)} kt 2026–2050, spread evenly'))
     if cfg.user_budget_kt is not None:
-        rows.append(('Your budget', f'by year, {tnum(sum(cfg.user_budget_kt.values()))} kt 2026–2050'))
+        rows.append(('User-defined budget', f'by year, {tnum(sum(cfg.user_budget_kt.values()))} kt 2026–2050'))
     if cfg.window_end != d.window_end:
         rows.append(('Reporting window', f'2026–{cfg.window_end}'))
     return rows
